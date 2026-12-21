@@ -39,9 +39,64 @@ geo.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 3), 3));
 geo.setAttribute('a', new T.BufferAttribute(aA, 4)); geo.setAttribute('b', new T.BufferAttribute(aB, 4));
 geo.boundingSphere = new T.Sphere(new T.Vector3(), 50);
 
+// ---------- the viperfish the same points turn into at the end of the page. Fish space: +z is forward, the jaw hinge is near the origin.
+// f = x, y, z, jaw (+1 turns with the skull, -1 with the lower jaw)   n = normal, kind (0 skin, 1 light, 2 mouth and throat, 3 tooth, 4 eye)   c = colour, brightness
+(() => {
+  const pts = [], dens = N / 28672, TAU = Math.PI * 2, MY = -.05, col = h => { const c = new T.Color().setStyle(h, T.LinearSRGBColorSpace); return [c.r, c.g, c.b] };
+  const blend = (a, b, t) => a.map((x, i) => mix(x, b[i], clamp(t)));
+  const DEEP = col('#3f6fd8'), BLUE = col('#8fd0ff'), TEAL = col('#46ffd6'), SUN = col('#ffe08a'), ICE = col('#eef7ff'), VIO = col('#7d86ff');
+  const put = (x, y, z, jaw, nx, ny, nz, kind, c, al) => pts.push([x, y, z, jaw, nx, ny, nz, kind, ...c, al]);
+  const many = (n, f) => { n = Math.max(1, Math.round(n * dens)); for (let i = 0; i < n; i++) f(i / n, i) };
+  const LEN = 4.3, tip = t => Math.sqrt(Math.max(0, 1 - t ** 5));
+  const bodyH = s => mix(.42, .06, (s / LEN) ** 1.25) * (1 + .1 * Math.sin(Math.min(1, s / 1.6) * Math.PI)), bodyW = s => bodyH(s) * mix(1.02, .5, Math.sqrt(s / LEN));
+  const upH = t => mix(.47, .14, t ** 1.2) * tip(t), upW = t => mix(.43, .27, t) * tip(t), loH = t => mix(.37, .1, t) * tip(t), loW = t => mix(.43, .3, t) * tip(t), UP = 1, LO = 1.14;
+  // skull and lower jaw: half shells that meet at the mouth line, and the mouth lining just inside them
+  many(3600, () => { const t = rnd(), a = rnd() * Math.PI, w = upW(t), h = upH(t); put(Math.cos(a) * w, MY + Math.sin(a) * h, t * UP, clamp(t * 5), Math.cos(a) / w, Math.sin(a) / h, 1.2 * t ** 3 / h, 0, blend(BLUE, TEAL, t * .5), .5) });
+  many(2600, () => { const t = rnd(), a = -rnd() * Math.PI, w = loW(t), h = loH(t); put(Math.cos(a) * w, MY + Math.sin(a) * h, t * LO, -clamp(t * 5), Math.cos(a) / w, Math.sin(a) / h, 1.2 * t ** 3 / h, 0, blend(BLUE, TEAL, t * .5), .5) });
+  many(1700, i => { const t = rnd(), up = i < .45, x = rnd() * 2 - 1, w = (up ? upW : loW)(t), h = (up ? upH : loH)(t) * .5 * Math.sqrt(1 - x * x); put(x * w * .92, MY + (up ? h : -h), t * (up ? UP : LO), (up ? 1 : -1) * clamp(t * 5), 0, 0, 1, 2, blend(VIO, DEEP, t), .22) });
+  // lips: a bright edge so the gape reads clearly
+  many(900, i => { const t = rnd() ** .8, up = i < .45, s = rnd() < .5 ? 1 : -1; put(s * (up ? upW : loW)(t), MY, t * (up ? UP : LO), (up ? 1 : -1) * clamp(t * 5), s, 0, .3, 3, TEAL, .4) });
+  // needle teeth: [along the jaw, length, forward lean]; the front pair of the lower jaw is enormous
+  const tooth = (up, side, t, len, lean) => many(40 + len * 190, () => {
+    const u = rnd() ** .8, r = .02 * (1 - u) ** .8 * (.7 + len), a = rnd() * TAU, w = (up ? upW : loW)(t), d = up ? -1 : 1;
+    put(side * (w * .97 + (up ? .015 : .035) - .42 * u * len * (1 - t * .75)) + Math.cos(a) * r, MY + d * u * len, t * (up ? UP : LO) + lean * Math.sin(u * 2.2) * len + Math.sin(a) * r, up ? 1 : -1, side, 0, .3, 3, blend(ICE, BLUE, 1 - u * 1.6), .5) });
+  for (const side of [-1, 1]) {
+    [[.955, .78, .1], [.82, .42, .06], [.62, .33, .05], [.45, .26, .04], [.3, .18, .02]].forEach(q => tooth(false, side, ...q));
+    [[.985, .3, .04], [.9, .5, .06], [.74, .56, .05], [.56, .3, .04], [.4, .24, .03], [.27, .15, .02]].forEach(q => tooth(true, side, ...q));
+    // eye
+    many(420, i => { const a = rnd() * TAU, q = i < .45 ? .135 + rnd() * .012 : i < .62 ? rnd() * .05 : .055 + rnd() * .075, c = Math.cos(a) * q, y = .2 + Math.sin(a) * q, o = .05 * Math.sqrt(Math.max(0, 1 - (q / .15) ** 2)); put(side * (.34 - c * .6 + o * .8), y, .47 + c * .8 + o * .6, 1, side * .8, .1, .6, 4, i < .45 ? TEAL : i < .62 ? ICE : SUN, i < .45 ? .8 : i < .62 ? .9 : .35) });
+    // two rows of light organs along the belly
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 38; i++) { const s = .1 + i * .105, a = -(row ? .62 : 1.12), x = side * Math.cos(a) * bodyW(s) * 1.02, y = Math.sin(a) * bodyH(s) * 1.02; many(5, () => put(x + (rnd() - .5) * .012, y + (rnd() - .5) * .022, -s + (rnd() - .5) * .022, 0, side * .6, -.5, 0, 4, row ? TEAL : SUN, .55)) }
+  }
+  // fins: rays from a base line to a tip line   base [y, z] to [y, z], tips the same, sideways spread
+  const fin = (n, b0, b1, t0, t1, spread, rays, x0 = 0) => many(n, () => { const r = Math.floor(rnd() * rays) / (rays - 1), u = Math.sqrt(rnd()), v = rnd() < .75 ? r : rnd(); const y = mix(mix(b0[0], b1[0], v), mix(t0[0], t1[0], v), u), z = mix(mix(b0[1], b1[1], v), mix(t0[1], t1[1], v), u);
+    put(x0 + spread * u, y, z, 0, 0, 0, 1, 1, blend(DEEP, TEAL, u * .8), .2) });
+  fin(420, [.44, -.75], [.42, -1.25], [.95, -1.25], [.62, -1.75], 0, 7);            // dorsal
+  fin(200, [.14, -3.35], [.11, -3.6], [.36, -3.75], [.26, -3.9], 0, 5);             // adipose
+  fin(360, [-.17, -3.1], [-.09, -3.75], [-.52, -3.6], [-.26, -4.05], 0, 8);         // anal
+  fin(460, [.05, -LEN + .05], [0, -LEN], [.66, -5.15], [.08, -4.75], 0, 8); fin(460, [-.05, -LEN + .05], [0, -LEN], [-.66, -5.15], [-.08, -4.75], 0, 8);
+  for (const side of [-1, 1]) { fin(230, [-.16, -.2], [-.24, -.3], [-.3, -.95], [-.62, -.75], side * .4, 6, side * .26); fin(230, [-.36, -1.7], [-.36, -1.85], [-.7, -2.35], [-.85, -2.1], side * .22, 6, side * .1) }
+  // the long first dorsal ray with a light on the end
+  const ray = u => [.42 + 1.05 * Math.sin(u * 2.1), -.55 - .35 * Math.sin(u * Math.PI) + 1.75 * u * u];
+  many(240, () => { const [y, z] = ray(rnd()); put(0, y, z, 0, 0, 0, 1, 1, TEAL, .35) });
+  many(170, () => { const [y, z] = ray(1), a = rnd() * TAU, c = rnd() * 2 - 1, q = .065 * Math.cbrt(rnd()), w = Math.sqrt(1 - c * c); put(Math.cos(a) * w * q, y + c * q, z + Math.sin(a) * w * q, 0, 0, 0, 1, 1, SUN, .6) });
+  // throat: ribbed rings, only seen from inside
+  many(3600, () => { const ring = Math.floor(rnd() * 34), z = -.02 - ring * .115 + (rnd() - .5) * .02, a = rnd() * TAU, r = mix(.29, .13, ring / 34) * (1 + .1 * Math.sin(a * 5 + ring * .5)); put(Math.cos(a) * r, Math.sin(a) * r * 1.1, z, 0, 0, 0, 1, 2, blend(TEAL, VIO, ring / 16), .5) });
+  // whatever is left becomes scales, laid out in staggered rows
+  const left = N - pts.length, rows = Math.round(Math.sqrt(left * 2.6)), per = Math.floor(left / rows);
+  for (let i = 0; i < left; i++) { const r = Math.min(rows - 1, Math.floor(i / per)), extra = i >= rows * per, s = extra ? rnd() * LEN : (r + .5) / rows * LEN, a = extra ? rnd() * TAU : (i % per + (r % 2) * .5) / per * TAU, w = bodyW(s), h = bodyH(s), back = Math.sin(a);
+    const loose = clamp(1 - s / .7) * .05; put(Math.cos(a) * w, Math.sin(a) * h, -s + (rnd() - .5) * loose, 0, Math.cos(a) / w, Math.sin(a) / h, 0, 0, blend(blend(BLUE, DEEP, .3 + back * .6), VIO, s / LEN - .2), .62) }
+  // tail to nose in the same order as the layers, so the block stretches into the fish instead of exploding
+  pts.length = N; pts.forEach(q => q.k = q[2] + (rnd() - .5) * .9); pts.sort((a, b) => a.k - b.k);
+  const f = new Float32Array(N * 4), n = new Float32Array(N * 4), c = new Float32Array(N * 4);
+  pts.forEach((q, i) => { const m = Math.hypot(q[4], q[5], q[6]) || 1; f.set(q.slice(0, 4), i * 4); n.set([q[4] / m, q[5] / m, q[6] / m, q[7]], i * 4); c.set(q.slice(8, 12), i * 4) });
+  geo.setAttribute('ff', new T.BufferAttribute(f, 4)); geo.setAttribute('fn', new T.BufferAttribute(n, 4)); geo.setAttribute('fc', new T.BufferAttribute(c, 4));
+})();
+
 const U = {
   uT: { value: 0 }, uEx: { value: 0 }, uLora: { value: 0 }, uTrain: { value: 0 }, uCalm: { value: 0 }, uGrid: { value: 0 }, uPass: { value: 16 },
   uQ: { value: 0 }, uS: { value: 1 }, uFam: { value: 0 }, uProj: { value: 500 }, uI: { value: 1 }, uCamD: { value: 7 },
+  uFish: { value: 0 }, uJaw: { value: 0 }, uMaw: { value: 0 }, uFM: { value: new T.Matrix4() }, uMax: { value: 9 },
   uFC: { value: famPos }, uFS: { value: side }, uCol: { value: FAMC.map(c => new T.Color(c)) },
 };
 const common = /* glsl */`
@@ -56,7 +111,7 @@ const mat = new T.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   vertexShader: common + /* glsl */`
     uniform vec3 uFC[4]; uniform float uFS[4]; uniform vec3 uCol[4];
-    attribute vec4 a,b; varying vec3 vC; varying float vA; varying float vS;
+    uniform mat4 uFM; uniform float uFish,uJaw,uMaw,uMax; attribute vec4 a,b,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
     vec3 depthCol(float z){ z=clamp(z,0.,1.)*3.; return z<1.?mix(uCol[3],uCol[2],z):z<2.?mix(uCol[2],uCol[1],z-1.):mix(uCol[1],uCol[0],z-2.); }
     void main(){
       float ln=a.z/(L-1.), adapted=step(${ADAPT0}.,a.z);
@@ -81,10 +136,28 @@ const mat = new T.ShaderMaterial({
       vec3 fp=uFC[m]+vec3(a.x*.5,ln-.5,a.y*.5)*uFS[m];
       p=mix(p,fp,f); c=mix(c,uCol[m],f); al=mix(al,.75+.35*float(m==0),f);
       vec4 mv=modelViewMatrix*vec4(p,1.);
+      al*=mix(1.,.22*(1.-uFam)+uFam,smoothstep(-1.,1.6,-mv.z-uCamD));   // back of the block fades, front stays crisp
+      float size=.017*(1.+tb*.4), big=1e4;
+      if(uFish>0.){
+        // the fish is placed straight in view space, so it ignores the orbiting camera
+        float kd=fn.w, ang=ff.w<0.?-ff.w*uJaw:-ff.w*uJaw*.42, ca=cos(ang), sa=sin(ang), s=max(0.,-ff.z);
+        vec3 q=ff.xyz; q.y+=.05; q=vec3(q.x,q.y*ca-q.z*sa,q.y*sa+q.z*ca); q.y-=.05;
+        vec3 n=vec3(fn.x,fn.y*ca-fn.z*sa,fn.y*sa+fn.z*ca);
+        q.x+=sin(s*1.5-uT*2.4)*.024*s*s*(1.-uMaw);
+        vec4 fv=uFM*vec4(q,1.); float nd=dot(normalize(mat3(uFM)*n),normalize(-fv.xyz)), fa=fc.a;
+        if(kd<.5) fa*=smoothstep(-.12,.12,nd)*(.32+1.1*pow(1.-abs(nd),2.))*mix(1.,smoothstep(-.12,.06,ff.z),uMaw);   // only the near side, with a lit rim
+        else if(kd<1.5) fa*=mix(1.,smoothstep(-.1,.2,ff.z),uMaw);
+        else if(kd<2.5) fa*=uMaw;
+        else if(kd<3.5) fa*=mix(.16,1.,smoothstep(-.35,.05,nd));       // teeth on the far side stay faint
+        else if(kd>3.5) fa*=smoothstep(0.,.25,nd);
+        fa*=smoothstep(.12,.7,-fv.z);
+        float m2=ease(uFish*1.7-a.w*.3-.4*clamp(s*.23,0.,1.)), mid=sin(m2*3.14159);
+        mv=mix(mv,fv,m2); mv.xyz+=mid*.45*vec3(sin(a.w*37.+uT*.6),cos(a.w*53.+uT*.5),sin(a.w*71.));
+        c=mix(c,fc.rgb,m2); al=mix(al,fa,m2); size=mix(size,kd>3.5||(kd>.5&&kd<1.5)?.021:.0165,m2); big=mix(big,uMax,m2);
+      }
       gl_Position=projectionMatrix*mv;
-      gl_PointSize=max(1.5,.017*uProj/-mv.z*(1.+tb*.4)); vS=gl_PointSize;
+      gl_PointSize=min(big,max(1.5,size*uProj/-mv.z)); vS=gl_PointSize;
       vC=c; vA=al*uI;
-      vA*=mix(1.,.22*(1.-uFam)+uFam,smoothstep(-1.,1.6,-mv.z-uCamD));   // back of the block fades, front stays crisp
     }`,
   fragmentShader: /* glsl */`
     varying vec3 vC; varying float vA; varying float vS;
@@ -119,10 +192,10 @@ const SN = phone ? 500 : 1100, sn = new Float32Array(SN * 4);
 for (let i = 0; i < SN; i++) sn.set([(rnd() - .5) * 22, (rnd() - .5) * 14, (rnd() - .5) * 22 - 3, rnd()], i * 4);
 const sgeo = new T.BufferGeometry(); sgeo.setAttribute('position', new T.BufferAttribute(new Float32Array(SN * 3), 3)); sgeo.setAttribute('s', new T.BufferAttribute(sn, 4));
 const snow = new T.Points(sgeo, new T.ShaderMaterial({
-  uniforms: { uT: U.uT, uProj: U.uProj, uDeep: { value: 0 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-  vertexShader: `uniform float uT,uProj,uDeep; attribute vec4 s; varying float vA;
+  uniforms: { uT: U.uT, uProj: U.uProj, uI: U.uI, uDeep: { value: 0 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+  vertexShader: `uniform float uT,uProj,uDeep,uI; attribute vec4 s; varying float vA;
     void main(){ vec3 p=s.xyz; p.y=mod(p.y-uT*(.04+.06*s.w)+uDeep*9.+7.,14.)-7.; p.x+=sin(uT*.3+s.w*30.)*.2;
-      vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=min(5.,max(1.,(.025+.03*s.w)*uProj/-mv.z)); vA=.25*smoothstep(28.,6.,-mv.z); }`,
+      vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=min(5.,max(1.,(.025+.03*s.w)*uProj/-mv.z)); vA=.25*uI*smoothstep(28.,6.,-mv.z); }`,
   fragmentShader: `varying float vA; void main(){ vec2 d=gl_PointCoord-.5; float r=dot(d,d)*4.; if(r>1.)discard; gl_FragColor=vec4(vec3(.7,.85,1.)*exp(-r*2.5)*vA,1.); }`,
 }));
 snow.frustumCulled = false; S.add(snow);
@@ -130,9 +203,9 @@ snow.frustumCulled = false; S.add(snow);
 // background: water with light shafts that fade as we go deeper
 const back = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
   depthWrite: false, depthTest: false,
-  uniforms: { uT: U.uT, deep: { value: 0 }, asp: { value: 1 }, at: { value: new T.Vector2(.5, .5) }, glow: { value: new T.Color('#2a86c4') } },
+  uniforms: { uT: U.uT, uI: U.uI, deep: { value: 0 }, asp: { value: 1 }, at: { value: new T.Vector2(.5, .5) }, glow: { value: new T.Color('#2a86c4') } },
   vertexShader: `varying vec2 vU; void main(){ vU=position.xy*.5+.5; gl_Position=vec4(position.xy,.9999,1.); }`,
-  fragmentShader: `uniform float uT,deep,asp; uniform vec2 at; uniform vec3 glow; varying vec2 vU;
+  fragmentShader: `uniform float uT,uI,deep,asp; uniform vec2 at; uniform vec3 glow; varying vec2 vU;
     void main(){
       vec3 top=mix(vec3(.035,.13,.23),vec3(.006,.02,.04),deep), bot=vec3(.004,.012,.024);
       vec3 c=mix(bot,top,pow(vU.y,1.6));
@@ -141,7 +214,7 @@ const back = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
       c+=vec3(.25,.55,.8)*rays*.11;
       vec2 q=vU-at; q.x*=asp; c+=glow*.16*exp(-dot(q,q)*5.);
       c+=(fract(sin(dot(vU,vec2(12.9898,78.233)))*43758.5453)-.5)*.012;
-      gl_FragColor=vec4(c,1.);
+      gl_FragColor=vec4(mix(vec3(.0078,.0235,.047),c,uI),1.);
     }`,
 }));
 back.frustumCulled = false; back.renderOrder = -1; S.add(back);
@@ -176,6 +249,7 @@ const TG = [
 ];
 
 // ---------- scroll and panels
+const gulp = $('#swallow'); let gTop = 0, gLen = 1, G0 = 0, gOn = false;
 const secs = $$('.ch'), panels = secs.map(s => { const el = s.firstElementChild; el.querySelectorAll('h1,h2').forEach(words); return { el } });
 function words(el) { el.innerHTML = el.textContent.split(' ').map(x => `<span class="w"><span>${x}</span></span>`).join(' ') }
 document.documentElement.classList.add('live');
@@ -184,8 +258,9 @@ function size() {
   vw = document.documentElement.clientWidth; vh = innerHeight;
   R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(vw, vh, false); cam.aspect = vw / vh;
   back.material.uniforms.asp.value = vw / vh; tops = secs.map(s => [s.offsetTop, s.offsetHeight]);
+  gTop = gulp.getBoundingClientRect().top + scrollY; gLen = Math.max(1, gulp.offsetHeight - vh);
 }
-addEventListener('resize', size); new ResizeObserver(size).observe($('#story'));
+addEventListener('resize', size); new ResizeObserver(size).observe($('main'));
 function where() {
   const y = scrollY; let k = 0; while (k < tops.length - 1 && y >= tops[k + 1][0]) k++;
   const [t, h] = tops[k], pin = h - vh, d = Math.max(0, y - t);
@@ -195,11 +270,24 @@ panels.forEach((p, i) => p.el.addEventListener('focusin', () => { if (!p.el.clas
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / vw - .5; my = e.clientY / vh - .5 } });
 function copy() {
   panels.forEach((p, i) => {
-    const a = i ? clamp((P - i + .2) / .2) : 1, o = i === panels.length - 1 ? 0 : clamp((P - i - .5) / .2), vis = a > 0 && o < 1;
+    const a = i ? clamp((P - i + .2) / .2) : 1, o = i === panels.length - 1 ? +gOn : clamp((P - i - .5) / .2), vis = a > 0 && o < 1;
     p.el.classList.toggle('on', a > .6 && o < .4); p.el.style.visibility = vis ? 'visible' : 'hidden'; if (!vis) return; const mv = !still.matches;
     p.el.querySelectorAll('.w>span').forEach((w, j) => { const x = outE(a * 1.7 - j * .08), y = ease(o * 1.5 - j * .05); w.style.transform = mv ? `translateY(${((1 - x) - y) * 125}%)` : ''; w.style.opacity = mv ? 1 : a * (1 - o) });
     p.el.querySelectorAll('.eyebrow,.tabs,p:not(.eyebrow),.big,.cmd').forEach((w, j) => { const x = outE(a * 1.5 - .3 - j * .07); w.style.opacity = x * (1 - clamp(o * 1.6)); w.style.transform = mv ? `translateY(${(1 - x) * 36 - clamp(o * 1.6) * 28}px)` : '' });
   });
+}
+
+// ---------- end of the page: block > viperfish > swallowed. g runs 0 to 1 while the section is pinned, and is a little below 0 as it scrolls in
+const FM = new T.Matrix4(), FE = new T.Euler(), FQ = new T.Quaternion(), FP = new T.Vector3(), FS = new T.Vector3();
+function swallow(g, t, mo) {
+  if (still.matches) g = .3;                                                       // reduced motion: just the fish, no lunge
+  const asp = vw / vh, fit = clamp(1.45 / asp, 1, 2.15), turn = ease((g - .36) / .22), open = ease((g - .5) / .17), go = clamp((g - .64) / .28), rush = go * go * (1.6 - .6 * go);
+  const yaw = mix(asp < 1 ? .85 : 1.2, 0, turn) + px * .3 * (1 - go) * mo, sc = mix(1.12, 2.3, rush), bob = Math.sin(t * .9) * .05 * (1 - go) * mo;
+  FE.set(mix(.06, mix(-.2, 0, ease(go * 1.4)), turn) + py * .15 * (1 - go) * mo, yaw, 0);
+  FP.set(Math.sin(yaw) * (asp < 1 ? 1.68 : 1.75) * sc, mix(-.1, .12, turn) * (1 - go) + bob, mix(mix(-9.2 * fit, -5.8 * Math.sqrt(fit), turn), 5.6, rush));
+  U.uFM.value.compose(FP, FQ.setFromEuler(FE), FS.setScalar(sc));
+  U.uFish.value = clamp((g + .1) / .4); U.uMaw.value = open; U.uJaw.value = mix(.1 + .05 * Math.sin(t * 1.3) * mo, 1, open);
+  U.uI.value = 1 - ease((g - .84) / .1); U.uMax.value = 9 * R.getPixelRatio();
 }
 
 // ---------- frame
@@ -207,7 +295,9 @@ const v = new T.Vector3(), glowA = new T.Color(), glowB = new T.Color(), passEl 
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
-  if (scrollY > tops.at(-1)[0] + tops.at(-1)[1] + 40) return;
+  const was = gOn; gOn = gulp.offsetHeight > 0 && scrollY + vh > gTop;
+  if (!gOn && scrollY > tops.at(-1)[0] + tops.at(-1)[1] + 40) return;
+  if (scrollY > gTop + gLen + vh) return;
   const kf = r => still.matches ? 1 : 1 - Math.exp(-dt * r), mo = still.matches ? 0 : 1;
   P += (where() - P) * kf(7); const s = state(P), narrow = vw <= 800, t = now / 1000;
   px += (mx - px) * kf(4); py += (my - py) * kf(4);
@@ -220,13 +310,14 @@ function frame(now) {
   const th = rad(s.th + px * 8 * mo) + spin, e = rad(clamp(s.e - py * 5 * mo, -10, 80)), asp = vw / vh;
   const r = s.r * (narrow ? clamp(1.05 / asp, 1, 2.3) : clamp(1.5 / asp, 1, 1.6));
   cam.position.set(Math.sin(th) * Math.cos(e) * r, s.ty + Math.sin(e) * r, Math.cos(th) * Math.cos(e) * r); cam.lookAt(0, s.ty, 0); U.uCamD.value = r;
-  const sx = narrow ? 0 : .2, sy = narrow ? .16 : 0;
+  const sx = narrow || gOn ? 0 : .2, sy = narrow && !gOn ? .16 : 0;
   cam.setViewOffset(vw, vh, -sx * vw, sy * vh, vw, vh);
   back.material.uniforms.at.value.set(.5 + sx, .5 + sy);
   // glow colour follows the chapter: sunlight for training and compiling, the family's deeper blue later
   glowA.set(s.fam > .5 ? '#3a5fd0' : '#2a86c4'); glowB.set('#ffb860');
   back.material.uniforms.glow.value.copy(glowA).lerp(glowB, Math.max(s.train * .5, s.lora * .25));
-  U.uI.value = 1;
+  U.uI.value = 1; U.uFish.value = 0;
+  if (gOn) { const g = clamp((scrollY - gTop) / gLen, -.3, 1); G0 = was ? G0 + (g - G0) * kf(7) : g; back.material.uniforms.deep.value = .75; swallow(G0, t, mo); }
   // counters
   passEl.textContent = Math.round(s.pass);
   lossEl.textContent = (1.044 - .194 * s.calm).toFixed(3);
@@ -242,5 +333,5 @@ function frame(now) {
 }
 await document.fonts.load('500 20px Geist').catch(() => {});
 size(); P = where();
-window.site = { get P() { return P }, get calm() { return Math.abs(where() - P) < .001 }, get tops() { return tops }, n: C.length, info: R.info };
+window.site = { get P() { return P }, get calm() { return Math.abs(where() - P) < .001 }, get tops() { return tops }, get gulp() { return [gTop, gLen, G0] }, n: C.length, info: R.info };
 requestAnimationFrame(frame);
