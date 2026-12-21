@@ -137,9 +137,6 @@ p strong { color: var(--ink); font-weight: 500; }
 .tabs button[aria-selected=true] { background: #fff; color: #02060c; }
 .tabs button[hidden] { display: none; } .tabs:not(:has(button:not([hidden]) + button:not([hidden]))) { display: none; }
 
-/* ---------- end of the page: the 3D canvas shows through again while the viperfish swallows you ---------- */
+/* ---------- after the story: the dots become a viperfish that swallows you, then the cards appear in the dark ---------- */
 .live #swallow { position: relative; height: 560vh; height: 560svh; }
-#swallow::before { content: ""; position: absolute; inset: 0 0 auto; height: 45vh; background: linear-gradient(#02060c, #02060c00); pointer-events: none; }
-.live .belly::before { display: none; }
-.live .belly .foot { border-top: 0; }
 @media (prefers-reduced-motion: reduce) { .live #swallow { height: 150vh; height: 150svh; } }

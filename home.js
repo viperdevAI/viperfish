@@ -39,7 +39,7 @@ geo.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 3), 3));
 geo.setAttribute('a', new T.BufferAttribute(aA, 4)); geo.setAttribute('b', new T.BufferAttribute(aB, 4));
 geo.boundingSphere = new T.Sphere(new T.Vector3(), 50);
 
-// ---------- the viperfish the same points turn into at the end of the page. Fish space: +z is forward, the jaw hinge is near the origin.
+// ---------- the viperfish the same points turn into at the end of the story. Fish space: +z is forward, the jaw hinge is near the origin.
 // f = x, y, z, jaw (+1 turns with the skull, -1 with the lower jaw)   n = normal, kind (0 skin, 1 light, 2 mouth and throat, 3 tooth, 4 eye)   c = colour, brightness
 (() => {
   const pts = [], dens = N / 28672, TAU = Math.PI * 2, MY = -.05, col = h => { const c = new T.Color().setStyle(h, T.LinearSRGBColorSpace); return [c.r, c.g, c.b] };
@@ -249,7 +249,7 @@ const TG = [
 ];
 
 // ---------- scroll and panels
-const gulp = $('#swallow'); let gTop = 0, gLen = 1, G0 = 0, gOn = false;
+const gulp = $('#swallow'); let gTop = 0, gLen = 1, G0 = 0, gIn = 0, gOn = false;
 const secs = $$('.ch'), panels = secs.map(s => { const el = s.firstElementChild; el.querySelectorAll('h1,h2').forEach(words); return { el } });
 function words(el) { el.innerHTML = el.textContent.split(' ').map(x => `<span class="w"><span>${x}</span></span>`).join(' ') }
 document.documentElement.classList.add('live');
@@ -270,24 +270,24 @@ panels.forEach((p, i) => p.el.addEventListener('focusin', () => { if (!p.el.clas
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / vw - .5; my = e.clientY / vh - .5 } });
 function copy() {
   panels.forEach((p, i) => {
-    const a = i ? clamp((P - i + .2) / .2) : 1, o = i === panels.length - 1 ? +gOn : clamp((P - i - .5) / .2), vis = a > 0 && o < 1;
-    p.el.classList.toggle('on', a > .6 && o < .4); p.el.style.visibility = vis ? 'visible' : 'hidden'; if (!vis) return; const mv = !still.matches;
+    const a = i ? clamp((P - i + .2) / .2) : 1, o = i === panels.length - 1 ? clamp(gIn / .45) : clamp((P - i - .5) / .2), vis = a > 0 && o < 1;
+    p.el.classList.toggle('on', a > .6 && o < .4); p.el.style.visibility = vis ? 'visible' : 'hidden'; if (!vis) return; if (i === panels.length - 1) p.el.style.opacity = 1 - clamp((o - .4) / .6); const mv = !still.matches;
     p.el.querySelectorAll('.w>span').forEach((w, j) => { const x = outE(a * 1.7 - j * .08), y = ease(o * 1.5 - j * .05); w.style.transform = mv ? `translateY(${((1 - x) - y) * 125}%)` : ''; w.style.opacity = mv ? 1 : a * (1 - o) });
     p.el.querySelectorAll('.eyebrow,.tabs,p:not(.eyebrow),.big,.cmd').forEach((w, j) => { const x = outE(a * 1.5 - .3 - j * .07); w.style.opacity = x * (1 - clamp(o * 1.6)); w.style.transform = mv ? `translateY(${(1 - x) * 36 - clamp(o * 1.6) * 28}px)` : '' });
   });
 }
 
-// ---------- end of the page: block > viperfish > swallowed. g runs 0 to 1 while the section is pinned, and is a little below 0 as it scrolls in
+// ---------- end of the story: block > viperfish > swallowed. g runs 0 to 1 while the section is pinned, and is a little below 0 as it scrolls in
 const FM = new T.Matrix4(), FE = new T.Euler(), FQ = new T.Quaternion(), FP = new T.Vector3(), FS = new T.Vector3();
 function swallow(g, t, mo) {
-  if (still.matches) g = .3;                                                       // reduced motion: just the fish, no lunge
+  if (still.matches) g = gIn > .5 ? .3 : -.3;                                      // reduced motion: fade from the block to the fish, no lunge
   const asp = vw / vh, fit = clamp(1.45 / asp, 1, 2.15), turn = ease((g - .36) / .22), open = ease((g - .5) / .17), go = clamp((g - .64) / .28), rush = go * go * (1.6 - .6 * go);
   const yaw = mix(asp < 1 ? .85 : 1.2, 0, turn) + px * .3 * (1 - go) * mo, sc = mix(1.12, 2.3, rush), bob = Math.sin(t * .9) * .05 * (1 - go) * mo;
   FE.set(mix(.06, mix(-.2, 0, ease(go * 1.4)), turn) + py * .15 * (1 - go) * mo, yaw, 0);
   FP.set(Math.sin(yaw) * (asp < 1 ? 1.68 : 1.75) * sc, mix(-.1, .12, turn) * (1 - go) + bob, mix(mix(-9.2 * fit, -5.8 * Math.sqrt(fit), turn), 5.6, rush));
   U.uFM.value.compose(FP, FQ.setFromEuler(FE), FS.setScalar(sc));
   U.uFish.value = clamp((g + .1) / .4); U.uMaw.value = open; U.uJaw.value = mix(.1 + .05 * Math.sin(t * 1.3) * mo, 1, open);
-  U.uI.value = 1 - ease((g - .84) / .1); U.uMax.value = 9 * R.getPixelRatio();
+  U.uI.value = still.matches ? Math.abs(2 * gIn - 1) : 1 - ease((g - .84) / .1); U.uMax.value = 9 * R.getPixelRatio();
 }
 
 // ---------- frame
@@ -310,14 +310,15 @@ function frame(now) {
   const th = rad(s.th + px * 8 * mo) + spin, e = rad(clamp(s.e - py * 5 * mo, -10, 80)), asp = vw / vh;
   const r = s.r * (narrow ? clamp(1.05 / asp, 1, 2.3) : clamp(1.5 / asp, 1, 1.6));
   cam.position.set(Math.sin(th) * Math.cos(e) * r, s.ty + Math.sin(e) * r, Math.cos(th) * Math.cos(e) * r); cam.lookAt(0, s.ty, 0); U.uCamD.value = r;
-  const sx = narrow || gOn ? 0 : .2, sy = narrow && !gOn ? .16 : 0;
+  if (gOn) { const g = clamp((scrollY - gTop) / gLen, -vh / gLen, 1); G0 = was ? G0 + (g - G0) * kf(7) : g; gIn = clamp(1 + G0 * gLen / vh) } else gIn = 0;   // gIn: how far the section has scrolled in
+  const side_ = 1 - ease(gIn), sx = narrow ? 0 : .2 * side_, sy = narrow ? .16 * side_ : 0;
   cam.setViewOffset(vw, vh, -sx * vw, sy * vh, vw, vh);
   back.material.uniforms.at.value.set(.5 + sx, .5 + sy);
   // glow colour follows the chapter: sunlight for training and compiling, the family's deeper blue later
   glowA.set(s.fam > .5 ? '#3a5fd0' : '#2a86c4'); glowB.set('#ffb860');
   back.material.uniforms.glow.value.copy(glowA).lerp(glowB, Math.max(s.train * .5, s.lora * .25));
   U.uI.value = 1; U.uFish.value = 0;
-  if (gOn) { const g = clamp((scrollY - gTop) / gLen, -.3, 1); G0 = was ? G0 + (g - G0) * kf(7) : g; back.material.uniforms.deep.value = .75; swallow(G0, t, mo); }
+  if (gOn) { back.material.uniforms.deep.value = mix(s.deep, .75, gIn); swallow(G0, t, mo); }
   // counters
   passEl.textContent = Math.round(s.pass);
   lossEl.textContent = (1.044 - .194 * s.calm).toFixed(3);
