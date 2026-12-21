@@ -81,7 +81,7 @@ geo.boundingSphere = new T.Sphere(new T.Vector3(), 50);
   many(240, () => { const [y, z] = ray(rnd()); put(0, y, z, 0, 0, 0, 1, 1, TEAL, .35) });
   many(170, () => { const [y, z] = ray(1), a = rnd() * TAU, c = rnd() * 2 - 1, q = .065 * Math.cbrt(rnd()), w = Math.sqrt(1 - c * c); put(Math.cos(a) * w * q, y + c * q, z + Math.sin(a) * w * q, 0, 0, 0, 1, 1, SUN, .6) });
   // throat: ribbed rings, only seen from inside
-  many(3600, () => { const ring = Math.floor(rnd() * 34), z = -.02 - ring * .115 + (rnd() - .5) * .02, a = rnd() * TAU, r = mix(.29, .13, ring / 34) * (1 + .1 * Math.sin(a * 5 + ring * .5)); put(Math.cos(a) * r, Math.sin(a) * r * 1.1, z, 0, 0, 0, 1, 2, blend(TEAL, VIO, ring / 16), .5) });
+  many(3600, () => { const ring = Math.floor(rnd() * 34), z = -.02 - ring * .115 + (rnd() - .5) * .02, a = rnd() * TAU, r = mix(.29, .075, ring / 34) * (1 + .1 * Math.sin(a * 5 + ring * .5)); put(Math.cos(a) * r, Math.sin(a) * r * 1.1, z, 0, 0, 0, 1, 2, blend(TEAL, VIO, ring / 16), .5) });
   // whatever is left becomes scales, laid out in staggered rows
   const left = N - pts.length, rows = Math.round(Math.sqrt(left * 2.6)), per = Math.floor(left / rows);
   for (let i = 0; i < left; i++) { const r = Math.min(rows - 1, Math.floor(i / per)), extra = i >= rows * per, s = extra ? rnd() * LEN : (r + .5) / rows * LEN, a = extra ? rnd() * TAU : (i % per + (r % 2) * .5) / per * TAU, w = bodyW(s), h = bodyH(s), back = Math.sin(a);
@@ -145,15 +145,16 @@ const mat = new T.ShaderMaterial({
         vec3 n=vec3(fn.x,fn.y*ca-fn.z*sa,fn.y*sa+fn.z*ca);
         q.x+=sin(s*1.5-uT*2.4)*.024*s*s*(1.-uMaw);
         float tail=step(.5,kd)*step(kd,1.5)*step(ff.z,-4.22);
-        if(tail>.5){ float d=-4.22-ff.z, w=uMaw*(.85*sin(uT*2.)+.2*sign(ff.y)); q.x+=d*sin(w); q.z+=d*(1.-cos(w)); }   // sweeps left and right; the lobes are twisted a little apart so it is never just a line from the front
-        else if(kd>.5&&kd<1.5&&ff.z<-3.05) q.x+=(-3.05-ff.z)*uMaw*(.5*sin(uT*2.+.7)+.12*sign(ff.y));   // the small rear fins sweep with it, slightly ahead
+        // once the mouth is open, everything behind the belly bends left and right as one piece: skin, throat, fins and tail
+        float bd=max(0.,-2.5-ff.z), inside=1.-smoothstep(-.4,.6,uEye.z);
+        q.x+=uMaw*(.15*bd*bd*sin(uT*2.-bd*.45)+tail*(-4.22-ff.z)*.18*sign(ff.y));   // the tail lobes twist a little apart, so it is never just a line
         vec4 fv=uFM*vec4(q,1.); float nd=dot(normalize(mat3(uFM)*n),normalize(-fv.xyz)), fa=fc.a;
-        if(kd<.5) fa*=smoothstep(-.12,.12,nd)*(.32+1.1*pow(1.-abs(nd),2.))*mix(1.,smoothstep(-.12,.06,ff.z),uMaw);   // only the near side, with a lit rim
+        if(kd<.5) fa*=smoothstep(-.12,.12,nd)*(.32+1.1*pow(1.-abs(nd),2.))*mix(1.,smoothstep(-.12,.06,ff.z),uMaw)+fc.a*.75*uMaw*inside*smoothstep(-2.3,-3.3,ff.z);   // only the near side, with a lit rim; from inside, the rear body shows so the tail stays attached
         else if(kd<1.5){ if(ff.z<.2){
           // fins stay lit, except where the line of sight to them runs through the open mouth; the side fins and tail always show
           float hx=(uEye.x+(q.x-uEye.x)*(.4-uEye.z)/(q.z-uEye.z))/.45, hy=(uEye.y+(q.y-uEye.y)*(.4-uEye.z)/(q.z-uEye.z)+.15*uMaw)/mix(.45,.8,uMaw);
           float side=smoothstep(.03,.1,abs(ff.x)), clear=smoothstep(.85,1.1,length(vec2(hx,hy)))*smoothstep(.6,1.5,uEye.z);
-          fa*=mix(1.,max(max(side,tail),max(clear,1.-smoothstep(-.4,.6,uEye.z))),uMaw)*(1.+(.8+.8*tail)*uMaw);
+          fa*=mix(1.,max(max(side,tail),max(clear,inside)),uMaw)*(1.+(.8+.8*tail)*uMaw);
         } }
         else if(kd<2.5) fa*=uMaw;
         else if(kd<3.5) fa*=mix(.16,1.,smoothstep(-.35,.05,nd));       // teeth on the far side stay faint
@@ -293,6 +294,7 @@ function swallow(g, t, mo) {
   const yaw = mix(asp < 1 ? .85 : 1.2, 0, turn) + px * .3 * (1 - go) * mo, sc = mix(1.12, 2.3, rush), bob = Math.sin(t * .9) * .05 * (1 - go) * mo;
   FE.set(mix(.06, mix(-.2, 0, ease(go * 1.4)), turn) + py * .15 * (1 - go) * mo, yaw, 0);
   FP.set(Math.sin(yaw) * (asp < 1 ? 1.68 : 1.75) * sc, mix(-.1, .12, turn) * (1 - go) + bob, mix(mix(-9.2 * fit, -5.8 * Math.sqrt(fit), turn), 5.6, rush) + 7.5 * ease((g - .78) / .27));
+  const bd = clamp(FP.z / sc - 2.5, 0, 1.8); FP.x -= sc * open * .15 * bd * bd * Math.sin(t * 2 - bd * .45) * mo;   // same bend as the shader, so you stay in the middle of the body
   U.uFM.value.compose(FP, FQ.setFromEuler(FE), FS.setScalar(sc));
   U.uEye.value.set(0, 0, 0).applyMatrix4(FM.copy(U.uFM.value).invert());              // where you are, seen from the fish
   U.uFish.value = clamp((g + .1) / .4); U.uMaw.value = open; U.uJaw.value = mix(.1 + .05 * Math.sin(t * 1.3) * mo, 1, open);
