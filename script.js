@@ -86,7 +86,7 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
   // Every dot lives at an offset from the middle of the screen plus a scale: scrolling changes the scale (zoom), never the position.
   const mk = (o) => Object.assign({ x: rnd(-0.55, 0.55), y: rnd(-0.55, 0.55), s: rnd(0.2, 2.2) }, o);
-  const snow = Array.from({ length: 110 }, () => mk({ z: rnd(0.2, 1), r: rnd(0.6, 1.8), fl: [0, 1, 2].map((j) => [j ? rnd(-0.7, 0.7) : 0, j ? rnd(-0.7, 0.7) : 0, j ? rnd(0.5, 0.9) : 1]) }));
+  const snow = Array.from({ length: 110 }, () => mk({ z: rnd(0.2, 1), r: rnd(0.6, 1.8) }));
   const flake = (() => {                                          // one soft blob, drawn many times
     const c = document.createElement("canvas"); c.width = c.height = 64;
     const g = c.getContext("2d"), grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -110,7 +110,7 @@
     const dt = Math.min(50, t - lastT); lastT = t;
     const deep = clamp((depth - 500) / 1500);
 
-    // marine snow: soft, pale-blue flakes, a little clumped, sinking very slowly. Never hard white points (that reads as stars).
+    // marine snow: tiny, soft, pale-blue dots, sinking very slowly.
     const snowFade = 1 - 0.55 * clamp(depth / 6000);              // fewer and fainter the deeper you go
     for (const p of snow) {
       const f = zoomStep(p, dy);
@@ -118,9 +118,9 @@
       if (p.y > 0.6) p.y -= 1.2;
       const a = (0.05 + 0.13 * p.z) * snowFade * underFac * f;
       if (a < 0.004) continue;
-      const k = (p.r * p.z * 3.2 + 2.2) * (0.5 + 0.5 * Math.min(p.s, 1.6)), x = px(p), y = py(p);
-      ctx.globalAlpha = a;
-      for (let j = 0; j < 3; j++) { const o = p.fl[j]; ctx.drawImage(flake, x + o[0] * k - k, y + o[1] * k - k, 2 * k * o[2], 2 * k * o[2]); }
+      const k = (1.0 + 0.7 * p.r * p.z) * (0.7 + 0.3 * Math.min(p.s, 1.6));   // tiny: about 1 to 2.5 px across the soft edge
+      ctx.globalAlpha = Math.min(1, a * 2.6);
+      ctx.drawImage(flake, px(p) - k, py(p) - k, 2 * k, 2 * k);
     }
     ctx.globalAlpha = 1;
   }
