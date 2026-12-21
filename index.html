@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Viperfish - Open Weight Models</title>
   <meta name="description" content="Viperfish: a family of small open weight language models for local Mac app development. Sunlight 1.5B is out now; Twilight, Midnight and Hadal are coming in 2027.">
-  <meta name="theme-color" content="#0f4c81">
+  <meta name="theme-color" content="#02060c">
   <meta property="og:title" content="Viperfish - Open Weight Models">
   <meta property="og:description" content="Small open weight language models, named for the depths of the ocean.">
   <meta property="og:type" content="website">
@@ -14,9 +14,14 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="home.css">
 </head>
 <body>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="tags" aria-hidden="true"></div>
+
   <header class="nav">
     <a href="index.html" class="wordmark">Viperfish</a>
     <nav aria-label="Main">
@@ -28,110 +33,162 @@
   </header>
 
   <main>
-    <!-- ================= HERO ================= -->
-    <section class="hero">
-      <div class="sun" aria-hidden="true"></div>
-      <div class="wrap">
+    <div id="story">
+      <section class="ch hero" id="top"><div><div class="in">
         <p class="eyebrow">#1 in local specialized Mac app development</p>
         <h1>Viperfish</h1>
-        <p class="lede">Small open weight language models, named for the depths of the ocean. Built to run on the Mac you already own.</p>
+        <p>Small open weight language models, named for the depths of the ocean. Built to run on the Mac you already own.</p>
         <p class="actions">
           <a class="btn" href="https://huggingface.co/viperdevAI/Viperfish-Sunlight-1.5B">Get Sunlight 1.5B</a>
           <a class="btn ghost" href="cinematic.html#dive"><span class="play" aria-hidden="true"></span>Watch the dive</a>
         </p>
-      </div>
-      <svg class="wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 Q150 6 300 30 T600 30 T900 30 T1200 30 V60 H0 Z"/></svg>
-    </section>
+        <p class="cue" aria-hidden="true">Scroll to look inside</p>
+      </div></div></section>
 
-    <!-- ================= OUT NOW: SUNLIGHT ================= -->
-    <section class="band now" style="--accent:#ffe08a">
-      <div class="wrap split">
-        <div>
-          <p class="eyebrow">Out now · Nov 15, 2026</p>
-          <h2>Viperfish <em>Sunlight</em> 1.5B</h2>
-          <p class="text">The lightest model in the family, fine-tuned for Swift and SwiftUI. It compiles almost twice as many of our SwiftUI tasks as its base model, and it fits in under a gigabyte.</p>
-          <p class="actions">
-            <a class="btn" href="https://huggingface.co/viperdevAI/Viperfish-Sunlight-1.5B">Hugging Face</a>
-            <a class="btn ghost" href="sunlight.html">Model page</a>
-            <a class="btn ghost" href="sunlight-article.html">Read the write-up</a>
-          </p>
-        </div>
-        <dl class="stats">
-          <div><dt>SwiftUI tasks that compile</dt><dd>31<small> / 60</small></dd><p>Base model: 16 / 60</p></div>
-          <div><dt>Download size</dt><dd>844<small> MB</small></dd><p>MLX, 4-bit</p></div>
-          <div><dt>License</dt><dd>Apache-2.0</dd><p>Trained on an 8 GB Mac</p></div>
-        </dl>
-      </div>
-    </section>
+      <section class="ch"><div><div class="in">
+        <p class="eyebrow">Out now · Sunlight 1.5B</p>
+        <div class="big">16<small>layers</small></div>
+        <h2>Taught Swift, gently</h2>
+        <p>Sunlight is a LoRA fine-tune of <strong>Qwen2.5-Coder-1.5B-Instruct</strong>. The base model stays frozen. Small rank-8 adapters on 16 of its layers learn the SwiftUI, then get fused back in.</p>
+      </div></div></section>
 
-    <!-- ================= THE FAMILY ================= -->
-    <section class="band family" id="models">
-      <div class="wrap">
+      <section class="ch"><div><div class="in">
+        <div class="big">8<small>GB Mac</small></div>
+        <h2>Trained on one small Mac</h2>
+        <p>About 6,000 source files from The Stack, mostly Swift. 6,164 steps in about three and a half hours, on an 8 GB M2 Mac.</p>
+        <p class="meter">Validation loss <b id="loss">1.044</b></p>
+      </div></div></section>
+
+      <section class="ch shade"><div><div class="in">
+        <div class="big"><span id="pass">16</span><small>/ 60 compile</small></div>
+        <h2>SwiftUI that compiles</h2>
+        <p>Sixty SwiftUI tasks, built with Xcode’s own Swift compiler against the iOS 17 SDK. The base model gets 16 through. <strong>Sunlight gets 31</strong>, almost double.</p>
+        <p>On medium tasks, the everyday kind, it goes from 6 of 24 to 15.</p>
+      </div></div></section>
+
+      <section class="ch"><div><div class="in">
+        <div class="big">844<small>MB</small></div>
+        <h2>Fits under a gigabyte</h2>
+        <p>Each weight is stored in 4 bits, one of 16 levels, in Apple’s MLX format. The whole model is one 844 MB download, under the Apache-2.0 license.</p>
+      </div></div></section>
+
+      <section class="ch long"><div><div class="in">
         <p class="eyebrow">The family</p>
         <h2>Each model goes deeper than the last</h2>
-        <p class="text">Four sizes, each named for a zone of the ocean. Pick the smallest one that does the job.</p>
+        <p>Four sizes, each named for a zone of the ocean. Sunlight is out now. Twilight, Midnight and Hadal arrive in 2027.</p>
+      </div></div></section>
 
-        <ol class="cards">
-          <li class="card" style="--accent:#ffe08a; --z1:#2a86c4; --z2:#165f94">
-            <p class="zone">Sunlight zone<span>0–200 m</span></p>
-            <h3>Sunlight</h3>
-            <p class="size">1.5B</p>
-            <p class="desc">Light, quick, and made to run anywhere.</p>
-            <p class="status live">Available now</p>
-            <a class="more" href="sunlight.html">Learn more <span aria-hidden="true">→</span></a>
-          </li>
-          <li class="card" style="--accent:#8fd0ff; --z1:#14507e; --z2:#0b2f52">
-            <p class="zone">Twilight zone<span>200–1,000 m</span></p>
-            <h3>Twilight</h3>
-            <p class="size">3B</p>
-            <p class="desc">Balanced between size and ability.</p>
-            <p class="status">Coming 2027</p>
-            <a class="more" href="twilight.html">Learn more <span aria-hidden="true">→</span></a>
-          </li>
-          <li class="card" style="--accent:#9aa7ff; --z1:#0b2747; --z2:#06142a">
-            <p class="zone">Midnight zone<span>1,000–4,000 m</span></p>
-            <h3>Midnight <span class="flag">★ Flagship</span></h3>
-            <p class="size">7B</p>
-            <p class="desc">Built for harder questions.</p>
-            <p class="status">Coming 2027</p>
-            <a class="more" href="midnight.html">Learn more <span aria-hidden="true">→</span></a>
-          </li>
-          <li class="card" style="--accent:#46ffd6; --z1:#05182b; --z2:#020811">
-            <p class="zone">Hadal zone<span>6,000–11,000 m</span></p>
-            <h3>Hadal</h3>
-            <p class="size">14B</p>
-            <p class="desc">The most powerful, for heavy work and deep reasoning.</p>
-            <p class="status">Coming 2027</p>
-            <a class="more" href="hadal.html">Learn more <span aria-hidden="true">→</span></a>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- ================= CINEMATIC TEASER ================= -->
-    <section class="band dive">
-      <div class="wrap center">
-        <p class="eyebrow">The cinematic</p>
-        <h2>Take the dive</h2>
-        <p class="text">Rise from the floor of the Challenger Deep, then sink back down 11,000 meters past every model in the family. Best with sound on.</p>
+      <section class="ch end"><div><div class="in">
+        <h2>Small enough to carry. Good enough to compile.</h2>
+        <p>Pick the smallest model that does the job, and keep your code on your Mac.</p>
         <p class="actions">
-          <a class="btn big" href="cinematic.html#dive"><span class="play" aria-hidden="true"></span>Start the dive</a>
+          <a class="btn" href="https://huggingface.co/viperdevAI/Viperfish-Sunlight-1.5B">Get Sunlight 1.5B</a>
+          <a class="btn ghost" href="sunlight-article.html">Read the write-up</a>
         </p>
-      </div>
-    </section>
+        <div class="run">
+          <div class="runhead">
+            <p class="eyebrow">Try it in one line</p>
+            <div class="tabs" role="tablist" aria-label="Run with">
+              <button type="button" role="tab" aria-selected="true" data-run="mlx">MLX</button>
+              <button type="button" role="tab" aria-selected="false" data-run="ollama" hidden>Ollama</button><!-- unhide once the GGUF repo is on Hugging Face -->
+            </div>
+          </div>
+          <div class="cmd"><code id="cmd">uvx --from mlx-lm mlx_lm.chat --model viperdevAI/Viperfish-Sunlight-1.5B</code><button type="button" class="copy" data-copy="cmd">Copy</button></div>
+          <p class="note" id="cmdnote">Paste into Terminal on an Apple silicon Mac with <a href="https://docs.astral.sh/uv/">uv</a>. It downloads 844 MB once, then you can chat.</p>
+          <template id="run-mlx"><code>uvx --from mlx-lm mlx_lm.chat --model viperdevAI/Viperfish-Sunlight-1.5B</code><span>Paste into Terminal on an Apple silicon Mac with <a href="https://docs.astral.sh/uv/">uv</a>. It downloads 844 MB once, then you can chat.</span></template>
+          <template id="run-ollama"><code>ollama run hf.co/viperdevAI/Viperfish-Sunlight-1.5B-GGUF:Q4_K_M</code><span>Works anywhere <a href="https://ollama.com/download">Ollama</a> runs: Mac, Windows or Linux. It downloads about 1 GB once.</span></template>
+        </div>
+      </div></div></section>
+    </div>
+
+    <div class="after">
+      <!-- ================= THE FAMILY ================= -->
+      <section class="band family" id="models">
+        <div class="wrap">
+          <p class="eyebrow">The family</p>
+          <h2>Four models, four depths</h2>
+          <p class="text">Pick the smallest one that does the job.</p>
+
+          <ol class="cards">
+            <li class="card" style="--accent:#ffe08a">
+              <p class="zone">Sunlight zone<span>0–200 m</span></p>
+              <h3>Sunlight</h3>
+              <p class="size">1.5B</p>
+              <p class="desc">Light, quick, and made to run anywhere.</p>
+              <p class="status live">Available now</p>
+              <a class="more" href="sunlight.html">Learn more <span aria-hidden="true">→</span></a>
+            </li>
+            <li class="card" style="--accent:#8fd0ff">
+              <p class="zone">Twilight zone<span>200–1,000 m</span></p>
+              <h3>Twilight</h3>
+              <p class="size">4B</p>
+              <p class="desc">Balanced between size and ability.</p>
+              <p class="status">Coming 2027</p>
+              <a class="more" href="twilight.html">Learn more <span aria-hidden="true">→</span></a>
+            </li>
+            <li class="card" style="--accent:#9aa7ff">
+              <p class="zone">Midnight zone<span>1,000–4,000 m</span></p>
+              <h3>Midnight <span class="flag">★ Flagship</span></h3>
+              <p class="size">7B</p>
+              <p class="desc">Built for harder questions.</p>
+              <p class="status">Coming 2027</p>
+              <a class="more" href="midnight.html">Learn more <span aria-hidden="true">→</span></a>
+            </li>
+            <li class="card" style="--accent:#46ffd6">
+              <p class="zone">Hadal zone<span>6,000–11,000 m</span></p>
+              <h3>Hadal</h3>
+              <p class="size">14B</p>
+              <p class="desc">The most powerful, for heavy work and deep reasoning.</p>
+              <p class="status">Coming 2027</p>
+              <a class="more" href="hadal.html">Learn more <span aria-hidden="true">→</span></a>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ================= CINEMATIC TEASER ================= -->
+      <section class="band dive">
+        <div class="wrap center">
+          <p class="eyebrow">The cinematic</p>
+          <h2>Take the dive</h2>
+          <p class="text">Rise from the floor of the Challenger Deep, then sink back down 11,000 meters past every model in the family. Best with sound on.</p>
+          <p class="actions">
+            <a class="btn big" href="cinematic.html#dive"><span class="play" aria-hidden="true"></span>Start the dive</a>
+          </p>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <div class="wrap">
+          <span class="wordmark">Viperfish</span>
+          <nav aria-label="Footer">
+            <a href="#models">Models</a>
+            <a href="sunlight-article.html">Sunlight write-up</a>
+            <a href="cinematic.html#dive">The dive</a>
+            <a href="https://huggingface.co/viperdevAI">Hugging Face</a>
+            <a href="https://github.com/viperdevAI/viperfish">GitHub</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
   </main>
 
-  <footer class="foot">
-    <div class="wrap">
-      <span class="wordmark">Viperfish</span>
-      <nav aria-label="Footer">
-        <a href="#models">Models</a>
-        <a href="sunlight-article.html">Sunlight write-up</a>
-        <a href="cinematic.html#dive">The dive</a>
-        <a href="https://huggingface.co/viperdevAI">Hugging Face</a>
-        <a href="https://github.com/viperdevAI/viperfish">GitHub</a>
-      </nav>
-    </div>
-  </footer>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+  <script>
+    // MLX / Ollama switch for the one-line run command
+    document.querySelectorAll('[data-run]').forEach(t => t.addEventListener('click', () => {
+      const tpl = document.getElementById('run-' + t.dataset.run).content;
+      document.getElementById('cmd').textContent = tpl.querySelector('code').textContent;
+      document.getElementById('cmdnote').innerHTML = tpl.querySelector('span').innerHTML;
+      document.querySelectorAll('[data-run]').forEach(o => o.setAttribute('aria-selected', o === t));
+    }));
+    // copy buttons work even when the 3D does not load
+    document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = 'Copied'; }
+      catch { b.textContent = 'Select it'; }
+      setTimeout(() => b.textContent = 'Copy', 1800);
+    }));
+  </script>
+  <script type="module" src="home.js"></script>
 </body>
 </html>

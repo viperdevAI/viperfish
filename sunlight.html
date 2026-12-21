@@ -45,16 +45,10 @@
           <a class="btn ghost" href="https://github.com/viperdevAI/viperfish">GitHub</a>
         </p>
         <h3>Quick start</h3>
-        <!-- TODO before release: test this snippet against the real uploaded model -->
-        <pre><code>from transformers import AutoModelForCausalLM, AutoTokenizer
-
-repo = "viperdevAI/Viperfish-Sunlight-1.5B"
-tok = AutoTokenizer.from_pretrained(repo)
-model = AutoModelForCausalLM.from_pretrained(repo)
-
-inputs = tok("The deep sea is", return_tensors="pt")
-out = model.generate(**inputs, max_new_tokens=60)
-print(tok.decode(out[0], skip_special_tokens=True))</code></pre>
+        <p class="note">Chat with it in one line, on an Apple silicon Mac with <a href="https://docs.astral.sh/uv/">uv</a>:</p>
+        <pre><code>uvx --from mlx-lm mlx_lm.chat --model viperdevAI/Viperfish-Sunlight-1.5B</code></pre>
+        <p class="note">Or ask for one answer:</p>
+        <pre><code>uvx --from mlx-lm mlx_lm.generate --model viperdevAI/Viperfish-Sunlight-1.5B --prompt "Write a SwiftUI view called CounterView with a button that counts taps."</code></pre>
         <h3>More details</h3>
         <p class="note">The full benchmarks and training notes are in the write-up; the model card is on the Hugging Face page.</p>
         <p class="links"><a class="btn" href="sunlight-article.html">Read the write-up and benchmarks →</a></p>
