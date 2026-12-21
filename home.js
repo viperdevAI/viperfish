@@ -145,8 +145,8 @@ const mat = new T.ShaderMaterial({
         vec3 n=vec3(fn.x,fn.y*ca-fn.z*sa,fn.y*sa+fn.z*ca);
         q.x+=sin(s*1.5-uT*2.4)*.024*s*s*(1.-uMaw);
         float tail=step(.5,kd)*step(kd,1.5)*step(ff.z,-4.22);
-        if(tail>.5){ float d=-4.22-ff.z, w=uMaw*(.8+.4*sin(uT*2.4)); q.x+=d*sin(w); q.z+=d*(1.-cos(w)); }   // swished to the side, or it is only a line from the front
-        else if(kd>.5&&kd<1.5&&ff.z<-3.05) q.x-=(-3.05-ff.z)*uMaw*(.55+.15*sin(uT*2.4+1.));   // the small rear fins lean the other way
+        if(tail>.5){ float d=-4.22-ff.z, w=uMaw*(.85*sin(uT*2.)+.2*sign(ff.y)); q.x+=d*sin(w); q.z+=d*(1.-cos(w)); }   // sweeps left and right; the lobes are twisted a little apart so it is never just a line from the front
+        else if(kd>.5&&kd<1.5&&ff.z<-3.05) q.x+=(-3.05-ff.z)*uMaw*(.5*sin(uT*2.+.7)+.12*sign(ff.y));   // the small rear fins sweep with it, slightly ahead
         vec4 fv=uFM*vec4(q,1.); float nd=dot(normalize(mat3(uFM)*n),normalize(-fv.xyz)), fa=fc.a;
         if(kd<.5) fa*=smoothstep(-.12,.12,nd)*(.32+1.1*pow(1.-abs(nd),2.))*mix(1.,smoothstep(-.12,.06,ff.z),uMaw);   // only the near side, with a lit rim
         else if(kd<1.5){ if(ff.z<.2){
