@@ -18,7 +18,7 @@ const S = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 200);
 // ---------- the model: L layers of G x G weights
 const L = 28, phone = matchMedia('(max-width: 800px)').matches, G = phone ? 24 : 32, N = L * G * G, W = 1.25;
 const ADAPT0 = L - 16;                      // LoRA on the last 16 layers, rank 8
-const FAM = [1.5, 4, 7, 14], FAMC = ['#ffe08a', '#8fd0ff', '#9aa7ff', '#46ffd6'], FAMN = ['Sunlight', 'Twilight', 'Midnight', 'Hadal'];
+const FAM = [1.5, 4, 8, 14], FAMC = ['#ffe08a', '#8fd0ff', '#9aa7ff', '#46ffd6'], FAMN = ['Sunlight', 'Twilight', 'Midnight', 'Hadal'];
 const side = FAM.map(p => .8 * Math.cbrt(p / 1.5));
 const famPos = (() => { const out = [], gap = .55, tot = side.reduce((a, b) => a + b) + gap * 3; let x = -tot / 2;
   side.forEach((s, i) => { out.push(new T.Vector3(x + s / 2 - .5, 1.3 - i * 1.05 - s / 2, -i * .35)); x += s + gap }); return out })();
@@ -172,7 +172,7 @@ const layerY = (l, ex) => (l - (L - 1) / 2) * mix(.046, .1, ex);
 const TG = [
   tag(LORA, s => [-W, layerY(4, s.ex), W], 'Frozen base'),
   tag(LORA, s => [W + .3, layerY(L - 1, s.ex), -W * .6], 'Rank-8 adapters', '#ffb860'),
-  ...FAMN.map((n, i) => tag(FAMILY, () => [famPos[i].x, famPos[i].y + side[i] / 2, famPos[i].z], `${n}<b>${['1.5B', '4B', '7B', '14B'][i]}</b>`, FAMC[i])),
+  ...FAMN.map((n, i) => tag(FAMILY, () => [famPos[i].x, famPos[i].y + side[i] / 2, famPos[i].z], `${n}<b>${['1.5B', '4B', '8B', '14B'][i]}</b>`, FAMC[i])),
 ];
 
 // ---------- scroll and panels
