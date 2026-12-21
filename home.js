@@ -96,7 +96,7 @@ geo.boundingSphere = new T.Sphere(new T.Vector3(), 50);
 const U = {
   uT: { value: 0 }, uEx: { value: 0 }, uLora: { value: 0 }, uTrain: { value: 0 }, uCalm: { value: 0 }, uGrid: { value: 0 }, uPass: { value: 16 },
   uQ: { value: 0 }, uS: { value: 1 }, uFam: { value: 0 }, uProj: { value: 500 }, uI: { value: 1 }, uCamD: { value: 7 },
-  uFish: { value: 0 }, uJaw: { value: 0 }, uMaw: { value: 0 }, uFM: { value: new T.Matrix4() }, uMax: { value: 9 },
+  uFish: { value: 0 }, uJaw: { value: 0 }, uMaw: { value: 0 }, uFM: { value: new T.Matrix4() }, uEye: { value: new T.Vector3() }, uMax: { value: 9 },
   uFC: { value: famPos }, uFS: { value: side }, uCol: { value: FAMC.map(c => new T.Color(c)) },
 };
 const common = /* glsl */`
@@ -111,7 +111,7 @@ const mat = new T.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   vertexShader: common + /* glsl */`
     uniform vec3 uFC[4]; uniform float uFS[4]; uniform vec3 uCol[4];
-    uniform mat4 uFM; uniform float uFish,uJaw,uMaw,uMax; attribute vec4 a,b,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
+    uniform mat4 uFM; uniform vec3 uEye; uniform float uFish,uJaw,uMaw,uMax; attribute vec4 a,b,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
     vec3 depthCol(float z){ z=clamp(z,0.,1.)*3.; return z<1.?mix(uCol[3],uCol[2],z):z<2.?mix(uCol[2],uCol[1],z-1.):mix(uCol[1],uCol[0],z-2.); }
     void main(){
       float ln=a.z/(L-1.), adapted=step(${ADAPT0}.,a.z);
@@ -146,7 +146,12 @@ const mat = new T.ShaderMaterial({
         q.x+=sin(s*1.5-uT*2.4)*.024*s*s*(1.-uMaw);
         vec4 fv=uFM*vec4(q,1.); float nd=dot(normalize(mat3(uFM)*n),normalize(-fv.xyz)), fa=fc.a;
         if(kd<.5) fa*=smoothstep(-.12,.12,nd)*(.32+1.1*pow(1.-abs(nd),2.))*mix(1.,smoothstep(-.12,.06,ff.z),uMaw);   // only the near side, with a lit rim
-        else if(kd<1.5) fa*=mix(1.,smoothstep(-.1,.2,ff.z),uMaw);
+        else if(kd<1.5){ if(ff.z<.2){
+          // fins stay lit, except where the line of sight to them runs through the open mouth; the side fins always show
+          float hx=(uEye.x+(q.x-uEye.x)*(.4-uEye.z)/(q.z-uEye.z))/.45, hy=(uEye.y+(q.y-uEye.y)*(.4-uEye.z)/(q.z-uEye.z)+.15*uMaw)/mix(.45,.8,uMaw);
+          float side=smoothstep(.03,.1,abs(ff.x)), clear=smoothstep(.85,1.1,length(vec2(hx,hy)))*smoothstep(.6,1.5,uEye.z);
+          fa*=mix(1.,max(side,clear),uMaw)*(1.+.8*uMaw);
+        } }
         else if(kd<2.5) fa*=uMaw;
         else if(kd<3.5) fa*=mix(.16,1.,smoothstep(-.35,.05,nd));       // teeth on the far side stay faint
         else if(kd>3.5) fa*=smoothstep(0.,.25,nd);
@@ -286,6 +291,7 @@ function swallow(g, t, mo) {
   FE.set(mix(.06, mix(-.2, 0, ease(go * 1.4)), turn) + py * .15 * (1 - go) * mo, yaw, 0);
   FP.set(Math.sin(yaw) * (asp < 1 ? 1.68 : 1.75) * sc, mix(-.1, .12, turn) * (1 - go) + bob, mix(mix(-9.2 * fit, -5.8 * Math.sqrt(fit), turn), 5.6, rush));
   U.uFM.value.compose(FP, FQ.setFromEuler(FE), FS.setScalar(sc));
+  U.uEye.value.set(0, 0, 0).applyMatrix4(FM.copy(U.uFM.value).invert());              // where you are, seen from the fish
   U.uFish.value = clamp((g + .1) / .4); U.uMaw.value = open; U.uJaw.value = mix(.1 + .05 * Math.sin(t * 1.3) * mo, 1, open);
   U.uI.value = still.matches ? Math.abs(2 * gIn - 1) : 1 - ease((g - .84) / .1); U.uMax.value = 9 * R.getPixelRatio();
 }
