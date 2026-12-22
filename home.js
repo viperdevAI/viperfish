@@ -144,14 +144,29 @@ const common = /* glsl */`
   vec3 quant(vec3 p){ float s=2.*W/15.; return mix(p,floor(p/s+.5)*s,uQ); }
   float ease(float x){ x=clamp(x,0.,1.); return x*x*x*(x*(6.*x-15.)+10.); }
 `;
+const seaFn = /* glsl */`
+    // the sea: Gerstner waves running mostly with the wind. Crests are sharp and troughs are flat, and where the surface
+    // starts to fold over itself (small J) a real wave breaks, so that is where the foam goes
+    vec3 sN; float sJ;
+    vec3 swell(vec2 p,float t){
+      vec3 o=vec3(p.x,0.,p.y); float xx=1.,zz=1.,xz=0.; vec2 sl=vec2(0.);
+      float gust=.72+.4*sin(p.x*.55-t*.33+1.)*sin(p.y*.7+t*.21)+.18*sin(p.x*1.3+p.y*1.1-t*.4);       // calmer and rougher patches
+      for(int i=0;i<8;i++){
+        float f=float(i), k=1.35*pow(1.4,f), am=.2*pow(.675,f)*mix(1.,gust,min(1.,.35+f*.2)), an=2.75+1.05*sin(f*2.4+.4)*min(1.,.25+f*.16);
+        vec2 d=vec2(cos(an),sin(an)); float ph=k*dot(d,p)-sqrt(k*2.6)*t+f*f*1.7, S=sin(ph), Co=cos(ph), q=.74*am;
+        o+=vec3(d.x*q*Co,am*S,d.y*q*Co); sl+=d*am*k*Co;
+        xx-=q*k*d.x*d.x*S; zz-=q*k*d.y*d.y*S; xz-=q*k*d.x*d.y*S;
+      }
+      sN=normalize(vec3(-sl.x,1.,-sl.y)); sJ=xx*zz-xz*xz; return o;
+    }
+`;
 const mat = new T.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   vertexShader: common + /* glsl */`
     uniform vec3 uFC[4]; uniform float uFS[4]; uniform vec3 uCol[4];
     uniform mat4 uFM; uniform float uWide; uniform vec3 uEye; uniform float uFish,uJaw,uMaw,uMax,uSea,uMac; attribute vec4 a,b,m,mc,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
     vec3 depthCol(float z){ z=clamp(z,0.,1.)*3.; return z<1.?mix(uCol[3],uCol[2],z):z<2.?mix(uCol[2],uCol[1],z-1.):mix(uCol[1],uCol[0],z-2.); }
-    // height of the sea surface, a few crossing swells
-    float swell(vec2 p){ return .2*sin(p.x*.9+p.y*.35+uT*.8)+.13*sin(p.x*-.6+p.y*1.3+uT*1.05)+.07*sin(p.x*2.3+p.y*1.7-uT*1.4)+.04*sin(p.x*3.1-p.y*3.7+uT*1.9); }
+    ${seaFn}
     void main(){
       float ln=a.z/(L-1.), adapted=step(${ADAPT0}.,a.z);
       vec3 p=vec3(a.x*W+(b.z-.5)*.03, layerY(a.z)+ripple(a.xy,a.z), a.y*W+(b.w-.5)*.03);
@@ -165,11 +180,18 @@ const mat = new T.ShaderMaterial({
       al*=mix(1.,.3,uQ);
       // sea: the 28 layers laid side by side as one sheet, 7 across and 4 deep
       float se=ease(uSea*1.35-a.w*.35);
+      float foam=0.;
       if(se>0.){
-        vec2 cell=vec2(mod(a.z,7.),floor(a.z/7.)), sp=((cell+(a.xy*.5+.5)*${((G - 1) / G).toFixed(4)})/vec2(7.,4.)-.5)*vec2(15.,11.);
-        float h=swell(sp), cr=smoothstep(-.05,.36,h);
-        vec3 sc=mix(mix(uCol[3]*.55,vec3(.16,.42,.85),smoothstep(-.4,.02,h)),mix(uCol[1],uCol[0],smoothstep(.55,1.,cr)),cr);
-        p=mix(p,vec3(sp.x,h*1.25-.75,sp.y),se); c=mix(c,sc,se); al=mix(al,(.46+.6*cr)*(1.-smoothstep(3.2,6.2,length(sp))),se);
+        vec2 cell=vec2(mod(a.z,7.),floor(a.z/7.)), sp=((cell+(a.xy*.5+.5)*${((G - 1) / G).toFixed(4)}+(b.zw-.5)*${(.9 / G).toFixed(4)})/vec2(7.,4.)-.5)*vec2(17.,12.5);
+        swell(sp,uT-.55); float old=smoothstep(.4,.12,sJ);                                             // foam left behind by the crest that just passed
+        vec3 w=swell(sp,uT); float now=smoothstep(.55,.18,sJ);
+        foam=step(a.w,max(now*1.05,old*.5));                                                           // patchy, dot by dot
+        float spray=step(.9,b.z)*now; w+=spray*vec3(-.16,.05+.22*b.w,.05)*(.5+.5*sin(uT*3.+a.w*40.));    // torn off by the wind
+        vec3 wp=vec3(w.x,w.y*1.1-.75,w.z), vd=normalize(cameraPosition-wp);
+        float fres=pow(1.-max(0.,dot(sN,vd)),3.), sun=max(0.,dot(sN,normalize(vec3(.35,.5,-.8)))), glint=pow(max(0.,dot(reflect(-vd,sN),normalize(vec3(.3,.34,-.9)))),24.);
+        vec3 sc=vec3(.03,.13,.3)+vec3(.05,.3,.46)*sun+vec3(.1,.5,.52)*smoothstep(.12,.5,w.y)*.7+vec3(.22,.42,.62)*fres*.6+vec3(.85,.94,1.)*glint*.6;
+        sc=mix(sc,vec3(.9,.97,1.),foam);
+        p=mix(p,wp,se); c=mix(c,sc,se); al=mix(al,(.3+.3*foam+.2*glint)*(1.-smoothstep(4.,7.4,length(sp))),se); foam=(foam*(1.-.45*step(.9,b.z)))*se;
       }
       // MacBook: the training light sweeps down its screen
       float mk=ease(uMac*1.35-a.w*.35);
@@ -187,7 +209,7 @@ const mat = new T.ShaderMaterial({
       p=mix(p,fp,f); c=mix(c,uCol[m],f); al=mix(al,.75+.35*float(m==0),f);
       vec4 mv=modelViewMatrix*vec4(p,1.);
       float even=max(uFam,max(uSea*.8,uMac)); al*=mix(1.,.22*(1.-even)+even,smoothstep(-1.,1.6,-mv.z-uCamD));   // back of the block fades, front stays crisp
-      float size=.017*(1.+tb*.4), big=1e4;
+      float size=.017*(1.+tb*.4)*mix(1.,.62+.25*foam,se), big=1e4;
       if(uFish>0.){
         // the fish is placed straight in view space, so it ignores the orbiting camera
         float kd=fn.w, ang=ff.w<0.?-ff.w*uJaw:-ff.w*uJaw*.42, ca=cos(ang), sa=sin(ang), s=max(0.,-ff.z);
@@ -247,6 +269,46 @@ const amat = new T.ShaderMaterial({
 });
 const adapters = new T.Points(ageo, amat); adapters.frustumCulled = false; model.add(adapters);
 
+// the sea at the top of the page: a fine sheet of dots that carry all the colour, light and foam. Under it lies a nearly black
+// surface whose only job is to hide the waves behind a wave. Both dissolve as the model gathers its dots
+const seaU = { ...U, uShow: { value: 1 } };
+const seaFade = `uniform float uShow,uWide; float quiet(vec4 g){ return mix(1.,mix(.22,1.,smoothstep(-.45,.2,g.x/g.w)),uWide); }`;
+const wgeo = new T.PlaneGeometry(30, 26, phone ? 150 : 240, phone ? 130 : 210); wgeo.rotateX(-Math.PI / 2); wgeo.translate(0, 0, -3);
+const water = new T.Mesh(wgeo, new T.ShaderMaterial({
+  uniforms: seaU, transparent: true,
+  vertexShader: /* glsl */`uniform float uT; ${seaFade} ${seaFn} varying float vA,vH;
+    void main(){ vec2 q=position.xz; vec3 w=swell(q,uT); vH=w.y; gl_Position=projectionMatrix*viewMatrix*vec4(w.x,w.y*1.1-.79,w.z,1.); vA=uShow*(1.-smoothstep(5.,10.,length(q-vec2(0.,-1.)))); }`,
+  fragmentShader: `varying float vA,vH; void main(){ gl_FragColor=vec4(mix(vec3(.004,.016,.034),vec3(.006,.045,.07),smoothstep(-.1,.45,vH)),vA*.94); }`,
+}));
+water.frustumCulled = false; water.renderOrder = -.5; S.add(water);
+const WX = phone ? 230 : 400, WZ = phone ? 200 : 350, WN = WX * WZ, wd = new Float32Array(WN * 3);
+for (let i = 0; i < WN; i++) { const r = Math.floor(i / WX); wd.set([((i % WX + (r % 2) * .5 + (rnd() - .5) * .3) / WX - .5) * 22, ((r + (rnd() - .5) * .3) / WZ - .5) * 18 - 1.5, rnd()], i * 3) }
+const dgeo = new T.BufferGeometry(); dgeo.setAttribute('position', new T.BufferAttribute(wd, 3));
+const dots = new T.Points(dgeo, new T.ShaderMaterial({
+  uniforms: seaU, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+  vertexShader: /* glsl */`uniform float uT,uProj; ${seaFade} ${seaFn} varying vec3 vC; varying float vS;
+    float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+    float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+    void main(){
+      vec2 q=position.xy; float h=position.z;
+      swell(q,uT-.6); float old=smoothstep(.72,.25,sJ);                              // foam the last crest left behind
+      vec3 w=swell(q,uT); float now=smoothstep(.68,.24,sJ);
+      float lace=ns(q*4.+vec2(uT*.12,0.))*.6+ns(q*11.-vec2(uT*.2,0.))*.4;
+      float foam=max(smoothstep(0.,.2,now*1.5-lace),.75*smoothstep(0.,.25,old*1.2-lace)*step(h,.55));
+      vec3 P=vec3(w.x,w.y*1.1-.75,w.z);
+      float spray=step(.92,fract(h*91.7))*smoothstep(.55,1.,now); P+=spray*vec3(-.14,.04+.2*fract(h*37.),.03);      // blown off the crests
+      vec3 vd=normalize(cameraPosition-P), sun=normalize(vec3(.32,.3,-.9));
+      float up=smoothstep(-.18,.42,w.y), fr=pow(1.-max(0.,dot(sN,vd)),3.), gl=pow(max(0.,dot(reflect(-vd,sN),sun)),20.), lit=max(0.,dot(sN,normalize(vec3(.5,.7,.4))));
+      vec3 c=mix(vec3(.03,.13,.36),vec3(.08,.5,.74),up)*(.35+.75*lit)+vec3(.08,.34,.32)*up*up+vec3(.16,.3,.46)*fr*.5+vec3(.7,.85,1.)*gl*.55;
+      c=mix(c,vec3(.95,.98,1.),max(foam,spray));
+      vec4 mv=viewMatrix*vec4(P,1.); gl_Position=projectionMatrix*mv;
+      vC=c*(1.-smoothstep(5.,9.,length(q)))*uShow*quiet(gl_Position);
+      gl_PointSize=vS=clamp((.0155+.0035*max(foam,spray))*uProj/-mv.z,1.4,16.);
+    }`,
+  fragmentShader: `varying vec3 vC; varying float vS; void main(){ float k=clamp((.5-length(gl_PointCoord-.5))*vS+.5,0.,1.); if(k<=0.)discard; gl_FragColor=vec4(vC*k,1.); }`,
+}));
+dots.frustumCulled = false; S.add(dots);
+
 // marine snow
 const SN = phone ? 500 : 1100, sn = new Float32Array(SN * 4);
 for (let i = 0; i < SN; i++) sn.set([(rnd() - .5) * 22, (rnd() - .5) * 14, (rnd() - .5) * 22 - 3, rnd()], i * 4);
@@ -282,7 +344,7 @@ back.frustumCulled = false; back.renderOrder = -1; S.add(back);
 // ---------- story: each value is a number or [start, end] across the chapter's pinned half
 const D = o => ({ th: 0, e: 18, r: 7, ty: 0, ex: 0, lora: 0, train: 0, calm: 0, grid: 0, pass: 16, q: 0, s: 1, fam: 0, sea: 0, mac: 0, deep: 0, spin: 1, ...o });
 const C = [
-  D({ th: [-26, -8], e: [15, 12], r: [7.6, 7], sea: 1 }),                                                // hero: the sea
+  D({ th: [-26, -10], e: [12, 10], r: [7.4, 6.8], sea: 1 }),                                                // hero: the sea
   D({ th: [28, 52], e: [12, 8], r: [10.5, 9.8], ex: 1, lora: [.2, 1], spin: 0 }),                          // LoRA
   D({ th: [30, 14], e: [15, 19], r: [7.6, 7], ty: .1, mac: 1, train: 1, calm: [0, 1], spin: 0 }),          // training, on a MacBook
   D({ th: [0, 0], e: [4, 0], r: [7.2, 6.6], grid: 1, pass: [16, 31], calm: 1, spin: 0 }),                 // compile
@@ -368,7 +430,7 @@ function frame(now) {
   U.uProj.value = vh * R.getPixelRatio() / (2 * Math.tan(rad(cam.fov) / 2));
   snow.material.uniforms.uDeep.value = s.deep; back.material.uniforms.deep.value = s.deep;
   // camera orbit, model a little right of centre on desktop and up on phones
-  spin = .22 * Math.sin(t * .16) * s.spin * mo; U.uWide.value = +!narrow;        // a slow sway, so a slide always faces the right way however long you stay
+  spin = .22 * Math.sin(t * .16) * s.spin * mo; U.uWide.value = +!narrow; seaU.uShow.value = clamp((s.sea - .45) / .55); water.visible = dots.visible = s.sea > .45;        // a slow sway, so a slide always faces the right way however long you stay
   const th = rad(s.th + px * 8 * mo) + spin, e = rad(clamp(s.e - py * 5 * mo, -10, 80)), asp = vw / vh;
   const r = s.r * (narrow ? clamp(1.05 / asp, 1, 2.3) : clamp(1.5 / asp, 1, 1.6));
   cam.position.set(Math.sin(th) * Math.cos(e) * r, s.ty + Math.sin(e) * r, Math.cos(th) * Math.cos(e) * r); cam.lookAt(0, s.ty, 0); U.uCamD.value = r;
