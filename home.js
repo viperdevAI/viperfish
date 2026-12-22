@@ -453,21 +453,32 @@ const dots = new T.Points(dgeo, new T.ShaderMaterial({
 dots.frustumCulled = false; S.add(dots);
 
 // ---------- a 256 GB USB drive around the block, for "Fits under a gigabyte". To scale: the block fills 844 / 256000 of the space inside.
+// Inside there is room for 12 x 5 x 5 = 300 blocks: the real one and 299 faint outlines, which fill in from it once you are zoomed out.
 // Sizes are for the end of the zoom, when the block is TINY; it grows and shrinks with the block, so scrolling is one long zoom out
-const TINY = .0903, UL = 3, UW = 1.15, UH = .5, UX = -.62, UC = .76, uy = -.62 * TINY - .03;                             // body length, width, height, left end, plug length, floor
+const TINY = .0903, UL = 2.76, UW = 1.15, UH = .57, UX = -.578, UC = .76, uy = -.06;                             // body length, width, height, left end, plug length, floor
 const usb = (() => {
   const pts = [], n = phone ? 13000 : 26000, r2 = () => rnd() * 2 - 1, X1 = UX + UL, put = (x, y, z, b, k) => pts.push([x, y, z, b, k]);
   const rim = (w, d, r, cx, y, gap, b, k) => { const st = [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]], P = []; for (const [sx, sz, a] of st) for (let i = 0; i <= 8; i++) { const t = rad(a + i * 11.25); P.push([cx + sx * (w / 2 - r) + Math.cos(t) * r, sz * (d / 2 - r) + Math.sin(t) * r]) }
     P.push(P[0]); let left = 0; for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); let at = left; for (; at < l; at += gap) put(mix(P[i - 1][0], P[i][0], at / l), y, mix(P[i - 1][1], P[i][1], at / l), b, k); left = at - l } };
   const g = phone ? .03 : .0215, mid = UX + UL / 2;
-  for (const y of [0, .04, UH - .04, UH]) rim(UL - (y === 0 || y === UH ? .04 : 0), UW - (y === 0 || y === UH ? .04 : 0), .2, mid, uy + y, g, y === 0 ? .4 : .75, 0);
-  for (const y of [.15, .25, .35]) rim(UL, UW, .2, mid, uy + y, g * 1.5, .2, 0);
+  for (const y of [0, .04, UH - .04, UH]) rim(UL - (y === 0 || y === UH ? .04 : 0), UW - (y === 0 || y === UH ? .04 : 0), .08, mid, uy + y, g, y === 0 ? .4 : .75, 0);
+  for (const y of [.19, .285, .38]) rim(UL, UW, .08, mid, uy + y, g * 1.5, .2, 0);
   rim(.2, .2, .1, UX + .2, uy + UH, g * .8, .8, 0);                                                               // hole for a key ring
-  for (const y of [.09, .41]) rim(UC * 2, .84, .02, X1, uy + y, g, .8, 1);                                         // metal plug, half of it inside the body
-  for (const z of [-.42, .42]) for (let y = .09; y < .41; y += g) put(X1 + UC, uy + y, z, .8, 1);
-  for (const z of [-.2, .2]) for (let i = 0; i < 60; i++) { const e = i / 60 * 4, q = e % 1; put(X1 + .38 + .1 * (e < 1 ? r2.call() * 0 + q * 2 - 1 : e < 2 ? 1 : e < 3 ? 1 - q * 2 : -1), uy + .41, z + .1 * (e < 1 ? 1 : e < 2 ? 1 - q * 2 : e < 3 ? -1 : q * 2 - 1), .9, 1) }     // the two square holes
-  const sp = phone ? .06 : .04; for (let x = UX + .1; x < X1 - .08; x += sp) for (let z = -UW / 2 + .08; z < UW / 2 - .06; z += sp) { put(x, uy + UH, z, .13, 0); put(x, uy, z, .2, 0) }
-  for (let x = X1; x < X1 + UC; x += sp) for (let z = -.4; z < .41; z += sp) put(x, uy + .41, z, .22, 1);
+  for (const y of [.125, .445]) rim(UC * 2, .84, .02, X1, uy + y, g, .8, 1);                                         // metal plug, half of it inside the body
+  for (const z of [-.42, .42]) for (let y = .125; y < .445; y += g) put(X1 + UC, uy + y, z, .8, 1);
+  for (const z of [-.2, .2]) for (let i = 0; i < 60; i++) { const e = i / 60 * 4, q = e % 1; put(X1 + .38 + .1 * (e < 1 ? r2.call() * 0 + q * 2 - 1 : e < 2 ? 1 : e < 3 ? 1 - q * 2 : -1), uy + .445, z + .1 * (e < 1 ? 1 : e < 2 ? 1 - q * 2 : e < 3 ? -1 : q * 2 - 1), .9, 1) }     // the two square holes
+  const sp = phone ? .06 : .04; for (let x = UX + .1; x < X1 - .08; x += sp) for (let z = -UW / 2 + .08; z < UW / 2 - .06; z += sp) { put(x, uy + UH, z, .13, 3); put(x, uy, z, .2, 3) }
+  for (let x = X1; x < X1 + UC; x += sp) for (let z = -.4; z < .41; z += sp) put(x, uy + .445, z, .22, 1);
+  // the copies, a little smaller than their slots so the rows stay apart. Crisp outlines on the sides that face you (top, long side, key ring end);
+  // the ones hidden behind them are only a hint, or five see-through layers would blur into haze
+  { const px = (UL - .01) / 12, pz = .2262, py = .1125, hx = .1, hy = .044, gg = phone ? .034 : .0168;
+    // dots around a rectangle, w by d in half sizes, evenly spaced on every side
+    const box = (w, d, f) => { for (const [L, at] of [[w, (t, e) => f(t * w, e * d)], [d, (t, e) => f(e * w, t * d)]]) { const n = Math.max(2, Math.round(2 * L / gg)); for (const e of [-1, 1]) for (let i = 0; i < n; i++) at(i / n * 2 - 1, e) } };
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) { if (i === 2 && j === 0 && k === 2) continue; const X = (i - 2) * px, Y = j * py, Z = (k - 2) * pz;
+      if (j === 4) box(hx, hx, (a, b) => put(X + a, Y + hy, Z + b, .29, 2));
+      if (k === 4) box(hx, hy, (a, b) => put(X + a, Y + b, Z + hx, .25, 2));
+      if (i === 0) box(hx, hy, (a, b) => put(X - hx, Y + b, Z + a, .25, 2));
+      if (j < 4 && k < 4 && i) for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) put(X + a * hx, Y + b * hy, Z + c * hx, .05, 2) } }
   const pos = new Float32Array(pts.length * 3), inf = new Float32Array(pts.length * 4); pts.forEach((q, i) => { pos.set(q.slice(0, 3), i * 3); inf.set([q[3], q[4], rnd(), Math.floor(rnd() * 5)], i * 4) });
   const ug = new T.BufferGeometry(); ug.setAttribute('position', new T.BufferAttribute(pos, 3)); ug.setAttribute('inf', new T.BufferAttribute(inf, 4));
   const o = new T.Points(ug, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
@@ -481,7 +492,9 @@ const usb = (() => {
       vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
       float tide=.5+.5*sin(dot(position,vec3(1.9,1.5,2.4))-uT*.7);
       vC=c*inf.x*mix(.3,1.5,pow(h,1.3))*mix(.6,1.3,tide)*uUsb*(1.-smoothstep(.7,1.,f))*quiet(gl_Position);
-      gl_PointSize=vS=clamp(.0135*uProj/-mv.z,1.3,9.);
+float full=smoothstep(0.,.12,uQ-.66-.09*length(position)), ghost=step(1.5,inf.y)*step(inf.y,2.5);                  // the copies spread out from the real block
+      if(ghost>.5) vC=mix(vec3(.3,.55,1.),vec3(.5,.8,1.),h)*inf.x*mix(.75,1.15,tide)*full*quiet(gl_Position); else if(inf.y>2.5) vC*=1.-.85*full;   // and the drive's own skin clears to show them
+      gl_PointSize=vS=clamp(.0135*mix(1.,.7,ghost)*uProj/-mv.z,1.3,9.);
     }`,
     fragmentShader: `varying vec3 vC; varying float vS; void main(){ float k=clamp((.5-length(gl_PointCoord-.5))*vS+.5,0.,1.); if(k<=0.)discard; gl_FragColor=vec4(vC*k,1.); }` }));
   o.frustumCulled = false; o.visible = false; S.add(o); return o;
