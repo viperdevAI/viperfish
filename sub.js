@@ -29,7 +29,7 @@
   // quick travel: one button per model. On the main page they glide there (script.js); on a model page they are plain links.
   (function () {
     var onMain = !!document.getElementById("intro"), here = location.pathname.split("/").pop() || "index.html";
-    var models = [["sunlight", "Sunlight", "#ffe08a"], ["twilight", "Twilight", "#8fd0ff"], ["midnight", "Midnight", "#9aa7ff"], ["hadal", "Hadal", "#46ffd6"]];
+    var models = [["sunlight", "Sunlight", "#ffe08a"], ["twilight", "Twilight", "#8fd0ff"], ["midnight", "Midnight", "#9aa7ff"], ["abyssal", "Abyssal", "#5b8cff"], ["hadal", "Hadal", "#46ffd6"]];
     var nav = document.createElement("nav");
     nav.className = "sub-travel"; nav.setAttribute("aria-label", "Quick travel to a model");
     models.forEach(function (m) {

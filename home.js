@@ -26,10 +26,11 @@ const S = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 200);
 // ---------- the model: L layers of G x G weights
 const L = 28, phone = matchMedia('(max-width: 800px)').matches, G = phone ? 24 : 32, N = L * G * G, W = 1.25;
 const ADAPT0 = L - 16;                      // LoRA on the last 16 layers, rank 8
-const FAM = [1.5, 4, 8, 14], FAMC = ['#ffe08a', '#8fd0ff', '#9aa7ff', '#46ffd6'], FAMN = ['Sunlight', 'Twilight', 'Midnight', 'Hadal'];
+const PALC = ['#ffe08a', '#8fd0ff', '#9aa7ff', '#46ffd6'];                                                  // the four colours of the sea and the block
+const FAM = [1.5, 4, 8, 14, 35], FAMC = ['#ffe08a', '#8fd0ff', '#9aa7ff', '#5b8cff', '#46ffd6'], FAMN = ['Sunlight', 'Twilight', 'Midnight', 'Abyssal', 'Hadal'];
 const side = FAM.map(p => .8 * Math.cbrt(p / 1.5));
-const famPos = (() => { const out = [], gap = .55, tot = side.reduce((a, b) => a + b) + gap * 3; let x = -tot / 2;
-  side.forEach((s, i) => { out.push(new T.Vector3(x + s / 2 - .5, 1.3 - i * 1.05 - s / 2, -i * .35)); x += s + gap }); return out })();
+const famPos = (() => { const out = [], gap = .4, tot = side.reduce((a, b) => a + b) + gap * 4; let x = -tot / 2;
+  side.forEach((s, i) => { out.push(new T.Vector3(x + s / 2 - .5, 1.7 - i * .92 - s / 2, -i * .35)); x += s + gap }); return out })();
 const TILES = 60, perm = [...Array(TILES).keys()]; for (let i = TILES - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]] }
 const rank = []; perm.forEach((t, r) => rank[t] = r);
 const wsum = FAM.reduce((a, b) => a + b);
@@ -38,7 +39,7 @@ const aA = new Float32Array(N * 4), aB = new Float32Array(N * 4);
 for (let l = 0, k = 0; l < L; l++) for (let i = 0; i < G; i++) for (let j = 0; j < G; j++, k++) {
   const h = rnd();
   aA.set([i / (G - 1) * 2 - 1, j / (G - 1) * 2 - 1, l, h], k * 4);
-  let u = rnd() * wsum, m = 0; while (m < 3 && u > FAM[m]) u -= FAM[m++];
+  let u = rnd() * wsum, m = 0; while (m < 4 && u > FAM[m]) u -= FAM[m++];
   const t = Math.floor(rnd() * TILES);
   aB.set([rank[t] + 1000 * t, m, rnd(), rnd()], k * 4);   // tile and its rank packed: tile = floor(x / 1000)
 }
@@ -186,7 +187,7 @@ const U = {
   uT: { value: 0 }, uEx: { value: 0 }, uLora: { value: 0 }, uTrain: { value: 0 }, uCalm: { value: 0 }, uGrid: { value: 0 }, uPass: { value: 16 },
   uQ: { value: 0 }, uS: { value: 1 }, uFam: { value: 0 }, uProj: { value: 500 }, uI: { value: 1 }, uCamD: { value: 7 },
   uOff: { value: new T.Vector3() }, uUsb: { value: 0 }, uSea: { value: 0 }, uW: { value: 0 }, uSpin: { value: 0 }, uWide: { value: 1 }, uMac: { value: 0 }, uFish: { value: 0 }, uJaw: { value: 0 }, uMaw: { value: 0 }, uFM: { value: new T.Matrix4() }, uEye: { value: new T.Vector3() }, uMax: { value: 9 },
-  uFC: { value: famPos }, uFS: { value: side }, uCol: { value: FAMC.map(c => new T.Color(c)) },
+  uFC: { value: famPos }, uFS: { value: side }, uCol: { value: PALC.map(c => new T.Color(c)) }, uFCol: { value: FAMC.map(c => new T.Color(c)) },
 };
 const common = /* glsl */`
   uniform float uT,uEx,uLora,uTrain,uCalm,uGrid,uPass,uQ,uS,uFam,uProj,uI,uCamD;
@@ -271,7 +272,7 @@ const seaMove = /* glsl */`
 const mat = new T.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   vertexShader: common + /* glsl */`
-    uniform vec3 uFC[4]; uniform float uFS[4]; uniform vec3 uCol[4];
+    uniform vec3 uFC[5]; uniform float uFS[5]; uniform vec3 uCol[4],uFCol[5];
     uniform mat4 uFM; uniform float uWide; uniform vec3 uEye; uniform float uFish,uJaw,uMaw,uMax,uSea,uMac; attribute vec3 sw,fp; uniform vec3 uOff; attribute vec4 fs,a,b,m,mc,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
     vec3 depthCol(float z){ z=clamp(z,0.,1.)*3.; return z<1.?mix(uCol[3],uCol[2],z):z<2.?mix(uCol[2],uCol[1],z-1.):mix(uCol[1],uCol[0],z-2.); }
     ${seaFn}${seaMove}
@@ -314,10 +315,10 @@ const mat = new T.ShaderMaterial({
         vec3 gc=lit*(rk<15.5?vec3(.36,.74,1.):vec3(1.,.8,.34))+lost*vec3(.12,.24,.62);
         p=mix(p,gp,g); c=mix(c,gc,g); al=mix(al,fs.w*mix(.2,.62+.35*lost,lit),g);
       }
-      // family: four blocks sized by parameter count
+      // family: five blocks sized by parameter count
       int m=int(b.y+.5); float f=ease(uFam*1.3-b.z*.3);
       vec3 fp=uFC[m]+vec3(a.x*.5,ln-.5,a.y*.5)*uFS[m];
-      p=mix(p,fp,f); c=mix(c,uCol[m],f); al=mix(al,.75+.35*float(m==0),f);
+      p=mix(p,fp,f); c=mix(c,uFCol[m],f); al=mix(al,.75+.35*float(m==0),f);
       vec4 mv=modelViewMatrix*vec4(p,1.);
       float even=max(uFam,max(uSea*.8,uMac)); al*=mix(1.,.22*(1.-even)+even,smoothstep(-1.,1.6,-mv.z-uCamD));   // back of the block fades, front stays crisp
       float size=.017*(1.+tb*.4)*mix(1.,.62+.25*foam,se)*mix(1.,.88,mk)*mix(1.,.72,g)*pow(uS,.42), big=1e4;
@@ -446,14 +447,14 @@ const usb = (() => {
   for (const z of [-.2, .2]) for (let i = 0; i < 60; i++) { const e = i / 60 * 4, q = e % 1; put(X1 + .38 + .1 * (e < 1 ? r2.call() * 0 + q * 2 - 1 : e < 2 ? 1 : e < 3 ? 1 - q * 2 : -1), uy + .41, z + .1 * (e < 1 ? 1 : e < 2 ? 1 - q * 2 : e < 3 ? -1 : q * 2 - 1), .9, 1) }     // the two square holes
   const sp = phone ? .06 : .04; for (let x = UX + .1; x < X1 - .08; x += sp) for (let z = -UW / 2 + .08; z < UW / 2 - .06; z += sp) { put(x, uy + UH, z, .13, 0); put(x, uy, z, .2, 0) }
   for (let x = X1; x < X1 + UC; x += sp) for (let z = -.4; z < .41; z += sp) put(x, uy + .41, z, .22, 1);
-  const pos = new Float32Array(pts.length * 3), inf = new Float32Array(pts.length * 4); pts.forEach((q, i) => { pos.set(q.slice(0, 3), i * 3); inf.set([q[3], q[4], rnd(), Math.floor(rnd() * 4)], i * 4) });
+  const pos = new Float32Array(pts.length * 3), inf = new Float32Array(pts.length * 4); pts.forEach((q, i) => { pos.set(q.slice(0, 3), i * 3); inf.set([q[3], q[4], rnd(), Math.floor(rnd() * 5)], i * 4) });
   const ug = new T.BufferGeometry(); ug.setAttribute('position', new T.BufferAttribute(pos, 3)); ug.setAttribute('inf', new T.BufferAttribute(inf, 4));
   const o = new T.Points(ug, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    vertexShader: common + /* glsl */`uniform vec3 uOff,uFC[4]; uniform float uFS[4],uUsb; ${seaFade} attribute vec4 inf; varying vec3 vC; varying float vS;
+    vertexShader: common + /* glsl */`uniform vec3 uOff,uFC[5]; uniform float uFS[5],uUsb; ${seaFade} attribute vec4 inf; varying vec3 vC; varying float vS;
     void main(){
       float h=inf.z, z=(position.x+${(-UX).toFixed(2)})/${(UL + UC).toFixed(2)}*3.; int m=int(inf.w+.5);
       vec3 t=vec3(.08,.86,.7), d=vec3(.16,.36,1.), l=vec3(.42,.76,1.), y=vec3(1.,.8,.34), c=z<1.?mix(t,d,z):z<2.?mix(d,l,z-1.):mix(l,y,min(1.,z-2.));
-      // leaving: the drive's dots fly into the four blocks of the family
+      // leaving: the drive's dots fly into the five blocks of the family
       float f=ease(uFam*1.3-h*.3); vec3 p=position*(uFam>0.?1.:uS/${TINY.toFixed(4)})+uOff;
       p=mix(p,uFC[m]+(fract(vec3(h*17.3,h*31.7,h*57.1))-.5)*uFS[m],f);
       vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
@@ -505,7 +506,7 @@ const C = [
   D({ th: [30, 16], e: [22, 27], r: [8.3, 7.8], ty: .08, mac: 1, train: 1, calm: [0, 1], spin: 0 }),          // training, on a MacBook
   D({ th: [-9, 9], e: [5, 1], r: [8.3, 7.9], grid: 1, pass: [16, 31], calm: 1, spin: 0 }),                // compile: the school
   D({ th: [-34, -20], e: [24, 34], r: [6.8, 8.1], q: [0, 1], s: [1, TINY], calm: 1, spin: 0 }),          // 844 MB: zoom out to the USB drive
-  D({ th: [10, 24], e: [16, 20], r: [16, 15], ty: [-.2, -.6], fam: 1, calm: .5, deep: [0, .8] }),            // family
+  D({ th: [10, 24], e: [16, 20], r: [21, 20], ty: [-.5, -.9], fam: 1, calm: .5, deep: [0, .8] }),            // family
   D({ th: [32, 60], e: [18, 14], r: [7.4, 7], deep: .25 }),                                              // end
 ];
 const KEYS = Object.keys(C[0]), at = (c, k, q) => Array.isArray(c[k]) ? mix(c[k][0], c[k][1], q) : c[k];
@@ -525,7 +526,7 @@ const TG = [
   tag(LORA, s => [W + .3, layerY(L - 1, s.ex), -W * .6], 'Rank-8 adapters', '#ffb860'),
   tag(SMALL, s => [U.uOff.value.x, U.uOff.value.y + .62 * s.s, 0], 'Sunlight<b>844 MB</b>', '#ffe08a', s => ease((s.q - .55) / .3)),
   tag(SMALL, s => [U.uOff.value.x + 2.1, U.uOff.value.y + uy + UH, -UW / 2], 'USB drive<b>256 GB</b>', '#8fd0ff', s => ease((s.q - .7) / .3)),
-  ...FAMN.map((n, i) => tag(FAMILY, () => [famPos[i].x, famPos[i].y + side[i] / 2, famPos[i].z], `${n}<b>${['1.5B', '4B', '8B', '14B'][i]}</b>`, FAMC[i])),
+  ...FAMN.map((n, i) => tag(FAMILY, () => [famPos[i].x, famPos[i].y + side[i] / 2, famPos[i].z], `${n}<b>${['1.5B', '4B', '8B', '14B', '35B'][i]}</b>`, FAMC[i])),
 ];
 
 // ---------- scroll and panels
