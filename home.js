@@ -453,37 +453,37 @@ const dots = new T.Points(dgeo, new T.ShaderMaterial({
 dots.frustumCulled = false; S.add(dots);
 
 // ---------- a 256 GB USB drive around the block, for "Fits under a gigabyte". To scale: the block fills 844 / 256000 of the space inside.
-// Inside there is room for 12 x 5 x 5 = 300 blocks: the real one and 299 faint outlines, which fill in from it once you are zoomed out.
+// Inside there is room for 20 x 5 x 3 = 300 blocks: the real one and 299 faint outlines, which fill in from it once you are zoomed out.
 // Sizes are for the end of the zoom, when the block is TINY; it grows and shrinks with the block, so scrolling is one long zoom out
-const TINY = .0903, UL = 2.76, UW = 1.15, UH = .57, UX = -.578, UC = .45, uy = -.51, UZ = -.4524;                             // body length, width, height, left end, plug length, floor, middle: the block sits in the top layer, front row, third from the left
-// On the Mac slide the same drive is plugged into the front USB-C port of the MacBook, at real size: 4 cm of body. The camera then dives at it, which is done by
+const TINY = .0903, UL = 4.554, UW = 1.15, UH = .345, UX = -1.0274, UC = .78, uy = -.285, UZ = -.4524;                             // body length, width, height, left end, plug length, floor, middle: the block sits in the top layer, front row, fifth from the left
+// On the Mac slide the same drive is plugged into the front USB-C port of the MacBook, at real size: a slim one, with 3.8 x 0.96 x 0.29 cm of body. The camera then dives at it, which is done by
 // growing both Macs and the drive around the drive. PLUG = where Sunlight is on the Mac slide, REST = where it ends up, with the middle of the drive at 0
-const DS0 = 4 * CM / UL, PLUG = new T.Vector3(DUO - 1.503 - DS0 * (UX + UL + .05), -.769 - DS0 * (uy + UH / 2), -.4994 - DS0 * UZ), REST = new T.Vector3(-(UX * 2 + UL + UC) / 2, .3, -UZ);
+const DS0 = 3.8 * CM / UL, PLUG = new T.Vector3(DUO - 1.503 - DS0 * (UX + UL + .05), -.769 - DS0 * (uy + UH / 2), -.4994 - DS0 * UZ), REST = new T.Vector3(-(UX * 2 + UL + UC) / 2, .11, -UZ);
 const usb = (() => {
   const pts = [], n = phone ? 13000 : 26000, r2 = () => rnd() * 2 - 1, X1 = UX + UL, put = (x, y, z, b, k) => pts.push([x, y, z + UZ, b, k]);
   const rim = (w, d, r, cx, y, gap, b, k) => { const st = [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]], P = []; for (const [sx, sz, a] of st) for (let i = 0; i <= 8; i++) { const t = rad(a + i * 11.25); P.push([cx + sx * (w / 2 - r) + Math.cos(t) * r, sz * (d / 2 - r) + Math.sin(t) * r]) }
     P.push(P[0]); let left = 0; for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); let at = left; for (; at < l; at += gap) put(mix(P[i - 1][0], P[i][0], at / l), y, mix(P[i - 1][1], P[i][1], at / l), b, k); left = at - l } };
-  const g = phone ? .03 : .0215, mid = UX + UL / 2;
+  const g = phone ? .036 : .027, mid = UX + UL / 2;
   for (const y of [0, .04, UH - .04, UH]) rim(UL - (y === 0 || y === UH ? .04 : 0), UW - (y === 0 || y === UH ? .04 : 0), .08, mid, uy + y, g, y === 0 ? .4 : .75, 0);
-  for (const y of [.19, .285, .38]) rim(UL, UW, .08, mid, uy + y, g * 1.5, .2, 0);
+  for (const y of [.1725]) rim(UL, UW, .08, mid, uy + y, g * 1.5, .2, 0);
   rim(.2, .2, .1, UX + .2, uy + UH, g * .8, .8, 0);                                                               // hole for a key ring
   // USB-C plug, to scale with the body: a rounded shell 8.3 x 2.4 mm, and the thin tongue inside its opening
   const pill = (x, hw, hh, gap, b) => { const len = 4 * (hw - hh) + 6.2832 * hh, n = Math.round(len / gap); for (let i = 0; i < n; i++) { let d = i / n * len; const st = 2 * (hw - hh), ar = Math.PI * hh; let z, y;
     if (d < st) { z = d - st / 2; y = hh } else if ((d -= st) < ar) { z = st / 2 + Math.sin(d / hh) * hh; y = Math.cos(d / hh) * hh } else if ((d -= ar) < st) { z = st / 2 - d; y = -hh } else { d -= st; z = -st / 2 - Math.sin(d / hh) * hh; y = -Math.cos(d / hh) * hh }
     put(x, uy + UH / 2 + y, z, b, 1) } };
-  for (let i = 0, n = Math.round(UC / (g * 1.3)); i <= n; i++) pill(X1 + UC * i / n, .287, .083, g * (i % n ? 1.5 : .8), i % n ? .3 : .95);
-  pill(X1 + UC, .245, .05, g * .8, .7); for (let z = -.17; z <= .17; z += g * .8) put(X1 + UC, uy + UH / 2, z, .8, 1);
-  const sp = phone ? .06 : .04; for (let x = UX + .1; x < X1 - .08; x += sp) for (let z = -UW / 2 + .08; z < UW / 2 - .06; z += sp) { put(x, uy + UH, z, .13, 3); put(x, uy, z, .2, 3) }
+  for (let i = 0, n = Math.round(UC / (g * 1.3)); i <= n; i++) pill(X1 + UC * i / n, .497, .144, g * (i % n ? 1.5 : .8), i % n ? .3 : .95);
+  pill(X1 + UC, .43, .09, g * .8, .7); for (let z = -.3; z <= .3; z += g * .8) put(X1 + UC, uy + UH / 2, z, .8, 1);
+  const sp = phone ? .075 : .055; for (let x = UX + .1; x < X1 - .08; x += sp) for (let z = -UW / 2 + .08; z < UW / 2 - .06; z += sp) { put(x, uy + UH, z, .13, 3); put(x, uy, z, .2, 3) }
   // the copies, a little smaller than their slots so the rows stay apart. Crisp outlines on the sides that face you (top, long side, key ring end);
   // the ones hidden behind them are only a hint, or five see-through layers would blur into haze
-  { const px = (UL - .01) / 12, pz = .2262, py = .1125, hx = .1, hy = .044, gg = phone ? .034 : .0168;
+  { const px = (UL - .01) / 20, pz = .2262, py = .1125, hx = .1, hy = .044, gg = phone ? .042 : .0225;
     // dots around a rectangle, w by d in half sizes, evenly spaced on every side
     const box = (w, d, f) => { for (const [L, at] of [[w, (t, e) => f(t * w, e * d)], [d, (t, e) => f(e * w, t * d)]]) { const n = Math.max(2, Math.round(2 * L / gg)); for (const e of [-1, 1]) for (let i = 0; i < n; i++) at(i / n * 2 - 1, e) } };
-    for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) { if (i === 2 && j === 4 && k === 4) continue; const X = (i - 2) * px, Y = (j - 4) * py, Z = (k - 2) * pz;
-      if (j === 4) box(hx, hx, (a, b) => put(X + a, Y + hy, Z + b, .29, 2));
+    for (let i = 0; i < 20; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 5; k++) { if (i === 4 && j === 2 && k === 4) continue; const X = (i - 4) * px, Y = (j - 2) * py, Z = (k - 2) * pz;
+      if (j === 2) box(hx, hx, (a, b) => put(X + a, Y + hy, Z + b, .29, 2));
       if (k === 4) box(hx, hy, (a, b) => put(X + a, Y + b, Z + hx, .25, 2.1)); if (k === 0) box(hx, hy, (a, b) => put(X + a, Y + b, Z - hx, .25, 2.2));
-      if (i === 0) box(hx, hy, (a, b) => put(X - hx, Y + b, Z + a, .25, 2.3)); if (i === 11) box(hx, hy, (a, b) => put(X + hx, Y + b, Z + a, .25, 2.4));
-      if (j < 4 && k % 4 && i % 11) for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) put(X + a * hx, Y + b * hy, Z + c * hx, .05, 2) } }
+      if (i === 0) box(hx, hy, (a, b) => put(X - hx, Y + b, Z + a, .25, 2.3)); if (i === 19) box(hx, hy, (a, b) => put(X + hx, Y + b, Z + a, .25, 2.4));
+      if (j < 2 && k % 4 && i % 19) for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) put(X + a * hx, Y + b * hy, Z + c * hx, .05, 2) } }
   // Sunlight: the block from the start of the story, small enough to fit its slot
   { const n = phone ? 10 : 15, l = phone ? 8 : 11; for (let i = 0; i < n; i++) for (let j = 0; j < l; j++) for (let k = 0; k < n; k++) put((i / (n - 1) * 2 - 1) * .1128, (j / (l - 1) - .5) * .112, (k / (n - 1) * 2 - 1) * .1128 - UZ, .8, 4) }
   const pos = new Float32Array(pts.length * 3), inf = new Float32Array(pts.length * 4); pts.forEach((q, i) => { pos.set(q.slice(0, 3), i * 3); inf.set([q[3], q[4], rnd(), Math.floor(rnd() * 5)], i * 4) });
@@ -500,7 +500,7 @@ const usb = (() => {
       vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
       float tide=.5+.5*sin(dot(position,vec3(1.9,1.5,2.4))-uT*.7), hush=quiet(gl_Position);
       vC=c*inf.x*mix(.3,1.5,pow(h,1.3))*mix(.6,1.3,tide)*hush;
-      float full=smoothstep(0.,.14,uQ-.06-.3*length(position)), sun=step(3.5,kd), ghost=step(1.5,kd)*step(kd,2.5);               // the copies spread out from the real block
+      float full=smoothstep(0.,.14,uQ-.06-.21*length(position)), sun=step(3.5,kd), ghost=step(1.5,kd)*step(kd,2.5);               // the copies spread out from the real block
       if(sun>.5){ float v=clamp(position.y/.112+.5,0.,1.)*3.; vC=(v<1.?mix(t,d*1.3,v):v<2.?mix(d*1.3,l,v-1.):mix(l,y,v-2.))*mix(.35,1.,h)*mix(1.5,${phone ? '1.25' : '.36'},smoothstep(.2,.8,uDS)); }
       else if(ghost>.5){
         float s=kd-2.; vec3 n=s<.05?vec3(0.):s<.15?vec3(0.,0.,1.):s<.25?vec3(0.,0.,-1.):s<.35?vec3(-1.,0.,0.):vec3(1.,0.,0.);              // sides that face away go faint
@@ -552,7 +552,7 @@ const C = [
   D({ th: [-26, -10], e: [12, 10], r: [7.4, 6.8], sea: 1 }),                                                // hero: the sea
   D({ th: [28, 52], e: [12, 8], r: [10.5, 9.8], ex: 1, lora: [.2, 1], spin: 0 }),                          // LoRA
   D({ th: [24, 10], e: [21, 26], r: [10.4, 9.9], ty: .08, mac: 1, train: 1, calm: [0, 1], spin: 0 }),          // training, on a MacBook
-  D({ th: [-34, -46], e: [30, 35], r: 7.5, q: [0, 1], s: TINY, calm: 1, spin: 0, drv: 1 }),             // 844 MB: inside the USB drive
+  D({ th: [-34, -46], e: [27, 33], r: [10.2, 11], q: [0, 1], s: TINY, calm: 1, spin: 0, drv: 1 }),             // 844 MB: inside the USB drive
   D({ th: [-9, 9], e: [5, 1], r: [8.3, 7.9], grid: 1, pass: [16, 31], calm: 1, spin: 0 }),                // compile: the school
   D({ th: [10, 24], e: [16, 20], r: [21, 20], ty: [-.5, -.9], fam: 1, calm: .5, deep: [0, .8] }),            // family
   D({ th: [32, 60], e: [18, 14], r: [7.4, 7], deep: .25 }),                                              // end
