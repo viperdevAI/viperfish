@@ -455,9 +455,9 @@ dots.frustumCulled = false; S.add(dots);
 // ---------- a 256 GB USB drive around the block, for "Fits under a gigabyte". To scale: the block fills 844 / 256000 of the space inside.
 // Inside there is room for 12 x 5 x 5 = 300 blocks: the real one and 299 faint outlines, which fill in from it once you are zoomed out.
 // Sizes are for the end of the zoom, when the block is TINY; it grows and shrinks with the block, so scrolling is one long zoom out
-const TINY = .0903, UL = 2.76, UW = 1.15, UH = .57, UX = -.578, UC = .76, uy = -.06;                             // body length, width, height, left end, plug length, floor
+const TINY = .0903, UL = 2.76, UW = 1.15, UH = .57, UX = -.578, UC = .76, uy = -.51, UZ = -.4524;                             // body length, width, height, left end, plug length, floor, middle: the block sits in the top layer, front row, third from the left
 const usb = (() => {
-  const pts = [], n = phone ? 13000 : 26000, r2 = () => rnd() * 2 - 1, X1 = UX + UL, put = (x, y, z, b, k) => pts.push([x, y, z, b, k]);
+  const pts = [], n = phone ? 13000 : 26000, r2 = () => rnd() * 2 - 1, X1 = UX + UL, put = (x, y, z, b, k) => pts.push([x, y, z + UZ, b, k]);
   const rim = (w, d, r, cx, y, gap, b, k) => { const st = [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]], P = []; for (const [sx, sz, a] of st) for (let i = 0; i <= 8; i++) { const t = rad(a + i * 11.25); P.push([cx + sx * (w / 2 - r) + Math.cos(t) * r, sz * (d / 2 - r) + Math.sin(t) * r]) }
     P.push(P[0]); let left = 0; for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); let at = left; for (; at < l; at += gap) put(mix(P[i - 1][0], P[i][0], at / l), y, mix(P[i - 1][1], P[i][1], at / l), b, k); left = at - l } };
   const g = phone ? .03 : .0215, mid = UX + UL / 2;
@@ -474,7 +474,7 @@ const usb = (() => {
   { const px = (UL - .01) / 12, pz = .2262, py = .1125, hx = .1, hy = .044, gg = phone ? .034 : .0168;
     // dots around a rectangle, w by d in half sizes, evenly spaced on every side
     const box = (w, d, f) => { for (const [L, at] of [[w, (t, e) => f(t * w, e * d)], [d, (t, e) => f(e * w, t * d)]]) { const n = Math.max(2, Math.round(2 * L / gg)); for (const e of [-1, 1]) for (let i = 0; i < n; i++) at(i / n * 2 - 1, e) } };
-    for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) { if (i === 2 && j === 0 && k === 2) continue; const X = (i - 2) * px, Y = j * py, Z = (k - 2) * pz;
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) { if (i === 2 && j === 4 && k === 4) continue; const X = (i - 2) * px, Y = (j - 4) * py, Z = (k - 2) * pz;
       if (j === 4) box(hx, hx, (a, b) => put(X + a, Y + hy, Z + b, .29, 2));
       if (k === 4) box(hx, hy, (a, b) => put(X + a, Y + b, Z + hx, .25, 2));
       if (i === 0) box(hx, hy, (a, b) => put(X - hx, Y + b, Z + a, .25, 2));
@@ -492,7 +492,7 @@ const usb = (() => {
       vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
       float tide=.5+.5*sin(dot(position,vec3(1.9,1.5,2.4))-uT*.7);
       vC=c*inf.x*mix(.3,1.5,pow(h,1.3))*mix(.6,1.3,tide)*uUsb*(1.-smoothstep(.7,1.,f))*quiet(gl_Position);
-float full=smoothstep(0.,.12,uQ-.66-.09*length(position)), ghost=step(1.5,inf.y)*step(inf.y,2.5);                  // the copies spread out from the real block
+float full=smoothstep(0.,.12,uQ-.6-.1*length(position)), ghost=step(1.5,inf.y)*step(inf.y,2.5);                  // the copies spread out from the real block
       if(ghost>.5) vC=mix(vec3(.3,.55,1.),vec3(.5,.8,1.),h)*inf.x*mix(.75,1.15,tide)*full*quiet(gl_Position); else if(inf.y>2.5) vC*=1.-.85*full;   // and the drive's own skin clears to show them
       gl_PointSize=vS=clamp(.0135*mix(1.,.7,ghost)*uProj/-mv.z,1.3,9.);
     }`,
@@ -539,7 +539,7 @@ const C = [
   D({ th: [28, 52], e: [12, 8], r: [10.5, 9.8], ex: 1, lora: [.2, 1], spin: 0 }),                          // LoRA
   D({ th: [24, 10], e: [21, 26], r: [10.4, 9.9], ty: .08, mac: 1, train: 1, calm: [0, 1], spin: 0 }),          // training, on a MacBook
   D({ th: [-9, 9], e: [5, 1], r: [8.3, 7.9], grid: 1, pass: [16, 31], calm: 1, spin: 0 }),                // compile: the school
-  D({ th: [-34, -20], e: [24, 34], r: [6.8, 8.1], q: [0, 1], s: [1, TINY], calm: 1, spin: 0 }),          // 844 MB: zoom out to the USB drive
+  D({ th: [-20, -46], e: [20, 35], r: [6.8, 7.5], q: [0, 1], s: [1, TINY], calm: 1, spin: 0 }),          // 844 MB: zoom out to the USB drive
   D({ th: [10, 24], e: [16, 20], r: [21, 20], ty: [-.5, -.9], fam: 1, calm: .5, deep: [0, .8] }),            // family
   D({ th: [32, 60], e: [18, 14], r: [7.4, 7], deep: .25 }),                                              // end
 ];
@@ -558,8 +558,8 @@ const layerY = (l, ex) => (l - (L - 1) / 2) * mix(.046, .1, ex);
 const TG = [
   tag(LORA, s => [-W, layerY(4, s.ex), W], 'Frozen base'),
   tag(LORA, s => [W + .3, layerY(L - 1, s.ex), -W * .6], 'Rank-8 adapters', '#ffb860'),
-  tag(SMALL, s => [U.uOff.value.x, U.uOff.value.y + .62 * s.s, 0], 'Sunlight<b>844 MB</b>', '#ffe08a', s => ease((s.q - .55) / .3)),
-  tag(SMALL, s => [U.uOff.value.x + 2.1, U.uOff.value.y + uy + UH, -UW / 2], 'USB drive<b>256 GB</b>', '#8fd0ff', s => ease((s.q - .7) / .3)),
+  tag(SMALL, s => [U.uOff.value.x, U.uOff.value.y + .62 * s.s, U.uOff.value.z], 'Sunlight<b>844 MB</b>', '#ffe08a', s => ease((s.q - .55) / .3)),
+  tag(SMALL, s => [U.uOff.value.x + 2, U.uOff.value.y + uy + UH, U.uOff.value.z + UZ - UW / 2 + .02], 'USB drive<b>256 GB</b>', '#8fd0ff', s => ease((s.q - .7) / .3)),
   ...FAMN.map((n, i) => tag(FAMILY, () => [famPos[i].x, famPos[i].y + side[i] / 2, famPos[i].z], `${n}<b>${['1.5B', '4B', '8B', '14B', '35B'][i]}</b>`, FAMC[i])),
 ];
 
@@ -630,9 +630,9 @@ function frame(now) {
   U.uSpin.value = whirl * clamp(w / .1) * mo; const over = s.sea > 0 ? ease(w / .4) * (1 - ease((w - .5) / .45)) : 0;                                  // rise to look down into it, then sink beside the block
   // camera orbit, model a little right of centre on desktop and up on phones
   spin = .22 * Math.sin(t * .16) * s.spin * mo; U.uWide.value = +!narrow; water.visible = dots.visible = s.sea > 0; U.uUsb.value = P > SMALL + .5 ? 1 : ease(s.q / .3); usb.visible = P > SMALL && P < FAMILY && U.uUsb.value > 0;
-  U.uOff.value.set(-1.36 * ease((s.q - .45) / .55) * (1 - s.fam), .1 * s.q * (1 - s.fam), 0);        // a slow sway, so a slide always faces the right way however long you stay
+  U.uOff.value.set(-1.14 * ease((s.q - .45) / .55) * (1 - s.fam), .32 * s.q * (1 - s.fam), .3 * s.q * (1 - s.fam));        // a slow sway, so a slide always faces the right way however long you stay
   const th = rad(s.th + px * 8 * mo) + spin, e = rad(clamp(s.e + over * 54 - py * 5 * mo, -10, 80)), asp = vw / vh;
-  const r = (s.r + over * 2) * (narrow ? clamp(1.05 / asp, 1, 2.3) : clamp(1.5 / asp, 1, 1.6) * (1 + s.mac * clamp(1.62 / asp - 1, 0, .3)));   // two Macs side by side need more room on squarer windows
+  const r = (s.r + over * 2) * (narrow ? clamp(1.05 / asp, 1, 2.3) : clamp(1.5 / asp, 1, 1.6) * (1 + Math.max(s.mac, s.q) * clamp(1.62 / asp - 1, 0, .3)));   // the two Macs and the USB drive need more room on squarer windows
   cam.position.set(Math.sin(th) * Math.cos(e) * r, s.ty + over * .9 + Math.sin(e) * r, Math.cos(th) * Math.cos(e) * r); cam.lookAt(0, s.ty + over * .9, 0); U.uCamD.value = r;
   if (gOn) { const g = clamp((scrollY - gTop) / gLen, -vh / gLen, 1); G0 = was ? G0 + (g - G0) * kf(7) : g; gIn = clamp(1 + G0 * gLen / vh) } else gIn = 0;   // gIn: how far the section has scrolled in
   const side_ = 1 - ease(gIn), sx = narrow ? 0 : (.2 - .13 * over) * side_, sy = narrow ? .16 * side_ : 0;
