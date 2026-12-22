@@ -47,6 +47,32 @@ geo.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 3), 3));
 geo.setAttribute('a', new T.BufferAttribute(aA, 4)); geo.setAttribute('b', new T.BufferAttribute(aB, 4));
 geo.boundingSphere = new T.Sphere(new T.Vector3(), 50);
 
+// ---------- sixty mini viperfish, one per task, for "SwiftUI that compiles". Each point belongs to the fish of its tile
+// fs = x, y, z in a fish one unit long with its nose at -x, brightness   fp = place in the school, seed
+(() => {
+  const fs = new Float32Array(N * 4), fp = new Float32Array(N * 3), H = s => .074 * (1 - s) ** .75 + .009, line = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
+  // places nearest the middle go to the fish that light up first
+  const spots = []; for (let r = 0; r < 10; r++) for (let c = 0; c < 6; c++) spots.push([(c - 2.5 + (r % 2 ? .25 : -.25)) * .62 + (rnd() - .5) * .04, (4.5 - r) * .285 + (rnd() - .5) * .05]);
+  spots.sort((a, b) => Math.hypot(a[0] / 1.8, a[1] / 1.4) - Math.hypot(b[0] / 1.8, b[1] / 1.4)); const seeds = spots.map(() => rnd());
+  const teeth = [[.1, .05], [.35, .06], [.6, .075], [.9, .1]];
+  for (let i = 0; i < N; i++) {
+    const rk = Math.round(aB[i * 4] % 1000), u = rnd(), t = rnd(), z = (rnd() - .5) * .03; let p, b = .8;
+    if (u < .3) p = [-.27 + .69 * t, (rnd() < .5 ? 1 : -1) * H(t)];                                               // back and belly
+    else if (u < .4) { p = [-.27 + .69 * t, (rnd() * 2 - 1) * H(t)]; b = .28 }                                      // scales
+    else if (u < .5) p = [-.27 - .2 * t, .03 + .052 * Math.sqrt(1 - t * t)];                                        // skull
+    else if (u < .56) p = line([-.26, .01], [-.47, .03], t);                                                       // upper jaw
+    else if (u < .66) { p = line([-.25, -.03], [-.5, -.105], t); p[1] -= rnd() * .022 * (1 - t) }                   // lower jaw
+    else if (u < .77) { const [k, l] = teeth[Math.floor(rnd() * 4)], up = rnd() < .45; p = up ? line([-.26, .01], [-.47, .03], k) : line([-.25, -.03], [-.5, -.105], k); p[1] += (up ? -.62 : 1) * l * t; b = 1.15 }   // fangs
+    else if (u < .8) { p = [-.355 + Math.cos(t * 6.283) * .015, .052 + Math.sin(t * 6.283) * .015]; b = 1.5 }       // eye
+    else if (u < .85) { p = [-.16 - .27 * t, .075 + .13 * Math.sin(t * 1.9)]; b = .6 }                              // the long ray
+    else if (u < .875) { p = [-.43 + (rnd() - .5) * .022, .198 + (rnd() - .5) * .022]; b = 1.7 }                    // its light
+    else if (u < .94) { p = line([.41, 0], [.5, rnd() < .5 ? .075 : -.075], t); p[1] += (rnd() - .5) * .02 * t }    // tail
+    else { const s = (Math.floor(rnd() * 11) + .5) / 11; p = [-.25 + .62 * s, -H(s) * .62]; b = 1.4 }               // lights along the belly
+    fs.set([p[0], p[1], z, b], i * 4); fp.set([...spots[rk], seeds[rk]], i * 3);
+  }
+  geo.setAttribute('fs', new T.BufferAttribute(fs, 4)); geo.setAttribute('fp', new T.BufferAttribute(fp, 3));
+})();
+
 // ---------- a MacBook made of the same points, for "Trained on one small Mac"
 // Outlines [x, z] and keys [x0, z0, x1, z1] measured from "M2 Macbook Air Model" by mynkdzgn (sketchfab.com/mayanksingh1811), CC BY 4.0, scaled to 3 wide
 // m = x, y, z, height on the screen (0 to 1, or -1 for the body)   mc = colour, brightness
@@ -159,7 +185,7 @@ const MAC = { top: [[1.5007,-.9447],[1.5003,.9544],[1.4974,.9735],[1.4878,1.0008
 const U = {
   uT: { value: 0 }, uEx: { value: 0 }, uLora: { value: 0 }, uTrain: { value: 0 }, uCalm: { value: 0 }, uGrid: { value: 0 }, uPass: { value: 16 },
   uQ: { value: 0 }, uS: { value: 1 }, uFam: { value: 0 }, uProj: { value: 500 }, uI: { value: 1 }, uCamD: { value: 7 },
-  uSea: { value: 0 }, uW: { value: 0 }, uSpin: { value: 0 }, uWide: { value: 1 }, uMac: { value: 0 }, uFish: { value: 0 }, uJaw: { value: 0 }, uMaw: { value: 0 }, uFM: { value: new T.Matrix4() }, uEye: { value: new T.Vector3() }, uMax: { value: 9 },
+  uOff: { value: new T.Vector3() }, uUsb: { value: 0 }, uSea: { value: 0 }, uW: { value: 0 }, uSpin: { value: 0 }, uWide: { value: 1 }, uMac: { value: 0 }, uFish: { value: 0 }, uJaw: { value: 0 }, uMaw: { value: 0 }, uFM: { value: new T.Matrix4() }, uEye: { value: new T.Vector3() }, uMax: { value: 9 },
   uFC: { value: famPos }, uFS: { value: side }, uCol: { value: FAMC.map(c => new T.Color(c)) },
 };
 const common = /* glsl */`
@@ -246,20 +272,20 @@ const mat = new T.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   vertexShader: common + /* glsl */`
     uniform vec3 uFC[4]; uniform float uFS[4]; uniform vec3 uCol[4];
-    uniform mat4 uFM; uniform float uWide; uniform vec3 uEye; uniform float uFish,uJaw,uMaw,uMax,uSea,uMac; attribute vec3 sw; attribute vec4 a,b,m,mc,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
+    uniform mat4 uFM; uniform float uWide; uniform vec3 uEye; uniform float uFish,uJaw,uMaw,uMax,uSea,uMac; attribute vec3 sw,fp; uniform vec3 uOff; attribute vec4 fs,a,b,m,mc,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
     vec3 depthCol(float z){ z=clamp(z,0.,1.)*3.; return z<1.?mix(uCol[3],uCol[2],z):z<2.?mix(uCol[2],uCol[1],z-1.):mix(uCol[1],uCol[0],z-2.); }
     ${seaFn}${seaMove}
     void main(){
       float ln=a.z/(L-1.), adapted=step(${ADAPT0}.,a.z);
       vec3 p=vec3(a.x*W+(b.z-.5)*.03, layerY(a.z)+ripple(a.xy,a.z), a.y*W+(b.w-.5)*.03);
-      p=quant(p)*uS;
+      p=quant(p)*uS+uOff;
       vec3 c=depthCol(ln); float al=.42;
       // LoRA: frozen layers dim, adapted ones keep their light
       al*=mix(1.,mix(.35,1.,adapted),uLora);
       // training: a bright band sweeps down through the stack
       float band=fract(uT*.32), tb=uTrain*exp(-pow((1.-ln-band)*7.,2.))*(.4+.6*adapted);
       c=mix(c,vec3(1.,.97,.9),tb*.7); al*=1.+tb*.9;
-      al*=mix(1.,.3,uQ);
+      al*=mix(1.,.5,uQ)*mix(.3,1.,smoothstep(.09,.7,uS));
       // sea, and the whirlpool that turns it into the block
       float se=0., foam=0.;
       if(uSea>0.){
@@ -278,20 +304,23 @@ const mat = new T.ShaderMaterial({
         // every dot has its own transparency, and slow swells of light drift through, so it is made of the same stuff as the sea and the block
         float own=mix(.18,1.9,pow(a.w,1.5)), tide=.5+.5*sin(dot(m.xyz,vec3(1.9,1.5,2.4))-uT*.7+1.3*sin(m.x*2.3-m.z*1.7+uT*.35));
         al=mix(al,mc.a*own*mix(.42,1.4,tide)*(1.+sw*1.1),mk); tb=mix(tb,sw*.6,mk); }
-      // compile grid: 10 x 6 tiles facing the camera, lit in rank order
-      float tile=floor(b.x/1000.), rk=b.x-tile*1000., col=mod(tile,10.), row=floor(tile/10.);
-      vec3 gp=vec3((col-4.5)*.34+(b.z-.5)*.27, (2.5-row)*.34+(b.w-.5)*.27, (a.w-.5)*.06);
-      float g=ease(uGrid*1.35-a.w*.35);
-      float lit=step(rk+.5,uPass), base=step(rk+.5,16.);
-      vec3 gc=lit>.5?(base>.5?vec3(.75,.82,.9):uCol[0]):vec3(.16,.24,.38);
-      p=mix(p,gp,g); c=mix(c,gc,g); al=mix(al,lit>.5?(base>.5?.22:.4):.09,g);
+      // the school: the base model's 16 swim together, then Sunlight's extra 15 light up and join them. The rest drift in the dark, each its own way
+      float rk=mod(b.x,1000.), g=ease(uGrid*1.35-a.w*.35);
+      if(g>0.){
+        float lit=smoothstep(rk,rk+1.,uPass), sd=fp.z, lost=1.-lit, yaw=lost*(sd-.5)*2.6, tip=lost*(fract(sd*7.)-.5)*1.1+.05*sin(uT*.8+sd*9.);
+        vec3 q=fs.xyz; q.y+=.05*sin(q.x*8.-uT*mix(1.6,4.2,lit)+sd*40.)*(q.x+.5)*(q.x+.6);
+        q=vec3(q.x*cos(tip)-q.y*sin(tip),q.x*sin(tip)+q.y*cos(tip),q.z); q=vec3(q.x*cos(yaw)+q.z*sin(yaw),q.y,q.z*cos(yaw)-q.x*sin(yaw));
+        vec3 gp=q*.5+vec3(fp.xy*(1.+.13*lost),(fract(sd*13.)-.5)*.5)+vec3(.035*sin(uT*.5+sd*20.),.03*sin(uT*.9+sd*31.),0.);
+        vec3 gc=lit*(rk<15.5?vec3(.36,.74,1.):vec3(1.,.8,.34))+lost*vec3(.12,.24,.62);
+        p=mix(p,gp,g); c=mix(c,gc,g); al=mix(al,fs.w*mix(.2,.62+.35*lost,lit),g);
+      }
       // family: four blocks sized by parameter count
       int m=int(b.y+.5); float f=ease(uFam*1.3-b.z*.3);
       vec3 fp=uFC[m]+vec3(a.x*.5,ln-.5,a.y*.5)*uFS[m];
       p=mix(p,fp,f); c=mix(c,uCol[m],f); al=mix(al,.75+.35*float(m==0),f);
       vec4 mv=modelViewMatrix*vec4(p,1.);
       float even=max(uFam,max(uSea*.8,uMac)); al*=mix(1.,.22*(1.-even)+even,smoothstep(-1.,1.6,-mv.z-uCamD));   // back of the block fades, front stays crisp
-      float size=.017*(1.+tb*.4)*mix(1.,.62+.25*foam,se)*mix(1.,.88,mk), big=1e4;
+      float size=.017*(1.+tb*.4)*mix(1.,.62+.25*foam,se)*mix(1.,.88,mk)*mix(1.,.72,g)*pow(uS,.42), big=1e4;
       if(uFish>0.){
         // the fish is placed straight in view space, so it ignores the orbiting camera
         float kd=fn.w, ang=ff.w<0.?-ff.w*uJaw:-ff.w*uJaw*.42, ca=cos(ang), sa=sin(ang), s=max(0.,-ff.z);
@@ -401,6 +430,41 @@ const dots = new T.Points(dgeo, new T.ShaderMaterial({
 }));
 dots.frustumCulled = false; S.add(dots);
 
+// ---------- a 256 GB USB drive around the block, for "Fits under a gigabyte". To scale: the block fills 844 / 256000 of the space inside.
+// Sizes are for the end of the zoom, when the block is TINY; it grows and shrinks with the block, so scrolling is one long zoom out
+const TINY = .0903, UL = 3, UW = 1.15, UH = .5, UX = -.62, UC = .76, uy = -.62 * TINY - .03;                             // body length, width, height, left end, plug length, floor
+const usb = (() => {
+  const pts = [], n = phone ? 13000 : 26000, r2 = () => rnd() * 2 - 1, X1 = UX + UL, put = (x, y, z, b, k) => pts.push([x, y, z, b, k]);
+  const rim = (w, d, r, cx, y, gap, b, k) => { const st = [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]], P = []; for (const [sx, sz, a] of st) for (let i = 0; i <= 8; i++) { const t = rad(a + i * 11.25); P.push([cx + sx * (w / 2 - r) + Math.cos(t) * r, sz * (d / 2 - r) + Math.sin(t) * r]) }
+    P.push(P[0]); let left = 0; for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); let at = left; for (; at < l; at += gap) put(mix(P[i - 1][0], P[i][0], at / l), y, mix(P[i - 1][1], P[i][1], at / l), b, k); left = at - l } };
+  const g = phone ? .03 : .0215, mid = UX + UL / 2;
+  for (const y of [0, .04, UH - .04, UH]) rim(UL - (y === 0 || y === UH ? .04 : 0), UW - (y === 0 || y === UH ? .04 : 0), .2, mid, uy + y, g, y === 0 ? .4 : .75, 0);
+  for (const y of [.15, .25, .35]) rim(UL, UW, .2, mid, uy + y, g * 1.5, .2, 0);
+  rim(.2, .2, .1, UX + .2, uy + UH, g * .8, .8, 0);                                                               // hole for a key ring
+  for (const y of [.09, .41]) rim(UC * 2, .84, .02, X1, uy + y, g, .8, 1);                                         // metal plug, half of it inside the body
+  for (const z of [-.42, .42]) for (let y = .09; y < .41; y += g) put(X1 + UC, uy + y, z, .8, 1);
+  for (const z of [-.2, .2]) for (let i = 0; i < 60; i++) { const e = i / 60 * 4, q = e % 1; put(X1 + .38 + .1 * (e < 1 ? r2.call() * 0 + q * 2 - 1 : e < 2 ? 1 : e < 3 ? 1 - q * 2 : -1), uy + .41, z + .1 * (e < 1 ? 1 : e < 2 ? 1 - q * 2 : e < 3 ? -1 : q * 2 - 1), .9, 1) }     // the two square holes
+  const sp = phone ? .06 : .04; for (let x = UX + .1; x < X1 - .08; x += sp) for (let z = -UW / 2 + .08; z < UW / 2 - .06; z += sp) { put(x, uy + UH, z, .13, 0); put(x, uy, z, .2, 0) }
+  for (let x = X1; x < X1 + UC; x += sp) for (let z = -.4; z < .41; z += sp) put(x, uy + .41, z, .22, 1);
+  const pos = new Float32Array(pts.length * 3), inf = new Float32Array(pts.length * 4); pts.forEach((q, i) => { pos.set(q.slice(0, 3), i * 3); inf.set([q[3], q[4], rnd(), Math.floor(rnd() * 4)], i * 4) });
+  const ug = new T.BufferGeometry(); ug.setAttribute('position', new T.BufferAttribute(pos, 3)); ug.setAttribute('inf', new T.BufferAttribute(inf, 4));
+  const o = new T.Points(ug, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    vertexShader: common + /* glsl */`uniform vec3 uOff,uFC[4]; uniform float uFS[4],uUsb; ${seaFade} attribute vec4 inf; varying vec3 vC; varying float vS;
+    void main(){
+      float h=inf.z, z=(position.x+${(-UX).toFixed(2)})/${(UL + UC).toFixed(2)}*3.; int m=int(inf.w+.5);
+      vec3 t=vec3(.08,.86,.7), d=vec3(.16,.36,1.), l=vec3(.42,.76,1.), y=vec3(1.,.8,.34), c=z<1.?mix(t,d,z):z<2.?mix(d,l,z-1.):mix(l,y,min(1.,z-2.));
+      // leaving: the drive's dots fly into the four blocks of the family
+      float f=ease(uFam*1.3-h*.3); vec3 p=position*(uFam>0.?1.:uS/${TINY.toFixed(4)})+uOff;
+      p=mix(p,uFC[m]+(fract(vec3(h*17.3,h*31.7,h*57.1))-.5)*uFS[m],f);
+      vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
+      float tide=.5+.5*sin(dot(position,vec3(1.9,1.5,2.4))-uT*.7);
+      vC=c*inf.x*mix(.3,1.5,pow(h,1.3))*mix(.6,1.3,tide)*uUsb*(1.-smoothstep(.7,1.,f))*quiet(gl_Position);
+      gl_PointSize=vS=clamp(.0135*uProj/-mv.z,1.3,9.);
+    }`,
+    fragmentShader: `varying vec3 vC; varying float vS; void main(){ float k=clamp((.5-length(gl_PointCoord-.5))*vS+.5,0.,1.); if(k<=0.)discard; gl_FragColor=vec4(vC*k,1.); }` }));
+  o.frustumCulled = false; o.visible = false; S.add(o); return o;
+})();
+
 // marine snow
 const SN = phone ? 500 : 1100, sn = new Float32Array(SN * 4);
 for (let i = 0; i < SN; i++) sn.set([(rnd() - .5) * 22, (rnd() - .5) * 14, (rnd() - .5) * 22 - 3, rnd()], i * 4);
@@ -439,8 +503,8 @@ const C = [
   D({ th: [-26, -10], e: [12, 10], r: [7.4, 6.8], sea: 1 }),                                                // hero: the sea
   D({ th: [28, 52], e: [12, 8], r: [10.5, 9.8], ex: 1, lora: [.2, 1], spin: 0 }),                          // LoRA
   D({ th: [30, 16], e: [22, 27], r: [8.3, 7.8], ty: .08, mac: 1, train: 1, calm: [0, 1], spin: 0 }),          // training, on a MacBook
-  D({ th: [0, 0], e: [4, 0], r: [7.2, 6.6], grid: 1, pass: [16, 31], calm: 1, spin: 0 }),                 // compile
-  D({ th: [-22, 6], e: [24, 30], r: [6.8, 5.6], q: [0, 1], s: [1, .62], calm: 1 }),                      // 844 MB
+  D({ th: [-9, 9], e: [5, 1], r: [8.3, 7.9], grid: 1, pass: [16, 31], calm: 1, spin: 0 }),                // compile: the school
+  D({ th: [-34, -20], e: [24, 34], r: [6.8, 8.1], q: [0, 1], s: [1, TINY], calm: 1, spin: 0 }),          // 844 MB: zoom out to the USB drive
   D({ th: [10, 24], e: [16, 20], r: [16, 15], ty: [-.2, -.6], fam: 1, calm: .5, deep: [0, .8] }),            // family
   D({ th: [32, 60], e: [18, 14], r: [7.4, 7], deep: .25 }),                                              // end
 ];
@@ -454,11 +518,13 @@ function state(P) {
 const [HERO, LORA, TRAIN, COMPILE, SMALL, FAMILY] = C.keys();
 
 // ---------- tags that point at parts of the 3D scene: chapter, position function, html
-const tag = (ch, pos, html, c = '#fff') => { const el = document.createElement('span'); el.innerHTML = '<i></i><em></em>'; el.lastChild.innerHTML = html; el.style.setProperty('--c', c); $('#tags').append(el); return { ch, pos, el, line: el.firstChild, em: el.lastChild } };
+const tag = (ch, pos, html, c = '#fff', show) => { const el = document.createElement('span'); el.innerHTML = '<i></i><em></em>'; el.lastChild.innerHTML = html; el.style.setProperty('--c', c); $('#tags').append(el); return { ch, pos, show, el, line: el.firstChild, em: el.lastChild } };
 const layerY = (l, ex) => (l - (L - 1) / 2) * mix(.046, .1, ex);
 const TG = [
   tag(LORA, s => [-W, layerY(4, s.ex), W], 'Frozen base'),
   tag(LORA, s => [W + .3, layerY(L - 1, s.ex), -W * .6], 'Rank-8 adapters', '#ffb860'),
+  tag(SMALL, s => [U.uOff.value.x, U.uOff.value.y + .62 * s.s, 0], 'Sunlight<b>844 MB</b>', '#ffe08a', s => ease((s.q - .55) / .3)),
+  tag(SMALL, s => [U.uOff.value.x + 2.1, U.uOff.value.y + uy + UH, -UW / 2], 'USB drive<b>256 GB</b>', '#8fd0ff', s => ease((s.q - .7) / .3)),
   ...FAMN.map((n, i) => tag(FAMILY, () => [famPos[i].x, famPos[i].y + side[i] / 2, famPos[i].z], `${n}<b>${['1.5B', '4B', '8B', '14B'][i]}</b>`, FAMC[i])),
 ];
 
@@ -519,7 +585,7 @@ function frame(now) {
   const kf = r => still.matches ? 1 : 1 - Math.exp(-dt * r), mo = still.matches ? 0 : 1;
   const to = where(); let dP = (to - P) * kf(7);
   if (mo && P > .45 && P < 1.05 && Math.abs(to - P) < 1.2) dP = clamp(dP, -dt * .2, dt * .2);                      // a quick flick can't skip the whirlpool
-  P += dP; const s = state(P), narrow = vw <= 800, t = now / 1000;
+  P += dP; const s = state(P); if (P >= SMALL && P < SMALL + .5) s.s = TINY ** (s.q * s.q * (3 - 2 * s.q)); const narrow = vw <= 800, t = now / 1000;
   px += (mx - px) * kf(4); py += (my - py) * kf(4);
   U.uT.value = mo ? t : 0;
   for (const [u, k] of [['uEx', 'ex'], ['uLora', 'lora'], ['uTrain', 'train'], ['uCalm', 'calm'], ['uGrid', 'grid'], ['uPass', 'pass'], ['uQ', 'q'], ['uS', 's'], ['uFam', 'fam'], ['uSea', 'sea'], ['uMac', 'mac']]) U[u].value = s[k];
@@ -528,7 +594,8 @@ function frame(now) {
   const w = U.uW.value = s.sea > 0 ? clamp(P * 2 - 1) : 1; whirl = w > 0 && w < 1 ? (whirl + dt * 1.5) * (w < .12 ? Math.exp(-dt * 4) : 1) : 0;      // keeps turning while you stop to look
   U.uSpin.value = whirl * clamp(w / .1) * mo; const over = s.sea > 0 ? ease(w / .4) * (1 - ease((w - .5) / .45)) : 0;                                  // rise to look down into it, then sink beside the block
   // camera orbit, model a little right of centre on desktop and up on phones
-  spin = .22 * Math.sin(t * .16) * s.spin * mo; U.uWide.value = +!narrow; water.visible = dots.visible = s.sea > 0;        // a slow sway, so a slide always faces the right way however long you stay
+  spin = .22 * Math.sin(t * .16) * s.spin * mo; U.uWide.value = +!narrow; water.visible = dots.visible = s.sea > 0; U.uUsb.value = P > SMALL + .5 ? 1 : ease(s.q / .3); usb.visible = P > SMALL && P < FAMILY && U.uUsb.value > 0;
+  U.uOff.value.set(-1.36 * ease((s.q - .45) / .55) * (1 - s.fam), .1 * s.q * (1 - s.fam), 0);        // a slow sway, so a slide always faces the right way however long you stay
   const th = rad(s.th + px * 8 * mo) + spin, e = rad(clamp(s.e + over * 54 - py * 5 * mo, -10, 80)), asp = vw / vh;
   const r = (s.r + over * 2) * (narrow ? clamp(1.05 / asp, 1, 2.3) : clamp(1.5 / asp, 1, 1.6));
   cam.position.set(Math.sin(th) * Math.cos(e) * r, s.ty + over * .9 + Math.sin(e) * r, Math.cos(th) * Math.cos(e) * r); cam.lookAt(0, s.ty + over * .9, 0); U.uCamD.value = r;
@@ -547,7 +614,7 @@ function frame(now) {
   // tags
   cam.updateMatrixWorld();
   for (const g of TG) {
-    const q = clamp(clamp(1 - Math.abs(P - g.ch - .27) / .36) * 3.4 - .25); g.el.style.opacity = q; if (q <= 0) continue;
+    const q = clamp(clamp(1 - Math.abs(P - g.ch - .27) / .36) * 3.4 - .25) * (g.show ? g.show(s) : 1); g.el.style.opacity = q; if (q <= 0) continue;
     v.set(...g.pos(s)).project(cam); const X = (v.x + 1) / 2 * vw, Y = (1 - v.y) / 2 * vh, Lh = (narrow ? 34 : 60) * outE(q);
     g.el.style.transform = `translate(${X}px,${Y}px)`; const w = g.em.offsetWidth, h = g.em.offsetHeight;
     g.line.style.cssText = `height:${Lh}px;top:${-Lh}px`; g.em.style.transform = `translate(${clamp(-w / 2, 8 - X, vw - 8 - w - X)}px,${-Lh - h}px)`;
