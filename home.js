@@ -501,7 +501,7 @@ const usb = (() => {
       float tide=.5+.5*sin(dot(position,vec3(1.9,1.5,2.4))-uT*.7), hush=quiet(gl_Position);
       vC=c*inf.x*mix(.3,1.5,pow(h,1.3))*mix(.6,1.3,tide)*hush;
       float full=smoothstep(0.,.14,uQ-.06-.21*length(position)), sun=step(3.5,kd), ghost=step(1.5,kd)*step(kd,2.5);               // the copies spread out from the real block
-      if(sun>.5){ float v=clamp(position.y/.112+.5,0.,1.)*3.; vC=(v<1.?mix(t,d*1.3,v):v<2.?mix(d*1.3,l,v-1.):mix(l,y,v-2.))*mix(.35,1.,h)*mix(1.5,${phone ? '1.25' : '.36'},smoothstep(.2,.8,uDS)); }
+      if(sun>.5){ float v=clamp(position.y/.112+.5,0.,1.)*3.; vC=(v<1.?mix(t,d*1.3,v):v<2.?mix(d*1.3,l,v-1.):mix(l,y,v-2.))*mix(.35,1.,h)*mix(1.5,${phone ? '1.25' : '.36'},smoothstep(.2,.8,uDS))*smoothstep(.2,.55,uDS); }   // unseen on the Mac slide, lights up during the dive
       else if(ghost>.5){
         float s=kd-2.; vec3 n=s<.05?vec3(0.):s<.15?vec3(0.,0.,1.):s<.25?vec3(0.,0.,-1.):s<.35?vec3(-1.,0.,0.):vec3(1.,0.,0.);              // sides that face away go faint
         vC=mix(vec3(.3,.55,1.),vec3(.5,.8,1.),h)*inf.x*mix(.75,1.15,tide)*full*hush*(s<.05?1.:mix(.12,1.,smoothstep(-.05,.15,dot(n,vd)))); }
