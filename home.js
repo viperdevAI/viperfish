@@ -190,30 +190,48 @@ const seaFn = /* glsl */`
 const seaMove = /* glsl */`
   // The whirlpool that turns the sea into the block. uW runs 0 to 1. Every dot has a turn u: the water nearest the eye drains first and becomes the
   // bottom layer, the far edge of the sea goes last and becomes the top one. A dot rides the shrinking surface (wR, wA), slides down the funnel (wG), then lands (wF)
-  uniform float uW,uSpin; float wR,wA,wG,wF;
+  uniform float uW,uSpin; float wR,wA,wG,wF,cH,cF,cL;
+    float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+    float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+
+  // open water dragged into a spiral: cH = ridges and chop, cF = torn foam, cL = light on the ridges. Everything is stretched along the flow
+  float vort(float r){ return smoothstep(.03,.24,uW)*smoothstep(8.5,2.,r); }
+  void churn(vec2 c){
+    float r=length(c), v=vort(r), a=atan(c.y,c.x)+3.3*log(r+.3)-1.1*uSpin-11.*uW+(ns(c*.8+7.)-.5)*.9;
+    vec2 d=vec2(cos(a),sin(a)), q=d*(2.2+.3*r), e=vec2(cos(a+.09),sin(a+.09))*(2.2+.3*r);
+    float n1=ns(q*3.+20.), n2=ns(q*8.+r*.9+40.), n3=ns(c*2.3+uT*.25+60.), arm=pow(.5+.5*cos(2.*a+.6),12.), arm2=pow(.5+.5*cos(3.*a+2.4),26.);
+    cH=v*(.2*arm+.3*(n1-.5)+.15*(n2-.5));
+    cL=v*((ns(e*3.+20.)-n1)*2.2+(ns(e*8.+r*.9+40.)-n2)*.9);
+    float thread=smoothstep(.8,.97,1.-abs(2.*n1-1.))+.8*smoothstep(.82,.98,1.-abs(2.*n2-1.));                                  // thin torn lines
+    cF=v*clamp(max(arm,arm2*.8)*smoothstep(.36,.66,n2*.6+n3*.5)*1.3+thread*smoothstep(.4,.68,n3)*.85+smoothstep(1.5,.6,r)*smoothstep(.4,.75,n2)*.7,0.,1.);
+  }
+  float late(){ return smoothstep(.72,1.,uW); }
+  // height of the turning water at distance r: a wide, steep bowl
+  float bowl(float r){ return mix(-.75,layerY(L-1.)+mix(1.75,.12,late()),smoothstep(.03,.42,uW))-1.75/(1.+r*r*.62)*smoothstep(.02,.26,uW)*(1.-.93*late()); }
   vec2 drift(vec2 q,float u,float h){
     const float DT=.13, DL=.05; float all=1.+DT+DL, uw=clamp((uW-.2)/.78,0.,1.)*all, k=clamp(uw/max(u,1e-4),0.,1.), rim=.62+.16*h;
     wG=clamp((uw-u)/DT,0.,1.); wF=ease((uw-u-DT)/DL);
-    wR=sqrt(dot(q,q)*(1.-k)+rim*rim*k);                                                           // keeps the dots evenly spread while the middle drains
+    float pull=mix(1.,.62,smoothstep(.06,.34,uW));                                                // the whole sea is drawn in, so the water gets denser
+    wR=sqrt(dot(q,q)*pull*pull*(1.-k)+rim*rim*k);                                                           // keeps the dots evenly spread while the middle drains
     float x=min(uW,.2+.78*(u+DT)/all);
     wA=atan(q.y,q.x)+(13.*x*sqrt(x)+uSpin)/(.45+.42*wR)+wG*5.;                                    // faster towards the eye
     return vec2(cos(wA),sin(wA))*wR;
   }
-  float calmer(){ return mix(1.,.4,smoothstep(.05,.4,uW)); }
+  float calmer(){ return mix(1.,.62,smoothstep(.05,.4,uW))*mix(1.,smoothstep(.3,2.6,wR),smoothstep(.02,.2,uW)); }
   vec3 pour(vec2 c,vec3 w,vec3 seat,float l,float h){
-    float late=smoothstep(.72,1.,uW), amp=calmer()*(1.-wG);
-    float level=mix(-.75,layerY(L-1.)+mix(1.05,.12,late),smoothstep(.02,.42,uW)), dip=.75*exp(-max(0.,wR-.5)*1.3)*smoothstep(.02,.22,uW)*(1.-.8*late);
-    float y=mix(level-dip+w.y*1.1*amp,layerY(l)+.03,pow(wG,1.25)), r=mix(wR,.11+.07*h,1.-pow(1.-wG,2.4));
+    float amp=calmer()*(1.-wG);
+    float y=mix(bowl(wR)+w.y*1.1*amp+cH*(1.-wG),layerY(l)+.03,pow(wG,1.25)), r=mix(wR,.11+.07*h,1.-pow(1.-wG,2.4));
     vec3 P=vec3(cos(wA)*r,y,sin(wA)*r); P.xz+=(w.xz-c)*amp;
     float t=(1.-wF)*1.4, ct=cos(t), st=sin(t); return mix(P,vec3(seat.x*ct+seat.z*st,seat.y,seat.z*ct-seat.x*st),wF);     // each layer turns into place
   }
-  float arms(){ return smoothstep(.04,.25,uW)*smoothstep(.45,1.,sin(2.*wA+5.*log(wR+.25)-2.6*uSpin-26.*uW))*smoothstep(5.,1.2,wR); }     // foam drawn out into two spiral arms
-  float thin(){ return mix(1.,.2,smoothstep(0.,.45,wG)*(1.-wF)); }                                  // the funnel is crowded, so its dots are fainter
+  // the bowl is deep green-blue water, lit along its ridges and glowing towards the eye
+  vec3 brine(vec3 c){ float v=vort(wR); vec3 g=mix(vec3(.03,.24,.5),vec3(.05,.72,.62),clamp(.42+cH*2.2+cL,0.,1.))*(.45+.9*clamp(.45+cL*1.8,0.,1.))+vec3(.06,.4,.34)*smoothstep(2.6,.7,wR); return mix(c,g,v*.82); }
+  float thin(){ return mix(1.,.16,smoothstep(0.,.22,wG)*(1.-wF))*mix(1.,.6,vort(wR)*smoothstep(1.6,.7,wR)); }                                  // the funnel is crowded, so its dots are fainter
   float shore(){ float e=mix(1.,.6,smoothstep(.08,.4,uW)); return 1.-smoothstep(5.*e,9.*e,wR); }
 `;
 // the sea spot and turn for every dot of the block: a sunflower spread, ring by ring, in the order of the layers
 { const sw = new Float32Array(N * 3), o = [...Array(G * G).keys()]; for (let l = 0; l < L; l++) { for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [o[i], o[j]] = [o[j], o[i]] }
-  o.forEach((k, i) => { const u = (l * G * G + k + .5) / N, r = Math.sqrt(u * 22 * 18 / Math.PI), t = (l * G * G + k) * 2.39996; sw.set([Math.cos(t) * r, Math.sin(t) * r, u], (l * G * G + i) * 3) }) }
+  o.forEach((k, i) => { const u = (l * G * G + k + .5) / N, r = Math.sqrt(u) * 9.6, t = (l * G * G + k) * 2.39996; sw.set([Math.cos(t) * r, Math.sin(t) * r, u], (l * G * G + i) * 3) }) }
   geo.setAttribute('sw', new T.BufferAttribute(sw, 3)); }
 const mat = new T.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
@@ -237,12 +255,12 @@ const mat = new T.ShaderMaterial({
       float se=0., foam=0.;
       if(uSea>0.){
         vec2 sp=drift(sw.xy,sw.z,a.w); se=1.-wF;
-        swell(sp,uT-.55); float old=smoothstep(.4,.12,sJ);                                             // foam left behind by the crest that just passed
+        churn(sp); swell(sp,uT-.55); float old=smoothstep(.4,.12,sJ);                                             // foam left behind by the crest that just passed
         vec3 w=swell(sp,uT); float now=smoothstep(.55,.18,sJ);
-        foam=step(a.w,max(max(now*1.05,old*.5)*calmer(),arms()*.7))*(1.-wG);                           // patchy, dot by dot
+        foam=max(step(a.w,max(now*1.05,old*.5)*calmer())*(1.-.7*vort(wR)),cF)*(1.-wG);                           // patchy, dot by dot
         vec3 wp=pour(sp,w,p,a.z,a.w), vd=normalize(cameraPosition-wp);
         float fres=pow(1.-max(0.,dot(sN,vd)),3.), sun=max(0.,dot(sN,normalize(vec3(.35,.5,-.8)))), glint=pow(max(0.,dot(reflect(-vd,sN),normalize(vec3(.3,.34,-.9)))),24.);
-        vec3 sc=mix(mix(seaCol(w.y)*(.35+.6*sun+.3*fres),FOAM,foam),c,wG);
+        vec3 sc=mix(mix(brine(seaCol(w.y)*(.35+.6*sun+.3*fres)),FOAM,foam),c,wG);
         p=wp; c=mix(c,sc,se); al=mix(al,(.3+.3*foam+.2*glint)*shore(),se)*thin(); foam*=se;
       }
       // MacBook: the training light sweeps down its screen
@@ -329,13 +347,17 @@ const wgeo = new T.PlaneGeometry(30, 26, phone ? 150 : 240, phone ? 130 : 210); 
 const water = new T.Mesh(wgeo, new T.ShaderMaterial({
   uniforms: seaU, transparent: true,
   vertexShader: common + /* glsl */`uniform float uSea; ${seaFade} ${seaFn}${seaMove} varying float vA,vH;
-    void main(){ vec2 q=position.xz; vec3 w=swell(q,uT); vH=w.y; gl_Position=projectionMatrix*viewMatrix*vec4(w.x,w.y*1.1-.79,w.z,1.);
-      vA=1.-smoothstep(5.,10.,length(q-vec2(0.,-1.))); }`,
-  fragmentShader: `uniform float uW; varying float vA,vH; void main(){ if(vA<.04||fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<smoothstep(.01,.2,uW)) discard; gl_FragColor=vec4(mix(vec3(.004,.016,.034),vec3(.006,.045,.07),smoothstep(-.1,.45,vH)),vA*.94); }`,
+    varying float vR;
+    void main(){ vec2 q=position.xz; wR=vR=length(q); vec3 w=swell(q,uT); vH=w.y; churn(q); float am=calmer(); w.xz=mix(q,w.xz,am);
+      gl_Position=projectionMatrix*viewMatrix*vec4(w.x,bowl(wR)+w.y*1.1*am+cH-.13*smoothstep(0.,.1,uW)-.04,w.z,1.);
+      vA=mix(1.-smoothstep(5.,10.,length(q-vec2(0.,-1.))),shore(),smoothstep(0.,.2,uW)); }`,
+  fragmentShader: `uniform float uW; varying float vA,vH,vR; void main(){ if(vA<.04||fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<smoothstep(.4,.6,uW)||(uW>.02&&vR<.62)) discard; gl_FragColor=vec4(mix(vec3(.004,.016,.034),vec3(.006,.045,.07),smoothstep(-.1,.45,vH)),vA*.94); }`,
 }));
 water.frustumCulled = false; water.renderOrder = -.5; S.add(water);
-const WX = phone ? 230 : 400, WZ = phone ? 200 : 350, WN = WX * WZ, wd = new Float32Array(WN * 3);
-for (let i = 0; i < WN; i++) { const r = Math.floor(i / WX); wd.set([((i % WX + (r % 2) * .5 + (rnd() - .5) * .3) / WX - .5) * 22, ((r + (rnd() - .5) * .3) / WZ - .5) * 18 - 1.5, rnd()], i * 3) }
+// a round sheet, so no corners show when it twists
+const SEA = 9.6, wl = [], step = Math.sqrt(Math.PI * SEA * SEA / (phone ? 46000 : 140000));
+for (let r = 0, z = -SEA; z < SEA; z += step, r++) for (let x = -SEA + (r % 2) * step / 2; x < SEA; x += step) if (x * x + z * z < SEA * SEA) wl.push(x + (rnd() - .5) * .3 * step, z + (rnd() - .5) * .3 * step, rnd());
+const wd = new Float32Array(wl), WN = wd.length / 3;
 // seat x, seat z, layer, turn: ordered by distance from the eye
 const wq = new Float32Array(WN * 4), dist = new Float32Array(WN), ord = new Uint32Array(WN); for (let i = 0; i < WN; i++) { ord[i] = i; dist[i] = Math.hypot(wd[i * 3], wd[i * 3 + 1]) }
 ord.sort((a, b) => dist[a] - dist[b]); ord.forEach((i, k) => { const u = (k + .5) / WN; wq.set([Math.floor(rnd() * G) / (G - 1) * 2 - 1, Math.floor(rnd() * G) / (G - 1) * 2 - 1, Math.floor(u * L), u], i * 4) });
@@ -344,26 +366,24 @@ const dots = new T.Points(dgeo, new T.ShaderMaterial({
   uniforms: seaU, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   vertexShader: common + /* glsl */`attribute vec4 seat; uniform vec3 uCol[4]; ${seaFade} ${seaFn}${seaMove} varying vec3 vC;
     vec3 depthCol(float z){ z=clamp(z,0.,1.)*3.; return z<1.?mix(uCol[3],uCol[2],z):z<2.?mix(uCol[2],uCol[1],z-1.):mix(uCol[1],uCol[0],z-2.); } varying float vS;
-    float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-    float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
     void main(){
       float h=position.z, l=seat.z; vec2 q=drift(position.xy,seat.w,h);
       if(wF>=1.){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; return; }
-      swell(q,uT-.6); float old=smoothstep(.72,.25,sJ);                              // foam the last crest left behind
+      churn(q); swell(q,uT-.6); float old=smoothstep(.72,.25,sJ);                              // foam the last crest left behind
       vec3 w=swell(q,uT); float now=smoothstep(.68,.24,sJ);
       float lace=ns(q*4.+vec2(uT*.12,0.))*.6+ns(q*11.-vec2(uT*.2,0.))*.4;
       float foam=max(smoothstep(0.,.2,now*1.5-lace),.75*smoothstep(0.,.25,old*1.2-lace)*step(h,.55))*calmer();
-      foam=max(foam,arms()*step(h,.75))*(1.-wG);
+      foam=max(foam*(1.-.7*vort(wR)),cF)*(1.-wG);
       vec3 P=pour(q,w,vec3(seat.x*W,layerY(l)+ripple(seat.xy,l),seat.y*W),l,h);
       vec3 vd=normalize(cameraPosition-P), sun=normalize(vec3(.32,.3,-.9));
       float up=smoothstep(-.18,.42,w.y), fr=pow(1.-max(0.,dot(sN,vd)),3.), gl=pow(max(0.,dot(reflect(-vd,sN),sun)),20.), lit=max(0.,dot(sN,normalize(vec3(.5,.7,.4))));
       vec3 c=seaCol(w.y)*(.2+.62*lit+.3*fr+.12*up)+vec3(.5,.8,1.)*gl*.35;
-      c=mix(c,FOAM,foam);
+      c=mix(brine(c),mix(FOAM,vec3(.93,1.,.98),vort(wR)*.7),foam);
       vec4 mv=viewMatrix*vec4(P,1.); gl_Position=projectionMatrix*mv;
       // the funnel is crowded and several dots share a seat, so they dim on the way down and go out once they have landed
-      float hush=1.-.85*smoothstep(.1,.25,uW)*(1.-smoothstep(.62,.8,uW));                            // no headline to protect in the middle of the move
+      float hush=1.-.85*smoothstep(.1,.25,uW)*(1.-smoothstep(.52,.68,uW));                            // no headline to protect in the middle of the move
       vC=mix(c,depthCol(l/(L-1.))*.6,wG)*shore()*mix(1.,quiet(gl_Position),hush*(1.-wG))*(1.-smoothstep(.55,1.,wF))*thin();
-      gl_PointSize=vS=clamp((.0155+.0035*foam-.004*wG*(1.-wF))*uProj/-mv.z,1.4,16.);
+      gl_PointSize=vS=clamp((.0155+.006*foam-.004*wG*(1.-wF))*uProj/-mv.z,1.4,16.);
     }`,
   fragmentShader: `varying vec3 vC; varying float vS; void main(){ float k=clamp((.5-length(gl_PointCoord-.5))*vS+.5,0.,1.); if(k<=0.)discard; gl_FragColor=vec4(vC*k,1.); }`,
 }));
@@ -497,11 +517,11 @@ function frame(now) {
   U.uSpin.value = whirl * clamp(w / .1) * mo; const over = s.sea > 0 ? ease(w / .4) * (1 - ease((w - .5) / .45)) : 0;                                  // rise to look down into it, then sink beside the block
   // camera orbit, model a little right of centre on desktop and up on phones
   spin = .22 * Math.sin(t * .16) * s.spin * mo; U.uWide.value = +!narrow; water.visible = dots.visible = s.sea > 0;        // a slow sway, so a slide always faces the right way however long you stay
-  const th = rad(s.th + px * 8 * mo) + spin, e = rad(clamp(s.e + over * 20 - py * 5 * mo, -10, 80)), asp = vw / vh;
+  const th = rad(s.th + px * 8 * mo) + spin, e = rad(clamp(s.e + over * 54 - py * 5 * mo, -10, 80)), asp = vw / vh;
   const r = (s.r + over * 2) * (narrow ? clamp(1.05 / asp, 1, 2.3) : clamp(1.5 / asp, 1, 1.6));
-  cam.position.set(Math.sin(th) * Math.cos(e) * r, s.ty + Math.sin(e) * r, Math.cos(th) * Math.cos(e) * r); cam.lookAt(0, s.ty, 0); U.uCamD.value = r;
+  cam.position.set(Math.sin(th) * Math.cos(e) * r, s.ty + over * .9 + Math.sin(e) * r, Math.cos(th) * Math.cos(e) * r); cam.lookAt(0, s.ty + over * .9, 0); U.uCamD.value = r;
   if (gOn) { const g = clamp((scrollY - gTop) / gLen, -vh / gLen, 1); G0 = was ? G0 + (g - G0) * kf(7) : g; gIn = clamp(1 + G0 * gLen / vh) } else gIn = 0;   // gIn: how far the section has scrolled in
-  const side_ = 1 - ease(gIn), sx = narrow ? 0 : .2 * side_, sy = narrow ? .16 * side_ : 0;
+  const side_ = 1 - ease(gIn), sx = narrow ? 0 : (.2 - .13 * over) * side_, sy = narrow ? .16 * side_ : 0;
   cam.setViewOffset(vw, vh, -sx * vw, sy * vh, vw, vh);
   back.material.uniforms.at.value.set(.5 + sx, .5 + sy);
   // glow colour follows the chapter: sunlight for training and compiling, the family's deeper blue later
