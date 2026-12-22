@@ -541,8 +541,6 @@ const layerY = (l, ex) => (l - (L - 1) / 2) * mix(.046, .1, ex);
 const TG = [
   tag(LORA, s => [-W, layerY(4, s.ex), W], 'Frozen base'),
   tag(LORA, s => [W + .3, layerY(L - 1, s.ex), -W * .6], 'Rank-8 adapters', '#ffb860'),
-  tag(TRAIN, () => [DUO - .75, 1.24, -1.72], 'MacBook<b>Sunlight</b>', '#ffe08a'),
-  tag(TRAIN, () => [DUO + MINI.x, MINI.y + 5 * CM, MINI.z], 'Mac mini<b>Twilight</b>', '#8fd0ff'),
   tag(SMALL, s => [U.uOff.value.x, U.uOff.value.y + .62 * s.s, 0], 'Sunlight<b>844 MB</b>', '#ffe08a', s => ease((s.q - .55) / .3)),
   tag(SMALL, s => [U.uOff.value.x + 2.1, U.uOff.value.y + uy + UH, -UW / 2], 'USB drive<b>256 GB</b>', '#8fd0ff', s => ease((s.q - .7) / .3)),
   ...FAMN.map((n, i) => tag(FAMILY, () => [famPos[i].x, famPos[i].y + side[i] / 2, famPos[i].z], `${n}<b>${['1.5B', '4B', '8B', '14B', '35B'][i]}</b>`, FAMC[i])),
