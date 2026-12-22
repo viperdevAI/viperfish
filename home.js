@@ -148,6 +148,10 @@ const seaFn = /* glsl */`
     // the sea: Gerstner waves running mostly with the wind. Crests are sharp and troughs are flat, and where the surface
     // starts to fold over itself (small J) a real wave breaks, so that is where the foam goes
     vec3 sN; float sJ;
+    // the block's colours by height: teal in the troughs, deep blue, light blue, yellow on the crests
+    vec3 seaCol(float h){ vec3 t=vec3(.1,.82,.68), d=vec3(.13,.27,.86), l=vec3(.5,.8,1.), y=vec3(1.,.84,.42);
+      return h<-.02?mix(t,d,smoothstep(-.3,-.02,h)):h<.2?mix(d,l,smoothstep(-.02,.2,h)):mix(l,y,smoothstep(.2,.36,h)); }
+    const vec3 FOAM=vec3(1.,.93,.7);
     vec3 swell(vec2 p,float t){
       vec3 o=vec3(p.x,0.,p.y); float xx=1.,zz=1.,xz=0.; vec2 sl=vec2(0.);
       float gust=.72+.4*sin(p.x*.55-t*.33+1.)*sin(p.y*.7+t*.21)+.18*sin(p.x*1.3+p.y*1.1-t*.4);       // calmer and rougher patches
@@ -189,8 +193,7 @@ const mat = new T.ShaderMaterial({
         float spray=step(.9,b.z)*now; w+=spray*vec3(-.16,.05+.22*b.w,.05)*(.5+.5*sin(uT*3.+a.w*40.));    // torn off by the wind
         vec3 wp=vec3(w.x,w.y*1.1-.75,w.z), vd=normalize(cameraPosition-wp);
         float fres=pow(1.-max(0.,dot(sN,vd)),3.), sun=max(0.,dot(sN,normalize(vec3(.35,.5,-.8)))), glint=pow(max(0.,dot(reflect(-vd,sN),normalize(vec3(.3,.34,-.9)))),24.);
-        vec3 sc=vec3(.03,.13,.3)+vec3(.05,.3,.46)*sun+vec3(.1,.5,.52)*smoothstep(.12,.5,w.y)*.7+vec3(.22,.42,.62)*fres*.6+vec3(.85,.94,1.)*glint*.6;
-        sc=mix(sc,vec3(.9,.97,1.),foam);
+        vec3 sc=mix(seaCol(w.y)*(.35+.6*sun+.3*fres),FOAM,foam);
         p=mix(p,wp,se); c=mix(c,sc,se); al=mix(al,(.3+.3*foam+.2*glint)*(1.-smoothstep(4.,7.4,length(sp))),se); foam=(foam*(1.-.45*step(.9,b.z)))*se;
       }
       // MacBook: the training light sweeps down its screen
@@ -299,8 +302,8 @@ const dots = new T.Points(dgeo, new T.ShaderMaterial({
       float spray=step(.92,fract(h*91.7))*smoothstep(.55,1.,now); P+=spray*vec3(-.14,.04+.2*fract(h*37.),.03);      // blown off the crests
       vec3 vd=normalize(cameraPosition-P), sun=normalize(vec3(.32,.3,-.9));
       float up=smoothstep(-.18,.42,w.y), fr=pow(1.-max(0.,dot(sN,vd)),3.), gl=pow(max(0.,dot(reflect(-vd,sN),sun)),20.), lit=max(0.,dot(sN,normalize(vec3(.5,.7,.4))));
-      vec3 c=mix(vec3(.03,.13,.36),vec3(.08,.5,.74),up)*(.35+.75*lit)+vec3(.08,.34,.32)*up*up+vec3(.16,.3,.46)*fr*.5+vec3(.7,.85,1.)*gl*.55;
-      c=mix(c,vec3(.95,.98,1.),max(foam,spray));
+      vec3 c=seaCol(w.y)*(.2+.62*lit+.3*fr+.12*up)+vec3(.5,.8,1.)*gl*.35;
+      c=mix(c,FOAM,max(foam,spray));
       vec4 mv=viewMatrix*vec4(P,1.); gl_Position=projectionMatrix*mv;
       vC=c*(1.-smoothstep(5.,9.,length(q)))*uShow*quiet(gl_Position);
       gl_PointSize=vS=clamp((.0155+.0035*max(foam,spray))*uProj/-mv.z,1.4,16.);
