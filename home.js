@@ -190,7 +190,7 @@ const seaFn = /* glsl */`
 const seaMove = /* glsl */`
   // The whirlpool that turns the sea into the block. uW runs 0 to 1. Every dot has a turn u: the water nearest the eye drains first and becomes the
   // bottom layer, the far edge of the sea goes last and becomes the top one. A dot rides the shrinking surface (wR, wA), slides down the funnel (wG), then lands (wF)
-  uniform float uW,uSpin; float wR,wA,wG,wF,cH,cF,cL;
+  uniform float uW,uSpin; float wR,wA,wG,wF,wX,cH,cF,cL;
     float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
     float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
 
@@ -210,6 +210,7 @@ const seaMove = /* glsl */`
   float bowl(float r){ return mix(-.75,layerY(L-1.)+mix(1.75,.12,late()),smoothstep(.03,.42,uW))-1.75/(1.+r*r*.62)*smoothstep(.02,.26,uW)*(1.-.93*late()); }
   vec2 drift(vec2 q,float u,float h){
     const float DT=.13, DL=.05; float all=1.+DT+DL, uw=clamp((uW-.2)/.78,0.,1.)*all, k=clamp(uw/max(u,1e-4),0.,1.), rim=.62+.16*h;
+    wX=sqrt(clamp((u-uw)/max(1.-uw,.02),0.,1.));                                                  // 0 at the eye, 1 at the rim, however much has drained
     wG=clamp((uw-u)/DT,0.,1.); wF=ease((uw-u-DT)/DL);
     float pull=mix(1.,.62,smoothstep(.06,.34,uW));                                                // the whole sea is drawn in, so the water gets denser
     wR=sqrt(dot(q,q)*pull*pull*(1.-k)+rim*rim*k);                                                           // keeps the dots evenly spread while the middle drains
@@ -224,8 +225,13 @@ const seaMove = /* glsl */`
     vec3 P=vec3(cos(wA)*r,y,sin(wA)*r); P.xz+=(w.xz-c)*amp;
     float t=(1.-wF)*1.4, ct=cos(t), st=sin(t); return mix(P,vec3(seat.x*ct+seat.z*st,seat.y,seat.z*ct-seat.x*st),wF);     // each layer turns into place
   }
-  // the bowl is deep green-blue water, lit along its ridges and glowing towards the eye
-  vec3 brine(vec3 c){ float v=vort(wR); vec3 g=mix(vec3(.03,.24,.5),vec3(.05,.72,.62),clamp(.42+cH*2.2+cL,0.,1.))*(.45+.9*clamp(.45+cL*1.8,0.,1.))+vec3(.06,.4,.34)*smoothstep(2.6,.7,wR); return mix(c,g,v*.82); }
+  // colour of the turning water: the same four colours as the waves and the block, sorted into rings. Teal at the eye, then deep blue, light blue and yellow at
+  // the rim. Ridges only change how bright it is, and foam is a brighter shade of the same colour
+  vec3 ring(){ vec3 t=vec3(.08,.86,.7), d=vec3(.1,.27,.95), l=vec3(.36,.74,1.), y=vec3(1.,.8,.34); float x=wX+cH*.12;
+    return x<.42?mix(t,d,smoothstep(.2,.42,x)):x<.66?mix(d,l,smoothstep(.46,.66,x)):mix(l,y,smoothstep(.7,.86,x)); }
+  float sorted(){ return smoothstep(.04,.24,uW); }
+  vec3 brine(vec3 c,vec3 own){ return mix(c,own*(.3+.85*clamp(.42+cH*1.6+cL*1.7,0.,1.)),sorted()); }
+  vec3 froth(vec3 own){ return mix(FOAM,mix(own,vec3(1.),.2)*1.15,sorted()); }
   float thin(){ return mix(1.,.16,smoothstep(0.,.22,wG)*(1.-wF))*mix(1.,.6,vort(wR)*smoothstep(1.6,.7,wR)); }                                  // the funnel is crowded, so its dots are fainter
   float shore(){ float e=mix(1.,.6,smoothstep(.08,.4,uW)); return 1.-smoothstep(5.*e,9.*e,wR); }
 `;
@@ -260,7 +266,7 @@ const mat = new T.ShaderMaterial({
         foam=max(step(a.w,max(now*1.05,old*.5)*calmer())*(1.-.7*vort(wR)),cF)*(1.-wG);                           // patchy, dot by dot
         vec3 wp=pour(sp,w,p,a.z,a.w), vd=normalize(cameraPosition-wp);
         float fres=pow(1.-max(0.,dot(sN,vd)),3.), sun=max(0.,dot(sN,normalize(vec3(.35,.5,-.8)))), glint=pow(max(0.,dot(reflect(-vd,sN),normalize(vec3(.3,.34,-.9)))),24.);
-        vec3 sc=mix(mix(brine(seaCol(w.y)*(.35+.6*sun+.3*fres)),FOAM,foam),c,wG);
+        vec3 sc=mix(mix(brine(seaCol(w.y)*(.35+.6*sun+.3*fres),ring()),froth(ring()),foam),c,wG);
         p=wp; c=mix(c,sc,se); al=mix(al,(.3+.3*foam+.2*glint)*shore(),se)*thin(); foam*=se;
       }
       // MacBook: the training light sweeps down its screen
@@ -378,7 +384,7 @@ const dots = new T.Points(dgeo, new T.ShaderMaterial({
       vec3 vd=normalize(cameraPosition-P), sun=normalize(vec3(.32,.3,-.9));
       float up=smoothstep(-.18,.42,w.y), fr=pow(1.-max(0.,dot(sN,vd)),3.), gl=pow(max(0.,dot(reflect(-vd,sN),sun)),20.), lit=max(0.,dot(sN,normalize(vec3(.5,.7,.4))));
       vec3 c=seaCol(w.y)*(.2+.62*lit+.3*fr+.12*up)+vec3(.5,.8,1.)*gl*.35;
-      c=mix(brine(c),mix(FOAM,vec3(.93,1.,.98),vort(wR)*.7),foam);
+      vec3 own=ring(); c=mix(brine(c,own),froth(own),foam);
       vec4 mv=viewMatrix*vec4(P,1.); gl_Position=projectionMatrix*mv;
       // the funnel is crowded and several dots share a seat, so they dim on the way down and go out once they have landed
       float hush=1.-.85*smoothstep(.1,.25,uW)*(1.-smoothstep(.52,.68,uW));                            // no headline to protect in the middle of the move
