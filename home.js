@@ -190,11 +190,10 @@ const mat = new T.ShaderMaterial({
         swell(sp,uT-.55); float old=smoothstep(.4,.12,sJ);                                             // foam left behind by the crest that just passed
         vec3 w=swell(sp,uT); float now=smoothstep(.55,.18,sJ);
         foam=step(a.w,max(now*1.05,old*.5));                                                           // patchy, dot by dot
-        float spray=step(.9,b.z)*now; w+=spray*vec3(-.16,.05+.22*b.w,.05)*(.5+.5*sin(uT*3.+a.w*40.));    // torn off by the wind
         vec3 wp=vec3(w.x,w.y*1.1-.75,w.z), vd=normalize(cameraPosition-wp);
         float fres=pow(1.-max(0.,dot(sN,vd)),3.), sun=max(0.,dot(sN,normalize(vec3(.35,.5,-.8)))), glint=pow(max(0.,dot(reflect(-vd,sN),normalize(vec3(.3,.34,-.9)))),24.);
         vec3 sc=mix(seaCol(w.y)*(.35+.6*sun+.3*fres),FOAM,foam);
-        p=mix(p,wp,se); c=mix(c,sc,se); al=mix(al,(.3+.3*foam+.2*glint)*(1.-smoothstep(4.,7.4,length(sp))),se); foam=(foam*(1.-.45*step(.9,b.z)))*se;
+        p=mix(p,wp,se); c=mix(c,sc,se); al=mix(al,(.3+.3*foam+.2*glint)*(1.-smoothstep(4.,7.4,length(sp))),se); foam*=se;
       }
       // MacBook: the training light sweeps down its screen
       float mk=ease(uMac*1.35-a.w*.35);
@@ -299,14 +298,13 @@ const dots = new T.Points(dgeo, new T.ShaderMaterial({
       float lace=ns(q*4.+vec2(uT*.12,0.))*.6+ns(q*11.-vec2(uT*.2,0.))*.4;
       float foam=max(smoothstep(0.,.2,now*1.5-lace),.75*smoothstep(0.,.25,old*1.2-lace)*step(h,.55));
       vec3 P=vec3(w.x,w.y*1.1-.75,w.z);
-      float spray=step(.92,fract(h*91.7))*smoothstep(.55,1.,now); P+=spray*vec3(-.14,.04+.2*fract(h*37.),.03);      // blown off the crests
       vec3 vd=normalize(cameraPosition-P), sun=normalize(vec3(.32,.3,-.9));
       float up=smoothstep(-.18,.42,w.y), fr=pow(1.-max(0.,dot(sN,vd)),3.), gl=pow(max(0.,dot(reflect(-vd,sN),sun)),20.), lit=max(0.,dot(sN,normalize(vec3(.5,.7,.4))));
       vec3 c=seaCol(w.y)*(.2+.62*lit+.3*fr+.12*up)+vec3(.5,.8,1.)*gl*.35;
-      c=mix(c,FOAM,max(foam,spray));
+      c=mix(c,FOAM,foam);
       vec4 mv=viewMatrix*vec4(P,1.); gl_Position=projectionMatrix*mv;
       vC=c*(1.-smoothstep(5.,9.,length(q)))*uShow*quiet(gl_Position);
-      gl_PointSize=vS=clamp((.0155+.0035*max(foam,spray))*uProj/-mv.z,1.4,16.);
+      gl_PointSize=vS=clamp((.0155+.0035*foam)*uProj/-mv.z,1.4,16.);
     }`,
   fragmentShader: `varying vec3 vC; varying float vS; void main(){ float k=clamp((.5-length(gl_PointCoord-.5))*vS+.5,0.,1.); if(k<=0.)discard; gl_FragColor=vec4(vC*k,1.); }`,
 }));
