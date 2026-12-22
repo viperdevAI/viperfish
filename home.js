@@ -13,6 +13,14 @@ let R;
 try { R = new T.WebGLRenderer({ canvas: $('#gl'), antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { console.info('No WebGL, plain page'); throw e; }
 R.setClearColor(0x02060c, 1);
+// If the browser takes the graphics away (low memory, GPU reset) and doesn't give them back, reload once at the same place instead of staying black.
+const memo = { get: k => { try { return +sessionStorage.getItem(k) || 0 } catch { return 0 } }, set: (k, v) => { try { sessionStorage.setItem(k, v); return true } catch { return false } } };
+function revive() {
+  if (!R.getContext().isContextLost()) return;
+  if (document.hidden) return document.addEventListener('visibilitychange', () => setTimeout(revive, 1500), { once: true });
+  if (Date.now() - memo.get('vf-revived') > 60000 && memo.set('vf-revived', Date.now()) && memo.set('vf-y', scrollY)) location.reload();
+}
+$('#gl').addEventListener('webglcontextlost', () => setTimeout(revive, 2500));
 const S = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 200);
 
 // ---------- the model: L layers of G x G weights
@@ -38,6 +46,35 @@ const geo = new T.BufferGeometry();
 geo.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 3), 3));
 geo.setAttribute('a', new T.BufferAttribute(aA, 4)); geo.setAttribute('b', new T.BufferAttribute(aB, 4));
 geo.boundingSphere = new T.Sphere(new T.Vector3(), 50);
+
+// ---------- a MacBook made of the same points, for "Trained on one small Mac"
+// m = x, y, z, height on the screen (0 to 1, or -1 for the body)   mc = colour, brightness
+(() => {
+  const pts = [], col = h => { const c = new T.Color().setStyle(h, T.LinearSRGBColorSpace); return [c.r, c.g, c.b] }, dens = N / 28672;
+  const SILVER = col('#a9c4e6'), KEY = col('#5f86c8'), INK = ['#ffe08a', '#8fd0ff', '#46ffd6', '#9aa7ff', '#eef7ff'].map(col);
+  const BW = 1.5, BD = 1.02, Y0 = -.78, LIDH = 1.92, tilt = rad(14);
+  const body = (x, y, z, c, al) => pts.push([x, y, z, -1, ...c, al]);
+  const lid = (u, v, off, c, al, lit) => pts.push([u * BW, Y0 + .04 + v * LIDH * Math.cos(tilt) + off * Math.sin(tilt), -BD - v * LIDH * Math.sin(tilt) + off * Math.cos(tilt), lit ? v : -1, ...c, al]);
+  const many = (n, f) => { for (let i = 0; i < n * dens; i++) f() }, r2 = () => rnd() * 2 - 1;
+  // outline of a rounded rectangle: returns a point on the edge in -1..1
+  const edge = (w, h, r) => { const p = 2 * (w + h), t = rnd() * p; let x, y; if (t < w) [x, y] = [t - w / 2, h / 2]; else if (t < w + h) [x, y] = [w / 2, h / 2 - (t - w)]; else if (t < 2 * w + h) [x, y] = [w / 2 - (t - w - h), -h / 2]; else [x, y] = [-w / 2, -h / 2 + (t - 2 * w - h)];
+    const cx = clamp(x, -w / 2 + r, w / 2 - r), cy = clamp(y, -h / 2 + r, h / 2 - r), d = Math.hypot(x - cx, y - cy); return d > r ? [cx + (x - cx) / d * r, cy + (y - cy) / d * r] : [x, y] };
+  many(2600, () => { const [x, z] = edge(BW * 2, BD * 2, .14); body(x, Y0 + (rnd() < .6 ? .035 : -.035), z, SILVER, .55) });
+  many(2600, () => { const [x, y] = edge(BW * 2, LIDH, .12); lid(x / BW, y / LIDH + .5, 0, SILVER, .6) });
+  many(2600, () => body(r2() * BW * .97, Y0 + .035, r2() * BD * .96, KEY, .16));                               // deck
+  for (let row = 0; row < 6; row++) { const n = row === 5 ? 8 : 13; for (let k = 0; k < n; k++) { const wide = row === 5 && k === 3, kw = 2.5 / 13; let x0 = -1.25 + k * kw, w = kw * .8;
+    if (row === 5) { x0 = k < 3 ? -1.25 + k * kw : k === 3 ? -1.25 + 3 * kw : -1.25 + (k + 5) * kw; if (wide) w = kw * 5.8 }
+    many(wide ? 190 : 62, () => body(x0 + rnd() * w, Y0 + .055, -.86 + row * .165 + rnd() * .125, KEY, .5)) } }
+  many(1000, () => { const [x, z] = edge(1.05, .68, .06); body(x, Y0 + .04, .58 + z, SILVER, .4) });              // trackpad
+  // screen: lines of code
+  const lines = []; for (let i = 0, ind = 0; i < 19; i++) { ind = clamp(ind + [1, 1, 0, 0, -1, 1, 0, -1][Math.floor(rnd() * 8)], 0, 4); let x = -.86 + ind * .1; const n = 1 + Math.floor(rnd() * 4); for (let k = 0; k < n; k++) { const w = .08 + rnd() * .3; if (x + w > .86) break; lines.push([x, w, .91 - i * .044, INK[Math.floor(rnd() * 5)]]); x += w + .045 } }
+  const tot = lines.reduce((a, l) => a + l[1], 0);
+  while (pts.length < N) { let t = rnd() * tot, i = 0; while (i < lines.length - 1 && t > lines[i][1]) t -= lines[i++][1]; const l = lines[i];
+    if (rnd() < .14) lid(r2() * .95, .04 + rnd() * .92, .01, KEY, .16, true); else lid(l[0] + t, l[2] + (rnd() - .5) * .02, .01, l[3], .2, true) }
+  pts.length = N; pts.sort((a, b) => a[1] - b[1]);                                                          // bottom layers build the base, top layers the screen
+  const m = new Float32Array(N * 4), c = new Float32Array(N * 4); pts.forEach((q, i) => { m.set(q.slice(0, 4), i * 4); c.set(q.slice(4), i * 4) });
+  geo.setAttribute('m', new T.BufferAttribute(m, 4)); geo.setAttribute('mc', new T.BufferAttribute(c, 4));
+})();
 
 // ---------- the viperfish the same points turn into at the end of the story. Fish space: +z is forward, the jaw hinge is near the origin.
 // f = x, y, z, jaw (+1 turns with the skull, -1 with the lower jaw)   n = normal, kind (0 skin, 1 light, 2 mouth and throat, 3 tooth, 4 eye)   c = colour, brightness
@@ -96,7 +133,7 @@ geo.boundingSphere = new T.Sphere(new T.Vector3(), 50);
 const U = {
   uT: { value: 0 }, uEx: { value: 0 }, uLora: { value: 0 }, uTrain: { value: 0 }, uCalm: { value: 0 }, uGrid: { value: 0 }, uPass: { value: 16 },
   uQ: { value: 0 }, uS: { value: 1 }, uFam: { value: 0 }, uProj: { value: 500 }, uI: { value: 1 }, uCamD: { value: 7 },
-  uFish: { value: 0 }, uJaw: { value: 0 }, uMaw: { value: 0 }, uFM: { value: new T.Matrix4() }, uEye: { value: new T.Vector3() }, uMax: { value: 9 },
+  uSea: { value: 0 }, uWide: { value: 1 }, uMac: { value: 0 }, uFish: { value: 0 }, uJaw: { value: 0 }, uMaw: { value: 0 }, uFM: { value: new T.Matrix4() }, uEye: { value: new T.Vector3() }, uMax: { value: 9 },
   uFC: { value: famPos }, uFS: { value: side }, uCol: { value: FAMC.map(c => new T.Color(c)) },
 };
 const common = /* glsl */`
@@ -111,8 +148,10 @@ const mat = new T.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   vertexShader: common + /* glsl */`
     uniform vec3 uFC[4]; uniform float uFS[4]; uniform vec3 uCol[4];
-    uniform mat4 uFM; uniform vec3 uEye; uniform float uFish,uJaw,uMaw,uMax; attribute vec4 a,b,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
+    uniform mat4 uFM; uniform float uWide; uniform vec3 uEye; uniform float uFish,uJaw,uMaw,uMax,uSea,uMac; attribute vec4 a,b,m,mc,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
     vec3 depthCol(float z){ z=clamp(z,0.,1.)*3.; return z<1.?mix(uCol[3],uCol[2],z):z<2.?mix(uCol[2],uCol[1],z-1.):mix(uCol[1],uCol[0],z-2.); }
+    // height of the sea surface, a few crossing swells
+    float swell(vec2 p){ return .2*sin(p.x*.9+p.y*.35+uT*.8)+.13*sin(p.x*-.6+p.y*1.3+uT*1.05)+.07*sin(p.x*2.3+p.y*1.7-uT*1.4)+.04*sin(p.x*3.1-p.y*3.7+uT*1.9); }
     void main(){
       float ln=a.z/(L-1.), adapted=step(${ADAPT0}.,a.z);
       vec3 p=vec3(a.x*W+(b.z-.5)*.03, layerY(a.z)+ripple(a.xy,a.z), a.y*W+(b.w-.5)*.03);
@@ -124,6 +163,17 @@ const mat = new T.ShaderMaterial({
       float band=fract(uT*.32), tb=uTrain*exp(-pow((1.-ln-band)*7.,2.))*(.4+.6*adapted);
       c=mix(c,vec3(1.,.97,.9),tb*.7); al*=1.+tb*.9;
       al*=mix(1.,.3,uQ);
+      // sea: the 28 layers laid side by side as one sheet, 7 across and 4 deep
+      float se=ease(uSea*1.35-a.w*.35);
+      if(se>0.){
+        vec2 cell=vec2(mod(a.z,7.),floor(a.z/7.)), sp=((cell+(a.xy*.5+.5)*${((G - 1) / G).toFixed(4)})/vec2(7.,4.)-.5)*vec2(15.,11.);
+        float h=swell(sp), cr=smoothstep(-.05,.36,h);
+        vec3 sc=mix(mix(uCol[3]*.55,vec3(.16,.42,.85),smoothstep(-.4,.02,h)),mix(uCol[1],uCol[0],smoothstep(.55,1.,cr)),cr);
+        p=mix(p,vec3(sp.x,h*1.25-.75,sp.y),se); c=mix(c,sc,se); al=mix(al,(.46+.6*cr)*(1.-smoothstep(3.2,6.2,length(sp))),se);
+      }
+      // MacBook: the training light sweeps down its screen
+      float mk=ease(uMac*1.35-a.w*.35);
+      if(mk>0.){ float on=step(0.,m.w), sw=uTrain*on*exp(-pow((1.-m.w-fract(uT*.32))*6.,2.)); p=mix(p,m.xyz,mk); c=mix(c,mix(mc.rgb,vec3(1.,.95,.82),sw*.75),mk); al=mix(al,mc.a*(1.+sw*1.1),mk); tb=mix(tb,sw*.6,mk); }
       // compile grid: 10 x 6 tiles facing the camera, lit in rank order
       float tile=floor(b.x/1000.), rk=b.x-tile*1000., col=mod(tile,10.), row=floor(tile/10.);
       vec3 gp=vec3((col-4.5)*.34+(b.z-.5)*.27, (2.5-row)*.34+(b.w-.5)*.27, (a.w-.5)*.06);
@@ -136,7 +186,7 @@ const mat = new T.ShaderMaterial({
       vec3 fp=uFC[m]+vec3(a.x*.5,ln-.5,a.y*.5)*uFS[m];
       p=mix(p,fp,f); c=mix(c,uCol[m],f); al=mix(al,.75+.35*float(m==0),f);
       vec4 mv=modelViewMatrix*vec4(p,1.);
-      al*=mix(1.,.22*(1.-uFam)+uFam,smoothstep(-1.,1.6,-mv.z-uCamD));   // back of the block fades, front stays crisp
+      float even=max(uFam,max(uSea*.8,uMac)); al*=mix(1.,.22*(1.-even)+even,smoothstep(-1.,1.6,-mv.z-uCamD));   // back of the block fades, front stays crisp
       float size=.017*(1.+tb*.4), big=1e4;
       if(uFish>0.){
         // the fish is placed straight in view space, so it ignores the orbiting camera
@@ -165,6 +215,7 @@ const mat = new T.ShaderMaterial({
         c=mix(c,fc.rgb,m2); al=mix(al,fa,m2); size=mix(size,kd>3.5||(kd>.5&&kd<1.5)?.021:.0165,m2); big=mix(big,uMax,m2);
       }
       gl_Position=projectionMatrix*mv;
+      al*=mix(1.,mix(.18,1.,smoothstep(-.35,.25,gl_Position.x/gl_Position.w)),uSea*uWide);   // keep the sea quiet behind the headline
       gl_PointSize=min(big,max(1.5,size*uProj/-mv.z)); vS=gl_PointSize;
       vC=c; vA=al*uI;
     }`,
@@ -229,15 +280,15 @@ const back = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
 back.frustumCulled = false; back.renderOrder = -1; S.add(back);
 
 // ---------- story: each value is a number or [start, end] across the chapter's pinned half
-const D = o => ({ th: 0, e: 18, r: 7, ty: 0, ex: 0, lora: 0, train: 0, calm: 0, grid: 0, pass: 16, q: 0, s: 1, fam: 0, deep: 0, spin: 1, ...o });
+const D = o => ({ th: 0, e: 18, r: 7, ty: 0, ex: 0, lora: 0, train: 0, calm: 0, grid: 0, pass: 16, q: 0, s: 1, fam: 0, sea: 0, mac: 0, deep: 0, spin: 1, ...o });
 const C = [
-  D({ th: [-32, -14], e: [22, 16], r: [7.6, 6.8] }),                                                  // hero
+  D({ th: [-26, -8], e: [15, 12], r: [7.6, 7], sea: 1 }),                                                // hero: the sea
   D({ th: [28, 52], e: [12, 8], r: [10.5, 9.8], ex: 1, lora: [.2, 1], spin: 0 }),                          // LoRA
-  D({ th: [64, 84], e: [28, 32], r: [7.8, 7.4], ex: .45, lora: .7, train: 1, calm: [0, 1], spin: 0 }),   // training
-  D({ th: [360, 360], e: [4, 0], r: [7.2, 6.6], grid: 1, pass: [16, 31], calm: 1, spin: 0 }),             // compile
-  D({ th: [338, 366], e: [24, 30], r: [6.8, 5.6], q: [0, 1], s: [1, .62], calm: 1 }),                    // 844 MB
-  D({ th: [370, 384], e: [16, 20], r: [16, 15], ty: [-.2, -.6], fam: 1, calm: .5, deep: [0, .8] }),          // family
-  D({ th: [392, 420], e: [18, 14], r: [7.4, 7], deep: .25 }),                                            // end
+  D({ th: [30, 14], e: [15, 19], r: [7.6, 7], ty: .1, mac: 1, train: 1, calm: [0, 1], spin: 0 }),          // training, on a MacBook
+  D({ th: [0, 0], e: [4, 0], r: [7.2, 6.6], grid: 1, pass: [16, 31], calm: 1, spin: 0 }),                 // compile
+  D({ th: [-22, 6], e: [24, 30], r: [6.8, 5.6], q: [0, 1], s: [1, .62], calm: 1 }),                      // 844 MB
+  D({ th: [10, 24], e: [16, 20], r: [16, 15], ty: [-.2, -.6], fam: 1, calm: .5, deep: [0, .8] }),            // family
+  D({ th: [32, 60], e: [18, 14], r: [7.4, 7], deep: .25 }),                                              // end
 ];
 const KEYS = Object.keys(C[0]), at = (c, k, q) => Array.isArray(c[k]) ? mix(c[k][0], c[k][1], q) : c[k];
 function state(P) {
@@ -313,11 +364,11 @@ function frame(now) {
   P += (where() - P) * kf(7); const s = state(P), narrow = vw <= 800, t = now / 1000;
   px += (mx - px) * kf(4); py += (my - py) * kf(4);
   U.uT.value = mo ? t : 0;
-  for (const [u, k] of [['uEx', 'ex'], ['uLora', 'lora'], ['uTrain', 'train'], ['uCalm', 'calm'], ['uGrid', 'grid'], ['uPass', 'pass'], ['uQ', 'q'], ['uS', 's'], ['uFam', 'fam']]) U[u].value = s[k];
+  for (const [u, k] of [['uEx', 'ex'], ['uLora', 'lora'], ['uTrain', 'train'], ['uCalm', 'calm'], ['uGrid', 'grid'], ['uPass', 'pass'], ['uQ', 'q'], ['uS', 's'], ['uFam', 'fam'], ['uSea', 'sea'], ['uMac', 'mac']]) U[u].value = s[k];
   U.uProj.value = vh * R.getPixelRatio() / (2 * Math.tan(rad(cam.fov) / 2));
   snow.material.uniforms.uDeep.value = s.deep; back.material.uniforms.deep.value = s.deep;
   // camera orbit, model a little right of centre on desktop and up on phones
-  spin += dt * .08 * s.spin * mo;
+  spin = .22 * Math.sin(t * .16) * s.spin * mo; U.uWide.value = +!narrow;        // a slow sway, so a slide always faces the right way however long you stay
   const th = rad(s.th + px * 8 * mo) + spin, e = rad(clamp(s.e - py * 5 * mo, -10, 80)), asp = vw / vh;
   const r = s.r * (narrow ? clamp(1.05 / asp, 1, 2.3) : clamp(1.5 / asp, 1, 1.6));
   cam.position.set(Math.sin(th) * Math.cos(e) * r, s.ty + Math.sin(e) * r, Math.cos(th) * Math.cos(e) * r); cam.lookAt(0, s.ty, 0); U.uCamD.value = r;
@@ -344,6 +395,6 @@ function frame(now) {
   copy(); R.render(S, cam);
 }
 await document.fonts.load('500 20px Geist').catch(() => {});
-size(); P = where();
+size(); if (memo.get('vf-y')) { scrollTo(0, memo.get('vf-y')); memo.set('vf-y', 0) } P = where();
 window.site = { get P() { return P }, get calm() { return Math.abs(where() - P) < .001 }, get tops() { return tops }, get gulp() { return [gTop, gLen, G0] }, n: C.length, info: R.info };
 requestAnimationFrame(frame);
