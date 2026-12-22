@@ -48,30 +48,53 @@ geo.setAttribute('a', new T.BufferAttribute(aA, 4)); geo.setAttribute('b', new T
 geo.boundingSphere = new T.Sphere(new T.Vector3(), 50);
 
 // ---------- a MacBook made of the same points, for "Trained on one small Mac"
+// Outlines [x, z] and keys [x0, z0, x1, z1] measured from "M2 Macbook Air Model" by mynkdzgn (sketchfab.com/mayanksingh1811), CC BY 4.0, scaled to 3 wide
 // m = x, y, z, height on the screen (0 to 1, or -1 for the body)   mc = colour, brightness
+const MAC = { top: [[1.5007,-.9447],[1.5003,.9544],[1.4974,.9735],[1.4878,1.0008],[1.4782,1.0176],[1.4593,1.0396],[1.4441,1.0516],[1.4185,1.0652],[1.4,1.0709],[1.3712,1.0741],[-1.3698,1.0741],[-1.3891,1.0727],[-1.408,1.0684],[-1.426,1.0613],[-1.4428,1.0516],[-1.4647,1.0327],[-1.4768,1.0176],[-1.4865,1.0008],[-1.496,.9735],[-1.4993,.9447],[-1.4993,-.9447],[-1.4978,-.964],[-1.4935,-.9828],[-1.4865,-1.0008],[-1.471,-1.0254],[-1.4579,-1.0396],[-1.4428,-1.0516],[-1.426,-1.0613],[-1.408,-1.0684],[-1.3891,-1.0727],[-1.3698,-1.0741],[-1.1205,-1.0742],[1.3809,-1.0738],[1.4,-1.0709],[1.4274,-1.0613],[1.4441,-1.0516],[1.4661,-1.0327],[1.4833,-1.0094],[1.4917,-.992],[1.4992,-.964]], bot: [[1.3002,1.0432],[-1.2988,1.0432],[-1.3241,1.0413],[-1.3488,1.0356],[-1.3835,1.0204],[-1.4045,1.0062],[-1.4313,.9793],[-1.4515,.9472],[-1.4641,.9114],[-1.4683,.8736],[-1.4678,-.8863],[-1.4641,-.9113],[-1.4515,-.9472],[-1.4389,-.9691],[-1.4141,-.9979],[-1.3943,-1.0137],[-1.3607,-1.0314],[-1.3241,-1.0413],[-1.2988,-1.0432],[1.3002,-1.0432],[1.3254,-1.0413],[1.3621,-1.0314],[1.3849,-1.0204],[1.4059,-1.0062],[1.4327,-.9793],[1.4529,-.9472],[1.4655,-.9113],[1.4697,-.8736],[1.4692,.8863],[1.4655,.9114],[1.4529,.9472],[1.4327,.9793],[1.4155,.9979],[1.3849,1.0204],[1.3621,1.0314],[1.3254,1.0413]], lid: [[-1.4993,.9492],[-1.4993,-.949],[-1.4964,-.9756],[-1.4839,-1.009],[-1.4626,-1.0376],[-1.4417,-1.0544],[-1.4093,-1.0692],[-1.374,-1.0742],[1.3829,-1.0739],[1.4006,-1.0714],[1.426,-1.0629],[1.4491,-1.0493],[1.4687,-1.031],[1.4794,-1.0167],[1.4913,-.9928],[1.498,-.9668],[1.4992,-.949],[1.4992,.9492],[1.4964,.9758],[1.4839,1.0092],[1.4687,1.0312],[1.4417,1.0545],[1.4093,1.0694],[1.374,1.0744],[-1.383,1.0741],[-1.4093,1.0694],[-1.4261,1.0631],[-1.4417,1.0545],[-1.4626,1.0377],[-1.4794,1.0169],[-1.4879,1.0012],[-1.4964,.9758]], scr: [[-1.4484,-.9008],[-1.4484,.9483],[-1.4453,.9701],[-1.4365,.9894],[-1.4266,1.0017],[-1.4096,1.0144],[-1.3898,1.0218],[-1.3731,1.0235],[-.1948,1.0232],[-.1808,1.0174],[-.1716,1.0054],[-.1676,.9605],[-.1579,.9493],[-.1464,.9463],[.1603,.946],[.1688,.9489],[.1772,.9573],[.1801,.9658],[.1803,.9942],[.1825,1.0054],[.1918,1.0174],[.2058,1.0232],[1.3731,1.0235],[1.3898,1.0218],[1.4049,1.0168],[1.4185,1.0087],[1.4302,.9978],[1.4436,.9752],[1.4483,.9483],[1.4483,-.9008]], pad: [[-.5773,.2034],[.5804,.2034],[.5943,.2052],[.6102,.2124],[.6184,.2191],[.6269,.2302],[.6322,.2431],[.6341,.257],[.634,.948],[.6322,.9584],[.6285,.9682],[.623,.9772],[.6158,.9848],[.6072,.991],[.5977,.9953],[.5804,.9982],[-.5773,.9982],[-.5946,.9953],[-.6071,.9891],[-.6153,.9824],[-.6238,.9713],[-.6292,.9584],[-.631,.9445],[-.6309,.2535],[-.6292,.2431],[-.6254,.2333],[-.6153,.2191],[-.6071,.2124],[-.5979,.2075],[-.5878,.2044]], well: [[-1.3736,.1378],[-1.3736,-.9074],[-1.3713,-.9216],[-1.3648,-.9343],[-1.3547,-.9445],[-1.342,-.951],[-1.3278,-.9532],[1.3337,-.9532],[1.3478,-.951],[1.366,-.9398],[1.3772,-.9216],[1.3794,-.9074],[1.3794,.1378],[1.3772,.1519],[1.3707,.1647],[1.3606,.1748],[1.3478,.1813],[1.3337,.1835],[-1.3278,.1835],[-1.342,.1813],[-1.3602,.1701],[-1.3713,.1519]], keys: [[-0.5515,-0.0113,0.3695,0.1513],[-1.3477,-.1917,-.9442,-.0291],[-1.3471,-.3765,-1.0372,-.2139],[-1.3463,-.74,-1.1783,-.5774],[-1.346,-.9227,-1.0848,-.7601],[-1.3456,-.0108,-1.1776,.1517],[-1.3452,-.5566,-1.084,-.394],[-1.159,-.0108,-.991,.1517],[-1.1588,-.74,-.9908,-.5774],[-1.0668,-.9223,-.8988,-.7598],[-1.0652,-.5575,-.8972,-.3949],[-1.018,-.3748,-.85,-.2122],[-.9714,-.0108,-.8034,.1517],[-.9713,-.74,-.8033,-.5774],[-.9247,-.1928,-.7567,-.0303],[-.8793,-.9223,-.7113,-.7598],[-.8777,-.5575,-.7097,-.3949],[-.8305,-.3748,-.6625,-.2122],[-.7859,-.0099,-.5684,.1527],[-.7839,-.74,-.6158,-.5774],[-.7372,-.1928,-.5692,-.0303],[-.6918,-.9223,-.5238,-.7598],[-.6903,-.5575,-.5222,-.3949],[-.643,-.3748,-.475,-.2122],[-.5964,-.74,-.4283,-.5774],[-.5497,-.1928,-.3817,-.0303],[-.5044,-.9223,-.3363,-.7598],[-.5028,-.5575,-.3347,-.3949],[-.4556,-.3748,-.2875,-.2122],[-.4089,-.74,-.2409,-.5774],[-.3623,-.1928,-.1942,-.0303],[-.3169,-.9223,-.1488,-.7598],[-.3153,-.5575,-.1472,-.3949],[-.2681,-.3748,-.1,-.2122],[-.2214,-.74,-.0534,-.5774],[-.1748,-.1928,-.0067,-.0303],[-.1294,-.9223,.0386,-.7598],[-.1278,-.5575,.0402,-.3949],[-.0806,-.3748,.0874,-.2122],[-.0339,-.74,.1341,-.5774],[.0127,-.1928,.1807,-.0303],[.0581,-.9223,.2261,-.7598],[.0597,-.5575,.2277,-.3949],[.1069,-.3748,.2749,-.2122],[.1535,-.74,.3216,-.5774],[.2002,-.1928,.3682,-.0303],[.2456,-.9223,.4136,-.7598],[.2471,-.5575,.4152,-.3949],[.2944,-.3748,.4624,-.2122],[.341,-.74,.5091,-.5774],[.3872,-.0099,.6047,.1527],[.3876,-.1928,.5557,-.0303],[.433,-.9223,.6011,-.7598],[.4346,-.5575,.6027,-.3949],[.4818,-.3748,.6499,-.2122],[.5285,-.74,.6965,-.5774],[.5751,-.1928,.7432,-.0303],[.6197,-.0108,.7878,.1517],[.6205,-.9223,.7886,-.7598],[.6221,-.5575,.7901,-.3949],[.6693,-.3748,.8374,-.2122],[.716,-.74,.884,-.5774],[.7626,-.1928,.9306,-.0303],[.8072,.069,.9753,.1517],[.808,-.9223,.976,-.7598],[.8096,-.5575,.9776,-.3949],[.8568,-.3748,1.0248,-.2122],[.9035,-.74,1.0715,-.5774],[.9483,-.1928,1.35,-.0303],[.9934,-.01,1.1614,.0622],[.9934,.087,1.1614,.1517],[.9955,-.9223,1.1635,-.7598],[.9971,-.5575,1.1651,-.3949],[1.0408,-.3749,1.3521,-.2124],[1.0883,-.7408,1.3515,-.5783],[1.1816,.069,1.3497,.1517],[1.1845,-.5575,1.3526,-.3949]], tid: [1.2668,-.8461,.0506] };
 (() => {
-  const pts = [], col = h => { const c = new T.Color().setStyle(h, T.LinearSRGBColorSpace); return [c.r, c.g, c.b] }, dens = N / 28672;
-  const SILVER = col('#a9c4e6'), KEY = col('#5f86c8'), INK = ['#ffe08a', '#8fd0ff', '#46ffd6', '#9aa7ff', '#eef7ff'].map(col);
-  const BW = 1.5, BD = 1.02, Y0 = -.78, LIDH = 1.92, tilt = rad(14);
-  const body = (x, y, z, c, al) => pts.push([x, y, z, -1, ...c, al]);
-  const lid = (u, v, off, c, al, lit) => pts.push([u * BW, Y0 + .04 + v * LIDH * Math.cos(tilt) + off * Math.sin(tilt), -BD - v * LIDH * Math.sin(tilt) + off * Math.cos(tilt), lit ? v : -1, ...c, al]);
-  const many = (n, f) => { for (let i = 0; i < n * dens; i++) f() }, r2 = () => rnd() * 2 - 1;
-  // outline of a rounded rectangle: returns a point on the edge in -1..1
-  const edge = (w, h, r) => { const p = 2 * (w + h), t = rnd() * p; let x, y; if (t < w) [x, y] = [t - w / 2, h / 2]; else if (t < w + h) [x, y] = [w / 2, h / 2 - (t - w)]; else if (t < 2 * w + h) [x, y] = [w / 2 - (t - w - h), -h / 2]; else [x, y] = [-w / 2, -h / 2 + (t - 2 * w - h)];
-    const cx = clamp(x, -w / 2 + r, w / 2 - r), cy = clamp(y, -h / 2 + r, h / 2 - r), d = Math.hypot(x - cx, y - cy); return d > r ? [cx + (x - cx) / d * r, cy + (y - cy) / d * r] : [x, y] };
-  many(2600, () => { const [x, z] = edge(BW * 2, BD * 2, .14); body(x, Y0 + (rnd() < .6 ? .035 : -.035), z, SILVER, .55) });
-  many(2600, () => { const [x, y] = edge(BW * 2, LIDH, .12); lid(x / BW, y / LIDH + .5, 0, SILVER, .6) });
-  many(2600, () => body(r2() * BW * .97, Y0 + .035, r2() * BD * .96, KEY, .16));                               // deck
-  for (let row = 0; row < 6; row++) { const n = row === 5 ? 8 : 13; for (let k = 0; k < n; k++) { const wide = row === 5 && k === 3, kw = 2.5 / 13; let x0 = -1.25 + k * kw, w = kw * .8;
-    if (row === 5) { x0 = k < 3 ? -1.25 + k * kw : k === 3 ? -1.25 + 3 * kw : -1.25 + (k + 5) * kw; if (wide) w = kw * 5.8 }
-    many(wide ? 190 : 62, () => body(x0 + rnd() * w, Y0 + .055, -.86 + row * .165 + rnd() * .125, KEY, .5)) } }
-  many(1000, () => { const [x, z] = edge(1.05, .68, .06); body(x, Y0 + .04, .58 + z, SILVER, .4) });              // trackpad
-  // screen: lines of code
-  const lines = []; for (let i = 0, ind = 0; i < 19; i++) { ind = clamp(ind + [1, 1, 0, 0, -1, 1, 0, -1][Math.floor(rnd() * 8)], 0, 4); let x = -.86 + ind * .1; const n = 1 + Math.floor(rnd() * 4); for (let k = 0; k < n; k++) { const w = .08 + rnd() * .3; if (x + w > .86) break; lines.push([x, w, .91 - i * .044, INK[Math.floor(rnd() * 5)]]); x += w + .045 } }
-  const tot = lines.reduce((a, l) => a + l[1], 0);
-  while (pts.length < N) { let t = rnd() * tot, i = 0; while (i < lines.length - 1 && t > lines[i][1]) t -= lines[i++][1]; const l = lines[i];
-    if (rnd() < .14) lid(r2() * .95, .04 + rnd() * .92, .01, KEY, .16, true); else lid(l[0] + t, l[2] + (rnd() - .5) * .02, .01, l[3], .2, true) }
-  pts.length = N; pts.sort((a, b) => a[1] - b[1]);                                                          // bottom layers build the base, top layers the screen
+  const col = h => { const c = new T.Color().setStyle(h, T.LinearSRGBColorSpace); return [c.r, c.g, c.b] };
+  const SILVER = col('#a9c4e6'), KEY = col('#5f86c8'), ICE = col('#eef7ff'), SUN = col('#ffe08a'), SKY = col('#8fd0ff'), TEAL = col('#46ffd6'), VIO = col('#9aa7ff');
+  const Y0 = -.74, HZ = -1.053, A = rad(109), sA = Math.sin(A), cA = Math.cos(A), z0 = MAC.scr[0][1], zh = 1.0238 - z0;
+  const within = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c };
+  // evenly spaced dots along a closed outline
+  const along = (P, gap, f) => { const Q = [...P, P[0]], len = Q.slice(1).map((q, i) => Math.hypot(q[0] - Q[i][0], q[1] - Q[i][1])), tot = len.reduce((a, b) => a + b), n = Math.max(6, Math.round(tot / gap));
+    for (let k = 0, i = 0, at = 0; k < n; k++) { const d = k / n * tot; while (i < len.length - 1 && d > at + len[i]) at += len[i++]; const t = len[i] ? (d - at) / len[i] : 0; f(mix(Q[i][0], Q[i + 1][0], t), mix(Q[i][1], Q[i + 1][1], t)) } };
+  const grid = (x0, z0, x1, z1, gap, f) => { const nx = Math.max(1, Math.round((x1 - x0) / gap)), nz = Math.max(1, Math.round((z1 - z0) / gap)); for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) f(x0 + (i + .5) / nx * (x1 - x0), z0 + (k + .5) / nz * (z1 - z0)) };
+  const round = (x0, z0, x1, z1, r) => { const P = []; for (const [cx, cz, a] of [[x1 - r, z1 - r, 0], [x0 + r, z1 - r, 90], [x0 + r, z0 + r, 180], [x1 - r, z0 + r, 270]]) for (let k = 0; k < 4; k++) P.push([cx + Math.cos(rad(a + k * 30)) * r, cz + Math.sin(rad(a + k * 30)) * r]); return P };
+  // what the screen shows: an editor with a file list and lines of code. [x from, x to, line, colour]
+  const ROWS = 17, bars = []; { let ind = 0; for (let i = 0; i < ROWS; i++) { ind = clamp(ind + [1, 1, 0, 0, -1, 1, 0, -1][Math.floor(rnd() * 8)], 0, 4); let x = .27 + ind * .045; const n = 1 + Math.floor(rnd() * 4); for (let k = 0; k < n; k++) { const w = .05 + rnd() * .15; if (x + w > .95) break; bars.push([x, x + w, i, [SUN, SKY, TEAL, VIO, ICE][Math.floor(rnd() * 5)]]); x += w + .025 } if (i % 2 === 0 && i < 13) bars.push([.05, .1 + rnd() * .08, i, KEY]) } }
+  const pixel = (u, v) => {
+    if (v > .945) return v > .957 && v < .985 && (u > .03 && u < .3 && (u * 22 % 1) < .6 || u > .8 && u < .97 && (u * 26 % 1) < .5) ? [SKY, .45] : [KEY, .1];                                   // menu bar, either side of the notch
+    const q = (.9 - v) / .87 * ROWS, line = Math.floor(q); if (q - line < .5) for (const b of bars) if (b[2] === line && u > b[0] && u < b[1]) return [b[3], b[3] === KEY ? .5 : .75];
+    return [KEY, u < .22 ? .15 : .085];
+  };
+  function build(s) {
+    const e = Math.max(1, s);                                                                                  // outlines stay loose enough to read as dots
+    const pts = [], body = (x, y, z, c, al) => pts.push([x, Y0 + y, z, -1, ...c, al]);
+    const lid = (x, z, dy, c, al, lit) => { const d = z - HZ; pts.push([x, Y0 + d * sA + dy * cA, HZ + d * cA - dy * sA, lit ? clamp((z - z0) / zh) : -1, ...c, al]) };
+    // base: the top edge, the side, and the narrower underside
+    along(MAC.top, .021 * e, (x, z) => { if (Math.abs(x) > .32 || z < 1) body(x, 0, z, SILVER, .62) });
+    along(MAC.top, .036 * e, (x, z) => body(x, -.036, z, SILVER, .2));
+    along(MAC.bot, .024 * e, (x, z) => body(x, -.073, z, SILVER, .36));
+    for (let x = -.32; x < .32; x += .021 * e) body(x, -.01, 1.074 - .024 * Math.min(1, (.32 - Math.abs(x)) / .03), ICE, .6);                // the scoop you open it with
+    // deck, keyboard well, keys, Touch ID, trackpad
+    grid(-1.5, -1.074, 1.5, 1.074, .034 * s, (x, z) => { if (within(MAC.top, x * 1.012, z * 1.015) && !within(MAC.well, x, z) && !within(MAC.pad, x, z)) body(x, 0, z, KEY, .2) });
+    along(MAC.well, .024 * e, (x, z) => body(x, -.004, z, SILVER, .28));
+    for (const k of MAC.keys) { along(round(...k, .022), .0215 * e, (x, z) => body(x, 0, z, SKY, .42)); const p = .045; if (k[3] - k[1] > .12) grid(k[0] + p, k[1] + p, k[2] - p, k[3] - p, .03 * s, (x, z) => body(x, 0, z, KEY, .3)) }
+    { const [x, z, r] = MAC.tid; along(round(x - .084, z - .081, x + .084, z + .081, .022), .0215 * e, (a, b) => body(a, 0, b, SKY, .42)); for (let i = 0; i < 26; i++) body(x + Math.cos(i / 26 * 6.2832) * r, 0, z + Math.sin(i / 26 * 6.2832) * r, SUN, .7) }
+    along(MAC.pad, .021 * e, (x, z) => body(x, 0, z, SILVER, .5)); grid(-.632, .2, .634, .997, .042 * s, (x, z) => { if (within(MAC.pad, x, z)) body(x, 0, z, KEY, .16) });
+    // ports: MagSafe and two USB-C on the left, headphones on the right
+    for (const [a, b, h] of [[-.925, -.752, .015], [-.694, -.61, .013], [-.548, -.464, .013]]) along(round(a, -h, b, h, h * .95), .011, (z, y) => body(-1.503, y - .029, z, ICE, .5));
+    for (let i = 0; i < 9; i++) body(1.503, -.036 + Math.sin(i * .698) * .015, -.834 + Math.cos(i * .698) * .015, ICE, .6);
+    // lid: front edge, back edge, display with its notch, camera
+    along(MAC.lid, .021 * e, (x, z) => lid(x, z, 0, SILVER, .62)); along(MAC.lid, .026 * e, (x, z) => lid(x, z, .031, SILVER, .3));
+    along(MAC.scr, .021 * e, (x, z) => lid(x, z, -.002, SKY, .42)); for (let i = 0; i < 8; i++) lid(Math.cos(i * .785) * .011, 1.0005 + Math.sin(i * .785) * .011, -.002, TEAL, .4);
+    grid(-1.4484, z0, 1.4483, 1.0238, Math.max(.0212, .0222 * s), (x, z) => { if (within(MAC.scr, x, z)) lid(x, z, -.002, ...pixel((x + 1.4484) / 2.8967, (z - z0) / zh), true) });
+    return pts;
+  }
+  let s = .7, pts = build(s); while (pts.length > N) pts = build(s *= 1.012);                                  // the finest spacing this many dots can fill
+  for (let i = 0, n = pts.length; pts.length < N; i++) pts.push([...pts[i * 7 % n].slice(0, 7), 0]);           // spares sit unlit on top of others
+  pts.sort((a, b) => a[1] - b[1]);                                                                             // bottom layers build the base, top layers the screen
   const m = new Float32Array(N * 4), c = new Float32Array(N * 4); pts.forEach((q, i) => { m.set(q.slice(0, 4), i * 4); c.set(q.slice(4), i * 4) });
   geo.setAttribute('m', new T.BufferAttribute(m, 4)); geo.setAttribute('mc', new T.BufferAttribute(c, 4));
 })();
@@ -217,7 +240,7 @@ const mat = new T.ShaderMaterial({
       p=mix(p,fp,f); c=mix(c,uCol[m],f); al=mix(al,.75+.35*float(m==0),f);
       vec4 mv=modelViewMatrix*vec4(p,1.);
       float even=max(uFam,max(uSea*.8,uMac)); al*=mix(1.,.22*(1.-even)+even,smoothstep(-1.,1.6,-mv.z-uCamD));   // back of the block fades, front stays crisp
-      float size=.017*(1.+tb*.4)*mix(1.,.62+.25*foam,se), big=1e4;
+      float size=.017*(1.+tb*.4)*mix(1.,.62+.25*foam,se)*mix(1.,.88,mk), big=1e4;
       if(uFish>0.){
         // the fish is placed straight in view space, so it ignores the orbiting camera
         float kd=fn.w, ang=ff.w<0.?-ff.w*uJaw:-ff.w*uJaw*.42, ca=cos(ang), sa=sin(ang), s=max(0.,-ff.z);
@@ -361,7 +384,7 @@ const D = o => ({ th: 0, e: 18, r: 7, ty: 0, ex: 0, lora: 0, train: 0, calm: 0, 
 const C = [
   D({ th: [-26, -10], e: [12, 10], r: [7.4, 6.8], sea: 1 }),                                                // hero: the sea
   D({ th: [28, 52], e: [12, 8], r: [10.5, 9.8], ex: 1, lora: [.2, 1], spin: 0 }),                          // LoRA
-  D({ th: [30, 14], e: [15, 19], r: [7.6, 7], ty: .1, mac: 1, train: 1, calm: [0, 1], spin: 0 }),          // training, on a MacBook
+  D({ th: [30, 16], e: [22, 27], r: [8.3, 7.8], ty: .08, mac: 1, train: 1, calm: [0, 1], spin: 0 }),          // training, on a MacBook
   D({ th: [0, 0], e: [4, 0], r: [7.2, 6.6], grid: 1, pass: [16, 31], calm: 1, spin: 0 }),                 // compile
   D({ th: [-22, 6], e: [24, 30], r: [6.8, 5.6], q: [0, 1], s: [1, .62], calm: 1 }),                      // 844 MB
   D({ th: [10, 24], e: [16, 20], r: [16, 15], ty: [-.2, -.6], fam: 1, calm: .5, deep: [0, .8] }),            // family
@@ -390,6 +413,8 @@ const gulp = $('#swallow'); let gTop = 0, gLen = 1, G0 = 0, gIn = 0, gOn = false
 const secs = $$('.ch'), panels = secs.map(s => { const el = s.firstElementChild; el.querySelectorAll('h1,h2').forEach(words); return { el } });
 function words(el) { el.innerHTML = el.textContent.split(' ').map(x => `<span class="w"><span>${x}</span></span>`).join(' ') }
 document.documentElement.classList.add('live');
+// screens of scrolling between a chapter and the next. The sea needs longer: every dot travels
+const gap = k => k === HERO ? 2.4 : 1;
 let tops = [], vh = 1, vw = 1, P = 0, last = 0, mx = 0, my = 0, px = 0, py = 0, spin = 0;
 function size() {
   vw = document.documentElement.clientWidth; vh = innerHeight;
@@ -400,10 +425,10 @@ function size() {
 addEventListener('resize', size); new ResizeObserver(size).observe($('main'));
 function where() {
   const y = scrollY; let k = 0; while (k < tops.length - 1 && y >= tops[k + 1][0]) k++;
-  const [t, h] = tops[k], pin = h - vh, d = Math.max(0, y - t);
-  return k + (d < pin ? d / pin * .5 : .5 + (k < tops.length - 1 ? (d - pin) / vh * .5 : 0));
+  const [t, h] = tops[k], pin = h - vh * gap(k), d = Math.max(0, y - t);
+  return k + (d < pin ? d / pin * .5 : .5 + (k < tops.length - 1 ? (d - pin) / (vh * gap(k)) * .5 : 0));
 }
-panels.forEach((p, i) => p.el.addEventListener('focusin', () => { if (!p.el.classList.contains('on')) scrollTo(0, tops[i][0] + (tops[i][1] - vh) / 2) }));
+panels.forEach((p, i) => p.el.addEventListener('focusin', () => { if (!p.el.classList.contains('on')) scrollTo(0, tops[i][0] + (tops[i][1] - vh * gap(i)) / 2) }));
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / vw - .5; my = e.clientY / vh - .5 } });
 function copy() {
   panels.forEach((p, i) => {
@@ -438,7 +463,9 @@ function frame(now) {
   if (!gOn && scrollY > tops.at(-1)[0] + tops.at(-1)[1] + 40) return;
   if (scrollY > gTop + gLen + vh) return;
   const kf = r => still.matches ? 1 : 1 - Math.exp(-dt * r), mo = still.matches ? 0 : 1;
-  P += (where() - P) * kf(7); const s = state(P), narrow = vw <= 800, t = now / 1000;
+  const to = where(); let dP = (to - P) * kf(7);
+  if (mo && P > .45 && P < 1.05 && Math.abs(to - P) < 1.2) dP = clamp(dP, -dt * .3, dt * .3);                      // a quick flick can't skip the sea folding up
+  P += dP; const s = state(P), narrow = vw <= 800, t = now / 1000;
   px += (mx - px) * kf(4); py += (my - py) * kf(4);
   U.uT.value = mo ? t : 0;
   for (const [u, k] of [['uEx', 'ex'], ['uLora', 'lora'], ['uTrain', 'train'], ['uCalm', 'calm'], ['uGrid', 'grid'], ['uPass', 'pass'], ['uQ', 'q'], ['uS', 's'], ['uFam', 'fam'], ['uSea', 'sea'], ['uMac', 'mac']]) U[u].value = s[k];

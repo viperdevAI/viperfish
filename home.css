@@ -42,6 +42,7 @@ p strong { color: var(--ink); font-weight: 500; }
 .hero > div { width: min(52vw, 820px); }
 .hero p:not(.eyebrow) { font-size: 19px; max-width: 34ch; }
 .live .ch { height: 210vh; height: 210svh; }
+.live .ch.hero { height: 320vh; height: 320svh; }
 .live .ch.long { height: 300vh; height: 300svh; }
 .live .ch:last-child { height: 160vh; height: 160svh; }
 .live .ch > div { position: fixed; top: 0; left: 0; height: 100vh; height: 100svh; pointer-events: none; }
@@ -99,6 +100,7 @@ p strong { color: var(--ink); font-weight: 500; }
 .foot { border-top: 1px solid var(--line); padding: 32px 0 40px; }
 .foot .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 22px; font-size: 14px; }
+.foot .credit { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--dim); opacity: .75; } .foot .credit a { color: inherit; }
 .foot nav a { text-decoration: none; color: var(--dim); } .foot nav a:hover { color: #fff; }
 
 /* ---------- phones: text at the bottom, model above ---------- */
