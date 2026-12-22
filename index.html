@@ -52,11 +52,17 @@
         <p>Sunlight is a LoRA fine-tune of <strong>Qwen2.5-Coder-1.5B-Instruct</strong>. The base model stays frozen. Small rank-8 adapters on 16 of its layers learn the SwiftUI, then get fused back in.</p>
       </div></div></section>
 
-      <section class="ch"><div><div class="in">
+      <section class="ch dive"><div><div class="in">
         <div class="big">2<small>Macs</small></div>
         <h2>Homemade. No cloud.</h2>
         <p>About 6,000 source files from The Stack, mostly Swift. Sunlight took 6,164 steps, about three and a half hours, on an 8 GB M2 Mac. Twilight is training on the Mac mini beside it.</p>
         <p class="meter">Validation loss <b id="loss">1.044</b></p>
+      </div></div></section>
+
+      <section class="ch long"><div><div class="in">
+        <div class="big">844<small>MB</small></div>
+        <h2>Fits under a gigabyte</h2>
+        <p>Each weight is stored in 4 bits, one of 16 levels, in Apple’s MLX format. The whole model is one 844 MB download. A 256 GB USB drive could hold it about 300 times. It’s free under the Apache-2.0 license.</p>
       </div></div></section>
 
       <section class="ch shade"><div><div class="in">
@@ -64,12 +70,6 @@
         <h2>SwiftUI that compiles</h2>
         <p>Sixty SwiftUI tasks, built with Xcode’s own Swift compiler against the iOS 17 SDK. The base model gets 16 through. <strong>Sunlight gets 31</strong>, almost double.</p>
         <p>On medium tasks, the everyday kind, it goes from 6 of 24 to 15.</p>
-      </div></div></section>
-
-      <section class="ch"><div><div class="in">
-        <div class="big">844<small>MB</small></div>
-        <h2>Fits under a gigabyte</h2>
-        <p>Each weight is stored in 4 bits, one of 16 levels, in Apple’s MLX format. The whole model is one 844 MB download. A 256 GB USB drive could hold it about 300 times. It’s free under the Apache-2.0 license.</p>
       </div></div></section>
 
       <section class="ch long"><div><div class="in">
@@ -201,6 +201,6 @@
       setTimeout(() => b.textContent = 'Copy', 1800);
     }));
   </script>
-  <script type="module" src="home.js?v=1222n"></script>
+  <script type="module" src="home.js?v=1222r"></script>
 </body>
 </html>

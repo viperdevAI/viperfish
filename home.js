@@ -206,7 +206,7 @@ const APPLE = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4
 const U = {
   uT: { value: 0 }, uEx: { value: 0 }, uLora: { value: 0 }, uTrain: { value: 0 }, uCalm: { value: 0 }, uGrid: { value: 0 }, uPass: { value: 16 },
   uQ: { value: 0 }, uS: { value: 1 }, uFam: { value: 0 }, uProj: { value: 500 }, uI: { value: 1 }, uCamD: { value: 7 },
-  uOff: { value: new T.Vector3() }, uUsb: { value: 0 }, uSea: { value: 0 }, uW: { value: 0 }, uSpin: { value: 0 }, uWide: { value: 1 }, uMac: { value: 0 }, uFish: { value: 0 }, uJaw: { value: 0 }, uMaw: { value: 0 }, uFM: { value: new T.Matrix4() }, uEye: { value: new T.Vector3() }, uMax: { value: 9 },
+  uOff: { value: new T.Vector3() }, uUsb: { value: 0 }, uFlee: { value: 0 }, uDS: { value: 1 }, uDO: { value: new T.Vector3() }, uMS: { value: 1 }, uMO: { value: new T.Vector3() }, uMA: { value: 1 }, uSea: { value: 0 }, uW: { value: 0 }, uSpin: { value: 0 }, uWide: { value: 1 }, uMac: { value: 0 }, uFish: { value: 0 }, uJaw: { value: 0 }, uMaw: { value: 0 }, uFM: { value: new T.Matrix4() }, uEye: { value: new T.Vector3() }, uMax: { value: 9 },
   uFC: { value: famPos }, uFS: { value: side }, uCol: { value: PALC.map(c => new T.Color(c)) }, uFCol: { value: FAMC.map(c => new T.Color(c)) },
 };
 const common = /* glsl */`
@@ -293,7 +293,7 @@ const mat = new T.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   vertexShader: common + /* glsl */`
     uniform vec3 uFC[5]; uniform float uFS[5]; uniform vec3 uCol[4],uFCol[5];
-    uniform mat4 uFM; uniform float uWide; uniform vec3 uEye; uniform float uFish,uJaw,uMaw,uMax,uSea,uMac; attribute vec3 sw,fp; uniform vec3 uOff; attribute vec4 fs,a,b,m,mc,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
+    uniform mat4 uFM; uniform float uWide; uniform vec3 uEye; uniform float uFish,uJaw,uMaw,uMax,uSea,uMac; attribute vec3 sw,fp; uniform vec3 uOff,uMO; uniform float uMS,uMA; attribute vec4 fs,a,b,m,mc,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
     vec3 depthCol(float z){ z=clamp(z,0.,1.)*3.; return z<1.?mix(uCol[3],uCol[2],z):z<2.?mix(uCol[2],uCol[1],z-1.):mix(uCol[1],uCol[0],z-2.); }
     ${seaFn}${seaMove}
     void main(){
@@ -321,8 +321,8 @@ const mat = new T.ShaderMaterial({
       }
       // MacBook: the training light sweeps down its screen
       float mk=ease(uMac*1.35-a.w*.35), far=1.;
-      if(m.w<-5.){ float an=-m.w-10.; vec3 out_=vec3(cos(an),0.,sin(an)); far=m.w<-25.?.22:m.w<-19.?1.:mix(.13,1.,smoothstep(-.08,.16,dot(out_,normalize(cameraPosition-m.xyz)))); }   // Mac mini: its far side is faint
-      if(mk>0.){ float on=step(0.,m.w), sw=uTrain*on*exp(-pow((1.-m.w-fract(uT*.32))*6.,2.)); p=mix(p,m.xyz,mk); c=mix(c,mix(mc.rgb,vec3(1.,.95,.82),sw*.75),mk); 
+      if(m.w<-5.){ float an=-m.w-10.; vec3 out_=vec3(cos(an),0.,sin(an)); far=m.w<-25.?.22:m.w<-19.?1.:mix(.13,1.,smoothstep(-.08,.16,dot(out_,normalize(cameraPosition-m.xyz*uMS-uMO)))); }   // Mac mini: its far side is faint
+      if(mk>0.){ float on=step(0.,m.w), sw=uTrain*on*exp(-pow((1.-m.w-fract(uT*.32))*6.,2.)); p=mix(p,m.xyz*uMS+uMO,mk); c=mix(c,mix(mc.rgb,vec3(1.,.95,.82),sw*.75),mk); 
         // every dot has its own transparency, and slow swells of light drift through, so it is made of the same stuff as the sea and the block
         float own=mix(.18,1.9,pow(a.w,1.5)), tide=.5+.5*sin(dot(m.xyz,vec3(1.9,1.5,2.4))-uT*.7+1.3*sin(m.x*2.3-m.z*1.7+uT*.35));
         own=mix(own,max(own,.62),step(m.w,-5.)); al=mix(al,mc.a*far*own*mix(.42,1.4,tide)*(1.+sw*1.1),mk); tb=mix(tb,sw*.6,mk); }
@@ -342,7 +342,7 @@ const mat = new T.ShaderMaterial({
       p=mix(p,fp,f); c=mix(c,uFCol[m],f); al=mix(al,.75+.35*float(m==0),f);
       vec4 mv=modelViewMatrix*vec4(p,1.);
       float even=max(uFam,max(uSea*.8,uMac)); al*=mix(1.,.22*(1.-even)+even,smoothstep(-1.,1.6,-mv.z-uCamD));   // back of the block fades, front stays crisp
-      float size=.017*(1.+tb*.4)*mix(1.,.62+.25*foam,se)*mix(1.,.88,mk)*mix(1.,.72,g)*pow(uS,.42), big=1e4;
+      float size=.017*(1.+tb*.4)*mix(1.,.62+.25*foam,se)*mix(1.,.88,mk)*mix(1.,.72,g)*pow(uS,.42), big=uMS>1.001?12.:1e4; al*=uMA; if(uMS>1.001) al*=smoothstep(.6,2.4,-mv.z);
       if(uFish>0.){
         // the fish is placed straight in view space, so it ignores the orbiting camera
         float kd=fn.w, ang=ff.w<0.?-ff.w*uJaw:-ff.w*uJaw*.42, ca=cos(ang), sa=sin(ang), s=max(0.,-ff.z);
@@ -455,7 +455,10 @@ dots.frustumCulled = false; S.add(dots);
 // ---------- a 256 GB USB drive around the block, for "Fits under a gigabyte". To scale: the block fills 844 / 256000 of the space inside.
 // Inside there is room for 12 x 5 x 5 = 300 blocks: the real one and 299 faint outlines, which fill in from it once you are zoomed out.
 // Sizes are for the end of the zoom, when the block is TINY; it grows and shrinks with the block, so scrolling is one long zoom out
-const TINY = .0903, UL = 2.76, UW = 1.15, UH = .57, UX = -.578, UC = .76, uy = -.51, UZ = -.4524;                             // body length, width, height, left end, plug length, floor, middle: the block sits in the top layer, front row, third from the left
+const TINY = .0903, UL = 2.76, UW = 1.15, UH = .57, UX = -.578, UC = .45, uy = -.51, UZ = -.4524;                             // body length, width, height, left end, plug length, floor, middle: the block sits in the top layer, front row, third from the left
+// On the Mac slide the same drive is plugged into the front USB-C port of the MacBook, at real size: 4 cm of body. The camera then dives at it, which is done by
+// growing both Macs and the drive around the drive. PLUG = where Sunlight is on the Mac slide, REST = where it ends up, with the middle of the drive at 0
+const DS0 = 4 * CM / UL, PLUG = new T.Vector3(DUO - 1.503 - DS0 * (UX + UL + .05), -.769 - DS0 * (uy + UH / 2), -.4994 - DS0 * UZ), REST = new T.Vector3(-(UX * 2 + UL + UC) / 2, .3, -UZ);
 const usb = (() => {
   const pts = [], n = phone ? 13000 : 26000, r2 = () => rnd() * 2 - 1, X1 = UX + UL, put = (x, y, z, b, k) => pts.push([x, y, z + UZ, b, k]);
   const rim = (w, d, r, cx, y, gap, b, k) => { const st = [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]], P = []; for (const [sx, sz, a] of st) for (let i = 0; i <= 8; i++) { const t = rad(a + i * 11.25); P.push([cx + sx * (w / 2 - r) + Math.cos(t) * r, sz * (d / 2 - r) + Math.sin(t) * r]) }
@@ -464,11 +467,13 @@ const usb = (() => {
   for (const y of [0, .04, UH - .04, UH]) rim(UL - (y === 0 || y === UH ? .04 : 0), UW - (y === 0 || y === UH ? .04 : 0), .08, mid, uy + y, g, y === 0 ? .4 : .75, 0);
   for (const y of [.19, .285, .38]) rim(UL, UW, .08, mid, uy + y, g * 1.5, .2, 0);
   rim(.2, .2, .1, UX + .2, uy + UH, g * .8, .8, 0);                                                               // hole for a key ring
-  for (const y of [.125, .445]) rim(UC * 2, .84, .02, X1, uy + y, g, .8, 1);                                         // metal plug, half of it inside the body
-  for (const z of [-.42, .42]) for (let y = .125; y < .445; y += g) put(X1 + UC, uy + y, z, .8, 1);
-  for (const z of [-.2, .2]) for (let i = 0; i < 60; i++) { const e = i / 60 * 4, q = e % 1; put(X1 + .38 + .1 * (e < 1 ? r2.call() * 0 + q * 2 - 1 : e < 2 ? 1 : e < 3 ? 1 - q * 2 : -1), uy + .445, z + .1 * (e < 1 ? 1 : e < 2 ? 1 - q * 2 : e < 3 ? -1 : q * 2 - 1), .9, 1) }     // the two square holes
+  // USB-C plug, to scale with the body: a rounded shell 8.3 x 2.4 mm, and the thin tongue inside its opening
+  const pill = (x, hw, hh, gap, b) => { const len = 4 * (hw - hh) + 6.2832 * hh, n = Math.round(len / gap); for (let i = 0; i < n; i++) { let d = i / n * len; const st = 2 * (hw - hh), ar = Math.PI * hh; let z, y;
+    if (d < st) { z = d - st / 2; y = hh } else if ((d -= st) < ar) { z = st / 2 + Math.sin(d / hh) * hh; y = Math.cos(d / hh) * hh } else if ((d -= ar) < st) { z = st / 2 - d; y = -hh } else { d -= st; z = -st / 2 - Math.sin(d / hh) * hh; y = -Math.cos(d / hh) * hh }
+    put(x, uy + UH / 2 + y, z, b, 1) } };
+  for (let i = 0, n = Math.round(UC / (g * 1.3)); i <= n; i++) pill(X1 + UC * i / n, .287, .083, g * (i % n ? 1.5 : .8), i % n ? .3 : .95);
+  pill(X1 + UC, .245, .05, g * .8, .7); for (let z = -.17; z <= .17; z += g * .8) put(X1 + UC, uy + UH / 2, z, .8, 1);
   const sp = phone ? .06 : .04; for (let x = UX + .1; x < X1 - .08; x += sp) for (let z = -UW / 2 + .08; z < UW / 2 - .06; z += sp) { put(x, uy + UH, z, .13, 3); put(x, uy, z, .2, 3) }
-  for (let x = X1; x < X1 + UC; x += sp) for (let z = -.4; z < .41; z += sp) put(x, uy + .445, z, .22, 1);
   // the copies, a little smaller than their slots so the rows stay apart. Crisp outlines on the sides that face you (top, long side, key ring end);
   // the ones hidden behind them are only a hint, or five see-through layers would blur into haze
   { const px = (UL - .01) / 12, pz = .2262, py = .1125, hx = .1, hy = .044, gg = phone ? .034 : .0168;
@@ -476,25 +481,34 @@ const usb = (() => {
     const box = (w, d, f) => { for (const [L, at] of [[w, (t, e) => f(t * w, e * d)], [d, (t, e) => f(e * w, t * d)]]) { const n = Math.max(2, Math.round(2 * L / gg)); for (const e of [-1, 1]) for (let i = 0; i < n; i++) at(i / n * 2 - 1, e) } };
     for (let i = 0; i < 12; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 5; k++) { if (i === 2 && j === 4 && k === 4) continue; const X = (i - 2) * px, Y = (j - 4) * py, Z = (k - 2) * pz;
       if (j === 4) box(hx, hx, (a, b) => put(X + a, Y + hy, Z + b, .29, 2));
-      if (k === 4) box(hx, hy, (a, b) => put(X + a, Y + b, Z + hx, .25, 2));
-      if (i === 0) box(hx, hy, (a, b) => put(X - hx, Y + b, Z + a, .25, 2));
-      if (j < 4 && k < 4 && i) for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) put(X + a * hx, Y + b * hy, Z + c * hx, .05, 2) } }
+      if (k === 4) box(hx, hy, (a, b) => put(X + a, Y + b, Z + hx, .25, 2.1)); if (k === 0) box(hx, hy, (a, b) => put(X + a, Y + b, Z - hx, .25, 2.2));
+      if (i === 0) box(hx, hy, (a, b) => put(X - hx, Y + b, Z + a, .25, 2.3)); if (i === 11) box(hx, hy, (a, b) => put(X + hx, Y + b, Z + a, .25, 2.4));
+      if (j < 4 && k % 4 && i % 11) for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) put(X + a * hx, Y + b * hy, Z + c * hx, .05, 2) } }
+  // Sunlight: the block from the start of the story, small enough to fit its slot
+  { const n = phone ? 10 : 15, l = phone ? 8 : 11; for (let i = 0; i < n; i++) for (let j = 0; j < l; j++) for (let k = 0; k < n; k++) put((i / (n - 1) * 2 - 1) * .1128, (j / (l - 1) - .5) * .112, (k / (n - 1) * 2 - 1) * .1128 - UZ, .8, 4) }
   const pos = new Float32Array(pts.length * 3), inf = new Float32Array(pts.length * 4); pts.forEach((q, i) => { pos.set(q.slice(0, 3), i * 3); inf.set([q[3], q[4], rnd(), Math.floor(rnd() * 5)], i * 4) });
-  const ug = new T.BufferGeometry(); ug.setAttribute('position', new T.BufferAttribute(pos, 3)); ug.setAttribute('inf', new T.BufferAttribute(inf, 4));
+  const tg = new Float32Array(pts.length * 3), fpA = geo.attributes.fp; for (let i = 0; i < pts.length; i++) { const k = Math.floor(rnd() * N); tg.set([fpA.getX(k), fpA.getY(k), fpA.getZ(k)], i * 3) }
+  const ug = new T.BufferGeometry(); ug.setAttribute('tg', new T.BufferAttribute(tg, 3)); ug.setAttribute('position', new T.BufferAttribute(pos, 3)); ug.setAttribute('inf', new T.BufferAttribute(inf, 4));
   const o = new T.Points(ug, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    vertexShader: common + /* glsl */`uniform vec3 uOff,uFC[5]; uniform float uFS[5],uUsb; ${seaFade} attribute vec4 inf; varying vec3 vC; varying float vS;
+    vertexShader: common + /* glsl */`uniform vec3 uDO; uniform float uDS,uUsb,uFlee; ${seaFade} attribute vec4 inf; attribute vec3 tg; varying vec3 vC; varying float vS;
     void main(){
-      float h=inf.z, z=(position.x+${(-UX).toFixed(2)})/${(UL + UC).toFixed(2)}*3.; int m=int(inf.w+.5);
+      float h=inf.z, kd=inf.y, z=(position.x+${(-UX).toFixed(3)})/${(UL + UC).toFixed(2)}*3.;
       vec3 t=vec3(.08,.86,.7), d=vec3(.16,.36,1.), l=vec3(.42,.76,1.), y=vec3(1.,.8,.34), c=z<1.?mix(t,d,z):z<2.?mix(d,l,z-1.):mix(l,y,min(1.,z-2.));
-      // leaving: the drive's dots fly into the five blocks of the family
-      float f=ease(uFam*1.3-h*.3); vec3 p=position*(uFam>0.?1.:uS/${TINY.toFixed(4)})+uOff;
-      p=mix(p,uFC[m]+(fract(vec3(h*17.3,h*31.7,h*57.1))-.5)*uFS[m],f);
+      // leaving: the drive's dots fly off to the school of fish
+      float f=ease(uFlee*1.3-h*.3); vec3 p=position*uDS+uDO;
+      vec3 vd=normalize(cameraPosition-p); p=mix(p,vec3(tg.xy,0.)+(fract(vec3(h*17.3,h*31.7,h*57.1))-.5)*vec3(.5,.22,.4),f);
       vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
-      float tide=.5+.5*sin(dot(position,vec3(1.9,1.5,2.4))-uT*.7);
-      vC=c*inf.x*mix(.3,1.5,pow(h,1.3))*mix(.6,1.3,tide)*uUsb*(1.-smoothstep(.7,1.,f))*quiet(gl_Position);
-float full=smoothstep(0.,.12,uQ-.6-.1*length(position)), ghost=step(1.5,inf.y)*step(inf.y,2.5);                  // the copies spread out from the real block
-      if(ghost>.5) vC=mix(vec3(.3,.55,1.),vec3(.5,.8,1.),h)*inf.x*mix(.75,1.15,tide)*full*quiet(gl_Position); else if(inf.y>2.5) vC*=1.-.85*full;   // and the drive's own skin clears to show them
-      gl_PointSize=vS=clamp(.0135*mix(1.,.7,ghost)*uProj/-mv.z,1.3,9.);
+      float tide=.5+.5*sin(dot(position,vec3(1.9,1.5,2.4))-uT*.7), hush=quiet(gl_Position);
+      vC=c*inf.x*mix(.3,1.5,pow(h,1.3))*mix(.6,1.3,tide)*hush;
+      float full=smoothstep(0.,.14,uQ-.06-.3*length(position)), sun=step(3.5,kd), ghost=step(1.5,kd)*step(kd,2.5);               // the copies spread out from the real block
+      if(sun>.5){ float v=clamp(position.y/.112+.5,0.,1.)*3.; vC=(v<1.?mix(t,d*1.3,v):v<2.?mix(d*1.3,l,v-1.):mix(l,y,v-2.))*mix(.35,1.,h)*mix(1.5,${phone ? '1.25' : '.36'},smoothstep(.2,.8,uDS)); }
+      else if(ghost>.5){
+        float s=kd-2.; vec3 n=s<.05?vec3(0.):s<.15?vec3(0.,0.,1.):s<.25?vec3(0.,0.,-1.):s<.35?vec3(-1.,0.,0.):vec3(1.,0.,0.);              // sides that face away go faint
+        vC=mix(vec3(.3,.55,1.),vec3(.5,.8,1.),h)*inf.x*mix(.75,1.15,tide)*full*hush*(s<.05?1.:mix(.12,1.,smoothstep(-.05,.15,dot(n,vd)))); }
+      else if(kd>2.5) vC*=1.-.85*full;                                                                                           // the drive's own skin clears to show them
+      // far away, in the side of the Mac, only a few of its dots are drawn
+      vC*=uUsb*(1.-smoothstep(.7,1.,f))*step(fract(h*91.7),max(sun,mix(.2,1.,smoothstep(.15,.8,uDS))))*mix(1.9,1.,smoothstep(.15,.6,uDS));
+      gl_PointSize=vS=clamp(.0135*mix(1.,.7,max(ghost,sun))*mix(.75,1.,uDS)*uProj/-mv.z,1.3,9.);
     }`,
     fragmentShader: `varying vec3 vC; varying float vS; void main(){ float k=clamp((.5-length(gl_PointCoord-.5))*vS+.5,0.,1.); if(k<=0.)discard; gl_FragColor=vec4(vC*k,1.); }` }));
   o.frustumCulled = false; o.visible = false; S.add(o); return o;
@@ -533,24 +547,25 @@ const back = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
 back.frustumCulled = false; back.renderOrder = -1; S.add(back);
 
 // ---------- story: each value is a number or [start, end] across the chapter's pinned half
-const D = o => ({ th: 0, e: 18, r: 7, ty: 0, ex: 0, lora: 0, train: 0, calm: 0, grid: 0, pass: 16, q: 0, s: 1, fam: 0, sea: 0, mac: 0, deep: 0, spin: 1, ...o });
+const D = o => ({ th: 0, e: 18, r: 7, ty: 0, ex: 0, lora: 0, train: 0, calm: 0, grid: 0, pass: 16, q: 0, s: 1, fam: 0, sea: 0, mac: 0, drv: 0, deep: 0, spin: 1, ...o });
 const C = [
   D({ th: [-26, -10], e: [12, 10], r: [7.4, 6.8], sea: 1 }),                                                // hero: the sea
   D({ th: [28, 52], e: [12, 8], r: [10.5, 9.8], ex: 1, lora: [.2, 1], spin: 0 }),                          // LoRA
   D({ th: [24, 10], e: [21, 26], r: [10.4, 9.9], ty: .08, mac: 1, train: 1, calm: [0, 1], spin: 0 }),          // training, on a MacBook
+  D({ th: [-34, -46], e: [30, 35], r: 7.5, q: [0, 1], s: TINY, calm: 1, spin: 0, drv: 1 }),             // 844 MB: inside the USB drive
   D({ th: [-9, 9], e: [5, 1], r: [8.3, 7.9], grid: 1, pass: [16, 31], calm: 1, spin: 0 }),                // compile: the school
-  D({ th: [-20, -46], e: [20, 35], r: [6.8, 7.5], q: [0, 1], s: [1, TINY], calm: 1, spin: 0 }),          // 844 MB: zoom out to the USB drive
   D({ th: [10, 24], e: [16, 20], r: [21, 20], ty: [-.5, -.9], fam: 1, calm: .5, deep: [0, .8] }),            // family
   D({ th: [32, 60], e: [18, 14], r: [7.4, 7], deep: .25 }),                                              // end
 ];
 const KEYS = Object.keys(C[0]), at = (c, k, q) => Array.isArray(c[k]) ? mix(c[k][0], c[k][1], q) : c[k];
 function state(P) {
   const k = clamp(Math.floor(P), 0, C.length - 1), f = P - k, o = {};
-  if (f < .5 || k === C.length - 1) { const q = clamp(f * 2); for (const x of KEYS) o[x] = at(C[k], x, q) }
+  if (f < .5 || k === C.length - 1) { const q = clamp(f * (k === 3 ? 3.4 : 2));                                  // the drive fills up early, then has time to spin
+    for (const x of KEYS) o[x] = at(C[k], x, q) }
   else { const t = ease((f - .5) * 2); for (const x of KEYS) o[x] = mix(at(C[k], x, 1), at(C[k + 1], x, 0), t) }
   return o;
 }
-const [HERO, LORA, TRAIN, COMPILE, SMALL, FAMILY] = C.keys();
+const [HERO, LORA, TRAIN, SMALL, COMPILE, FAMILY] = C.keys();
 
 // ---------- tags that point at parts of the 3D scene: chapter, position function, html
 const tag = (ch, pos, html, c = '#fff', show) => { const el = document.createElement('span'); el.innerHTML = '<i></i><em></em>'; el.lastChild.innerHTML = html; el.style.setProperty('--c', c); $('#tags').append(el); return { ch, pos, show, el, line: el.firstChild, em: el.lastChild } };
@@ -558,8 +573,8 @@ const layerY = (l, ex) => (l - (L - 1) / 2) * mix(.046, .1, ex);
 const TG = [
   tag(LORA, s => [-W, layerY(4, s.ex), W], 'Frozen base'),
   tag(LORA, s => [W + .3, layerY(L - 1, s.ex), -W * .6], 'Rank-8 adapters', '#ffb860'),
-  tag(SMALL, s => [U.uOff.value.x, U.uOff.value.y + .62 * s.s, U.uOff.value.z], 'Sunlight<b>844 MB</b>', '#ffe08a', s => ease((s.q - .55) / .3)),
-  tag(SMALL, s => [U.uOff.value.x + 2, U.uOff.value.y + uy + UH, U.uOff.value.z + UZ - UW / 2 + .02], 'USB drive<b>256 GB</b>', '#8fd0ff', s => ease((s.q - .7) / .3)),
+  tag(SMALL, () => [REST.x, REST.y + .06, REST.z], 'Sunlight<b>844 MB</b>', '#ffe08a'),
+  tag(SMALL, () => [.1, REST.y + uy + UH, 0], 'USB drive<b>256 GB</b>', '#8fd0ff', s => ease(s.q / .4) * (vw > 800 ? 1 : 1 - whole)),
   ...FAMN.map((n, i) => tag(FAMILY, () => [famPos[i].x, famPos[i].y + side[i] / 2, famPos[i].z], `${n}<b>${['1.5B', '4B', '8B', '14B', '35B'][i]}</b>`, FAMC[i])),
 ];
 
@@ -569,8 +584,8 @@ const secs = $$('.ch'), panels = secs.map(s => { const el = s.firstElementChild;
 function words(el) { el.innerHTML = el.textContent.split(' ').map(x => `<span class="w"><span>${x}</span></span>`).join(' ') }
 document.documentElement.classList.add('live');
 // screens of scrolling between a chapter and the next. The sea needs longer: every dot travels
-const gap = k => k === HERO ? 3.2 : 1;
-let tops = [], vh = 1, vw = 1, P = 0, last = 0, mx = 0, my = 0, px = 0, py = 0, spin = 0, whirl = 0;
+const gap = k => k === HERO ? 3.2 : k === TRAIN ? 2.4 : 1;
+let tops = [], vh = 1, vw = 1, P = 0, last = 0, mx = 0, my = 0, px = 0, py = 0, spin = 0, whirl = 0, turn = 0, whole = 0;
 function size() {
   vw = document.documentElement.clientWidth; vh = innerHeight;
   R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(vw, vh, false); cam.aspect = vw / vh;
@@ -620,19 +635,29 @@ function frame(now) {
   const kf = r => still.matches ? 1 : 1 - Math.exp(-dt * r), mo = still.matches ? 0 : 1;
   const to = where(); let dP = (to - P) * kf(7);
   if (mo && P > .45 && P < 1.05 && Math.abs(to - P) < 1.2) dP = clamp(dP, -dt * .2, dt * .2);                      // a quick flick can't skip the whirlpool
-  P += dP; const s = state(P); if (P >= SMALL && P < SMALL + .5) s.s = TINY ** (s.q * s.q * (3 - 2 * s.q)); const narrow = vw <= 800, t = now / 1000;
+  P += dP; const s = state(P); const narrow = vw <= 800, t = now / 1000;
   px += (mx - px) * kf(4); py += (my - py) * kf(4);
   U.uT.value = mo ? t : 0;
   for (const [u, k] of [['uEx', 'ex'], ['uLora', 'lora'], ['uTrain', 'train'], ['uCalm', 'calm'], ['uGrid', 'grid'], ['uPass', 'pass'], ['uQ', 'q'], ['uS', 's'], ['uFam', 'fam'], ['uSea', 'sea'], ['uMac', 'mac']]) U[u].value = s[k];
+  // the dive into the drive: 0 on the Mac slide, 1 inside. Once the Macs have grown out of view their dots wait, unlit, where Sunlight is, ready to become the fish
+  const dive = P <= TRAIN + .5 ? 0 : P >= SMALL ? 1 : (x => x * x * (3 - 2 * x))((P - TRAIN - .5) * 2), grow = DS0 ** -dive;
+  U.uDS.value = DS0 * grow; U.uDO.value.lerpVectors(PLUG, REST, dive); U.uMS.value = grow; U.uMO.value.copy(PLUG).multiplyScalar(-grow).add(U.uDO.value);
+  if (P > TRAIN + .5 && P < SMALL) U.uMac.value = 1; else if (P <= TRAIN + .5) U.uMS.value = 1;
+  if (P >= SMALL) U.uMS.value = 1;
+  U.uMA.value = P > TRAIN + .5 && P < SMALL ? 1 - ease((dive - .66) / .32) : P >= SMALL && P < SMALL + .5 ? 0 : P >= SMALL + .5 && P < COMPILE ? ease((P - SMALL - .5) / .15) : 1;
+  U.uFlee.value = P > SMALL + .5 && P < COMPILE ? s.grid : 0;
+  // the drive turns slowly once it is full, and finds its way back to the front when you leave
+  if (mo && P > SMALL + .24 && P < SMALL + .5) turn += dt * .42 * (whole = Math.min(1, whole + dt * .8)); else { whole = 0; turn += (Math.round(turn / 6.2832) * 6.2832 - turn) * kf(3.5) }
+  snow.rotation.y = -turn;
   U.uProj.value = vh * R.getPixelRatio() / (2 * Math.tan(rad(cam.fov) / 2));
   snow.material.uniforms.uDeep.value = s.deep; back.material.uniforms.deep.value = s.deep;
   const w = U.uW.value = s.sea > 0 ? clamp(P * 2 - 1) : 1; whirl = w > 0 && w < 1 ? (whirl + dt * 1.5) * (w < .12 ? Math.exp(-dt * 4) : 1) : 0;      // keeps turning while you stop to look
   U.uSpin.value = whirl * clamp(w / .1) * mo; const over = s.sea > 0 ? ease(w / .4) * (1 - ease((w - .5) / .45)) : 0;                                  // rise to look down into it, then sink beside the block
   // camera orbit, model a little right of centre on desktop and up on phones
-  spin = .22 * Math.sin(t * .16) * s.spin * mo; U.uWide.value = +!narrow; water.visible = dots.visible = s.sea > 0; U.uUsb.value = P > SMALL + .5 ? 1 : ease(s.q / .3); usb.visible = P > SMALL && P < FAMILY && U.uUsb.value > 0;
-  U.uOff.value.set(-1.14 * ease((s.q - .45) / .55) * (1 - s.fam), .32 * s.q * (1 - s.fam), .3 * s.q * (1 - s.fam));        // a slow sway, so a slide always faces the right way however long you stay
-  const th = rad(s.th + px * 8 * mo) + spin, e = rad(clamp(s.e + over * 54 - py * 5 * mo, -10, 80)), asp = vw / vh;
-  const r = (s.r + over * 2) * (narrow ? clamp(1.05 / asp, 1, 2.3) : clamp(1.5 / asp, 1, 1.6) * (1 + Math.max(s.mac, s.q) * clamp(1.62 / asp - 1, 0, .3)));   // the two Macs and the USB drive need more room on squarer windows
+  spin = .22 * Math.sin(t * .16) * s.spin * mo; U.uWide.value = +!narrow; water.visible = dots.visible = s.sea > 0; U.uUsb.value = ease((P - TRAIN + .2) / .2); usb.visible = P > TRAIN - .2 && P < COMPILE;
+  U.uOff.value.copy(REST).multiplyScalar(s.drv);        // a slow sway, so a slide always faces the right way however long you stay
+  const th = rad(s.th + px * 8 * mo) + spin - turn, e = rad(clamp(s.e + over * 54 - py * 5 * mo, -10, 80)), asp = vw / vh;
+  const r = (s.r + over * 2) * (narrow ? clamp(1.05 / asp, 1, 2.3) : clamp(1.5 / asp, 1, 1.6) * (1 + Math.min(1, s.mac + s.drv) * clamp(1.62 / asp - 1, 0, .3)));   // the two Macs and the USB drive need more room on squarer windows
   cam.position.set(Math.sin(th) * Math.cos(e) * r, s.ty + over * .9 + Math.sin(e) * r, Math.cos(th) * Math.cos(e) * r); cam.lookAt(0, s.ty + over * .9, 0); U.uCamD.value = r;
   if (gOn) { const g = clamp((scrollY - gTop) / gLen, -vh / gLen, 1); G0 = was ? G0 + (g - G0) * kf(7) : g; gIn = clamp(1 + G0 * gLen / vh) } else gIn = 0;   // gIn: how far the section has scrolled in
   const side_ = 1 - ease(gIn), sx = narrow ? 0 : (.2 - .13 * over) * side_, sy = narrow ? .16 * side_ : 0;

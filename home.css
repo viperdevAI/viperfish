@@ -44,6 +44,7 @@ p strong { color: var(--ink); font-weight: 500; }
 .live .ch { height: 210vh; height: 210svh; }
 .live .ch.hero { height: 400vh; height: 400svh; }
 .live .ch.long { height: 300vh; height: 300svh; }
+.live .ch.dive { height: 350vh; height: 350svh; }
 .live .ch:last-child { height: 160vh; height: 160svh; }
 .live .ch > div { position: fixed; top: 0; left: 0; height: 100vh; height: 100svh; pointer-events: none; }
 .live .ch > div.on a, .live .ch > div.on button { pointer-events: auto; }
