@@ -52,6 +52,13 @@
         <p>Sunlight is a LoRA fine-tune of <strong>Qwen2.5-Coder-1.5B-Instruct</strong>. The base model stays frozen. Small rank-8 adapters on 16 of its layers learn the SwiftUI, then get fused back in.</p>
       </div></div></section>
 
+      <section class="ch shade"><div><div class="in">
+        <div class="big"><span id="pass">16</span><small>/ 60 compile</small></div>
+        <h2>SwiftUI that compiles</h2>
+        <p>Sixty SwiftUI tasks, built with Xcode’s own Swift compiler against the iOS 17 SDK. The base model gets 16 through. <strong>Sunlight gets 31</strong>, almost double.</p>
+        <p>On medium tasks, the everyday kind, it goes from 6 of 24 to 15.</p>
+      </div></div></section>
+
       <section class="ch dive"><div><div class="in">
         <div class="big">2<small>Macs</small></div>
         <h2>Homemade. No cloud.</h2>
@@ -62,20 +69,13 @@
       <section class="ch long"><div><div class="in">
         <div class="big">844<small>MB</small></div>
         <h2>Fits under a gigabyte</h2>
-        <p>Each weight is stored in 4 bits, one of 16 levels, in Apple’s MLX format. The whole model is one 844 MB download. A 256 GB USB drive could hold it about 300 times. It’s free under the Apache-2.0 license.</p>
-      </div></div></section>
-
-      <section class="ch shade"><div><div class="in">
-        <div class="big"><span id="pass">16</span><small>/ 60 compile</small></div>
-        <h2>SwiftUI that compiles</h2>
-        <p>Sixty SwiftUI tasks, built with Xcode’s own Swift compiler against the iOS 17 SDK. The base model gets 16 through. <strong>Sunlight gets 31</strong>, almost double.</p>
-        <p>On medium tasks, the everyday kind, it goes from 6 of 24 to 15.</p>
+        <p>Each weight is stored in 4 bits, one of 16 levels, in Apple’s MLX format. The whole model is one 844 MB download. A 512 GB USB drive could hold it about 600 times. It’s free under the Apache-2.0 license.</p>
       </div></div></section>
 
       <section class="ch long"><div><div class="in">
         <p class="eyebrow">The family</p>
         <h2>Each model goes deeper than the last</h2>
-        <p>Five sizes, each named for a zone of the ocean. Sunlight is out now. Twilight arrives December 31, 2026. Midnight and Abyssal follow in 2027, then Hadal in 2027–28.</p>
+        <p>Five sizes, each named for a zone of the ocean. Sunlight is out now. Twilight arrives December 31, 2026. Midnight and Abyssal follow in 2027, then Hadal in 2027–28. Together, all five should fill less than a tenth of this drive.</p>
       </div></div></section>
 
       <section class="ch end"><div><div class="in">
@@ -201,6 +201,6 @@
       setTimeout(() => b.textContent = 'Copy', 1800);
     }));
   </script>
-  <script type="module" src="home.js?v=1222u"></script>
+  <script type="module" src="home.js?v=1222x"></script>
 </body>
 </html>
