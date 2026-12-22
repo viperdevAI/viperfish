@@ -62,7 +62,7 @@ const MAC = { top: [[1.5007,-.9447],[1.5003,.9544],[1.4974,.9735],[1.4878,1.0008
   const grid = (x0, z0, x1, z1, gap, f) => { const nx = Math.max(1, Math.round((x1 - x0) / gap)), nz = Math.max(1, Math.round((z1 - z0) / gap)); for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) f(x0 + (i + .5) / nx * (x1 - x0), z0 + (k + .5) / nz * (z1 - z0)) };
   const round = (x0, z0, x1, z1, r) => { const P = []; for (const [cx, cz, a] of [[x1 - r, z1 - r, 0], [x0 + r, z1 - r, 90], [x0 + r, z0 + r, 180], [x1 - r, z0 + r, 270]]) for (let k = 0; k < 4; k++) P.push([cx + Math.cos(rad(a + k * 30)) * r, cz + Math.sin(rad(a + k * 30)) * r]); return P };
   // what the screen shows: an editor with a file list and lines of code. [x from, x to, line, colour]
-  const ROWS = 17, bars = []; { let ind = 0; for (let i = 0; i < ROWS; i++) { ind = clamp(ind + [1, 1, 0, 0, -1, 1, 0, -1][Math.floor(rnd() * 8)], 0, 4); let x = .27 + ind * .045; const n = 1 + Math.floor(rnd() * 4); for (let k = 0; k < n; k++) { const w = .05 + rnd() * .15; if (x + w > .95) break; bars.push([x, x + w, i, [SUN, SKY, TEAL, VIO, ICE][Math.floor(rnd() * 5)]]); x += w + .025 } if (i % 2 === 0 && i < 13) bars.push([.05, .1 + rnd() * .08, i, KEY]) } }
+  const ROWS = 17, bars = []; { let ind = 0; for (let i = 0; i < ROWS; i++) { ind = clamp(ind + [1, 1, 0, 0, -1, 1, 0, -1][Math.floor(rnd() * 8)], 0, 4); let x = .27 + ind * .045; const n = 1 + Math.floor(rnd() * 4); for (let k = 0; k < n; k++) { const w = .05 + rnd() * .15; if (x + w > .95) break; bars.push([x, x + w, i, [SUN, col('#86ccff'), TEAL, VIO, ICE][Math.floor(rnd() * 5)]]); x += w + .025 } if (i % 2 === 0 && i < 13) bars.push([.05, .1 + rnd() * .08, i, KEY]) } }
   const pixel = (u, v) => {
     if (v > .945) return v > .957 && v < .985 && (u > .03 && u < .3 && (u * 22 % 1) < .6 || u > .8 && u < .97 && (u * 26 % 1) < .5) ? [SKY, .45] : [KEY, .1];                                   // menu bar, either side of the notch
     const q = (.9 - v) / .87 * ROWS, line = Math.floor(q); if (q - line < .5) for (const b of bars) if (b[2] === line && u > b[0] && u < b[1]) return [b[3], b[3] === KEY ? .5 : .75];
@@ -94,6 +94,9 @@ const MAC = { top: [[1.5007,-.9447],[1.5003,.9544],[1.4974,.9735],[1.4878,1.0008
   }
   let s = .7, pts = build(s); while (pts.length > N) pts = build(s *= 1.012);                                  // the finest spacing this many dots can fill
   for (let i = 0, n = pts.length; pts.length < N; i++) pts.push([...pts[i * 7 % n].slice(0, 7), 0]);           // spares sit unlit on top of others
+  // the body wears the block's colours in the block's order: teal at the front edge, deep blue, light blue, yellow along the top of the lid. Code and lights keep their own
+  const PAL = ['#2fe6c4', '#3f6cff', '#7cc4ff', '#ffdc7a'].map(col), body = new Set([SILVER, KEY, SKY].map(String));
+  for (const q of pts) if (body.has(String(q.slice(4, 7)))) { const up = q[1] - Y0, k = clamp(up > .05 ? .46 + .54 * up / 2.02 : .46 * (1.074 - q[2]) / 2.148) * 2.999, i = Math.floor(k); for (let j = 0; j < 3; j++) q[4 + j] = mix(PAL[i][j], PAL[i + 1][j], k - i) }
   pts.sort((a, b) => a[1] - b[1]);                                                                             // bottom layers build the base, top layers the screen
   const m = new Float32Array(N * 4), c = new Float32Array(N * 4); pts.forEach((q, i) => { m.set(q.slice(0, 4), i * 4); c.set(q.slice(4), i * 4) });
   geo.setAttribute('m', new T.BufferAttribute(m, 4)); geo.setAttribute('mc', new T.BufferAttribute(c, 4));
@@ -271,7 +274,10 @@ const mat = new T.ShaderMaterial({
       }
       // MacBook: the training light sweeps down its screen
       float mk=ease(uMac*1.35-a.w*.35);
-      if(mk>0.){ float on=step(0.,m.w), sw=uTrain*on*exp(-pow((1.-m.w-fract(uT*.32))*6.,2.)); p=mix(p,m.xyz,mk); c=mix(c,mix(mc.rgb,vec3(1.,.95,.82),sw*.75),mk); al=mix(al,mc.a*(1.+sw*1.1),mk); tb=mix(tb,sw*.6,mk); }
+      if(mk>0.){ float on=step(0.,m.w), sw=uTrain*on*exp(-pow((1.-m.w-fract(uT*.32))*6.,2.)); p=mix(p,m.xyz,mk); c=mix(c,mix(mc.rgb,vec3(1.,.95,.82),sw*.75),mk); 
+        // every dot has its own transparency, and slow swells of light drift through, so it is made of the same stuff as the sea and the block
+        float own=mix(.18,1.9,pow(a.w,1.5)), tide=.5+.5*sin(dot(m.xyz,vec3(1.9,1.5,2.4))-uT*.7+1.3*sin(m.x*2.3-m.z*1.7+uT*.35));
+        al=mix(al,mc.a*own*mix(.42,1.4,tide)*(1.+sw*1.1),mk); tb=mix(tb,sw*.6,mk); }
       // compile grid: 10 x 6 tiles facing the camera, lit in rank order
       float tile=floor(b.x/1000.), rk=b.x-tile*1000., col=mod(tile,10.), row=floor(tile/10.);
       vec3 gp=vec3((col-4.5)*.34+(b.z-.5)*.27, (2.5-row)*.34+(b.w-.5)*.27, (a.w-.5)*.06);
