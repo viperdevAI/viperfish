@@ -122,14 +122,16 @@ const APPLE = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4
     along(MAC.scr, .021 * e, (x, z) => lid(x, z, -.002, SKY, .42)); for (let i = 0; i < 8; i++) lid(Math.cos(i * .785) * .011, 1.0005 + Math.sin(i * .785) * .011, -.002, TEAL, .4);
     grid(-1.4484, z0, 1.4483, 1.0238, Math.max(.0212, .0222 * s), (x, z) => { if (within(MAC.scr, x, z)) lid(x, z, -.002, ...pixel((x + 1.4484) / 2.8967, (z - z0) / zh), true) });
     // Mac mini, in cm from the middle of its foot: rounded walls, flat top with the logo, the round foot, and the front ports
-    const mini = (x, y, z, c, al) => pts.push([MINI.x + x * CM, MINI.y + y * CM, MINI.z + z * CM, -1, ...c, al, 1]);
+    // w tells the shader which way a dot faces, so the far side can fade: -10 minus the angle for walls, -20 for the top, -30 for the foot
+    const TOP = -20, FOOT = -30, mini = (x, y, z, c, al, w) => { const n = v => Math.sign(v) * Math.max(0, Math.abs(v) - 3.8);
+      pts.push([MINI.x + x * CM, MINI.y + y * CM, MINI.z + z * CM, w ?? -10 - (Math.atan2(n(z), n(x)) + 6.2832) % 6.2832, ...c, al, 1]) };
     const box = (h, r) => { const P = []; for (const [sx, sz, a] of [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]]) for (let k = 0; k <= 9; k++) P.push([sx * (h - r) + Math.cos(rad(a + k * 10)) * r, sz * (h - r) + Math.sin(rad(a + k * 10)) * r]); return P };
     const wall = box(6.35, 2.55), top = box(6.28, 2.48), g = e / CM, f = s / CM;
-    along(wall, .021 * g, (x, z) => mini(x, 4.95, z, SILVER, .62)); along(wall, .022 * g, (x, z) => mini(x, .67, z, SILVER, .5));
-    const rows = Math.round(4 / (.036 * f)); for (let i = 1; i < rows; i++) along(wall, .036 * f, (x, z) => mini(x, .67 + 4.28 * i / rows, z, KEY, .24));
-    grid(-6.35, -6.35, 6.35, 6.35, .036 * f, (x, z) => { if (within(top, x, z)) mini(x, 5, z, KEY, .2) });
-    grid(-1.85, -1.85, 1.85, 1.85, .0205 * g, (x, z) => { if (pen.isPointInPath(logo, x / 3.7 * 24 + 12, z / 3.7 * 24 + 12)) mini(x, 5, z, ICE, .6) });
-    for (const [r, y, al] of [[5.36, .55, .3], [4.7, 0, .3]]) { const n = Math.round(6.2832 * r / (.026 * g)); for (let i = 0; i < n; i++) mini(Math.cos(i / n * 6.2832) * r, y, Math.sin(i / n * 6.2832) * r, SILVER, al) }
+    along(wall, .021 * g, (x, z) => mini(x, 4.95, z, SILVER, .66, TOP)); along(wall, .022 * g, (x, z) => mini(x, .67, z, SILVER, .6));
+    const rows = Math.round(4 / (.036 * f)); for (let i = 1; i < rows; i++) along(wall, .036 * f, (x, z) => mini(x, .67 + 4.28 * i / rows, z, KEY, .4));
+    grid(-6.35, -6.35, 6.35, 6.35, .036 * f, (x, z) => { if (within(top, x, z)) mini(x, 5, z, KEY, .36, TOP) });
+    grid(-1.85, -1.85, 1.85, 1.85, .0205 * g, (x, z) => { if (pen.isPointInPath(logo, x / 3.7 * 24 + 12, z / 3.7 * 24 + 12)) mini(x, 5, z, ICE, .72, TOP) });
+    for (const [r, y, al] of [[5.36, .55, .3], [4.7, 0, .3]]) { const n = Math.round(6.2832 * r / (.026 * g)); for (let i = 0; i < n; i++) mini(Math.cos(i / n * 6.2832) * r, y, Math.sin(i / n * 6.2832) * r, SILVER, al, FOOT) }
     for (const x of [-3.8, -2.3]) along(round(x - .18, 1.79, x + .18, 2.71, .17), .13, (a, b) => mini(a, b, 6.37, ICE, .6));
     for (let i = 0; i < 12; i++) mini(3.5 + Math.cos(i * .5236) * .25, 2.25 + Math.sin(i * .5236) * .25, 6.37, ICE, .6);
     for (let i = 0; i < 9; i++) mini(2.3 + (i % 3 - 1) * .05, 2.25 + (Math.floor(i / 3) - 1) * .05, 6.38, ICE, .8);        // the light that shows it's awake
@@ -317,11 +319,12 @@ const mat = new T.ShaderMaterial({
         p=wp; c=mix(c,sc,se); al=mix(al,(.3+.3*foam+.2*glint)*shore(),se)*thin(); foam*=se;
       }
       // MacBook: the training light sweeps down its screen
-      float mk=ease(uMac*1.35-a.w*.35);
+      float mk=ease(uMac*1.35-a.w*.35), far=1.;
+      if(m.w<-5.){ float an=-m.w-10.; vec3 out_=vec3(cos(an),0.,sin(an)); far=m.w<-25.?.22:m.w<-19.?1.:mix(.13,1.,smoothstep(-.08,.16,dot(out_,normalize(cameraPosition-m.xyz)))); }   // Mac mini: its far side is faint
       if(mk>0.){ float on=step(0.,m.w), sw=uTrain*on*exp(-pow((1.-m.w-fract(uT*.32))*6.,2.)); p=mix(p,m.xyz,mk); c=mix(c,mix(mc.rgb,vec3(1.,.95,.82),sw*.75),mk); 
         // every dot has its own transparency, and slow swells of light drift through, so it is made of the same stuff as the sea and the block
         float own=mix(.18,1.9,pow(a.w,1.5)), tide=.5+.5*sin(dot(m.xyz,vec3(1.9,1.5,2.4))-uT*.7+1.3*sin(m.x*2.3-m.z*1.7+uT*.35));
-        al=mix(al,mc.a*own*mix(.42,1.4,tide)*(1.+sw*1.1),mk); tb=mix(tb,sw*.6,mk); }
+        own=mix(own,max(own,.62),step(m.w,-5.)); al=mix(al,mc.a*far*own*mix(.42,1.4,tide)*(1.+sw*1.1),mk); tb=mix(tb,sw*.6,mk); }
       // the school: the base model's 16 swim together, then Sunlight's extra 15 light up and join them. The rest drift in the dark, each its own way
       float rk=mod(b.x,1000.), g=ease(uGrid*1.35-a.w*.35);
       if(g>0.){
