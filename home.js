@@ -27,7 +27,7 @@ const S = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 200);
 const L = 28, phone = matchMedia('(max-width: 800px)').matches, G = phone ? 24 : 32, N = L * G * G, W = 1.25;
 const ADAPT0 = L - 16;                      // LoRA on the last 16 layers, rank 8
 const PALC = ['#ffe08a', '#8fd0ff', '#9aa7ff', '#46ffd6'];                                                  // the four colours of the sea and the block
-const FAM = [1.5, 4, 8, 14, 35], FAMC = ['#ffe08a', '#8fd0ff', '#9aa7ff', '#5b8cff', '#46ffd6'], FAMN = ['Sunlight', 'Twilight', 'Midnight', 'Abyssal', 'Hadal'];
+const FAM = [1.5, 4, 8, 14, 35], FAMC = ['#ffe08a', '#8fd0ff', '#d276ff', '#5b8cff', '#46ffd6'], FAMN = ['Sunlight', 'Twilight', 'Midnight', 'Abyssal', 'Hadal'];
 const side = FAM.map(p => .8 * Math.cbrt(p / 1.5));
 const famPos = (() => { const out = [], gap = .4, tot = side.reduce((a, b) => a + b) + gap * 4; let x = -tot / 2;
   side.forEach((s, i) => { out.push(new T.Vector3(x + s / 2 - .5, 1.7 - i * .92 - s / 2, -i * .35)); x += s + gap }); return out })();

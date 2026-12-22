@@ -3,7 +3,7 @@
 :root {
   color-scheme: dark;
   --ink: #f2f6fb; --dim: #9aa6b4; --line: rgba(255,255,255,.12);
-  --sun: #ffe08a; --tw: #8fd0ff; --mid: #9aa7ff; --aby: #5b8cff; --hadal: #46ffd6;
+  --sun: #ffe08a; --tw: #8fd0ff; --mid: #d276ff; --aby: #5b8cff; --hadal: #46ffd6;
   --sans: Geist, system-ui, -apple-system, sans-serif;
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
