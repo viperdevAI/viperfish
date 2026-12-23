@@ -461,30 +461,35 @@ const TINY = .0903, UL = 3.418, UW = 1.83, UH = .57, UX = -.573, UC = .74, uy = 
 const DS0 = 3 * CM / UL, PLUG = new T.Vector3(DUO - 1.503 - DS0 * (UX + UL + .05), -.769 - DS0 * (uy + UH / 2), -.4994 - DS0 * UZ), REST = new T.Vector3(-(UX * 2 + UL + UC) / 2, .225, -UZ);
 { let x = 0; const space = .24; famBox.forEach((b, i) => { x += i ? space + b.x / 2 : 0; famPos[i].set(REST.x + x, REST.y + .056 - b.y / 2, REST.z + .113 - b.x / 2); x += b.x / 2 }) }
 const usb = (() => {
-  const pts = [], n = phone ? 13000 : 26000, r2 = () => rnd() * 2 - 1, X1 = UX + UL, put = (x, y, z, b, k) => pts.push([x, y, z + UZ, b, k]);
-  const rim = (w, d, r, cx, y, gap, b, k) => { const st = [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]], P = []; for (const [sx, sz, a] of st) for (let i = 0; i <= 8; i++) { const t = rad(a + i * 11.25); P.push([cx + sx * (w / 2 - r) + Math.cos(t) * r, sz * (d / 2 - r) + Math.sin(t) * r]) }
-    P.push(P[0]); let left = 0; for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); let at = left; for (; at < l; at += gap) put(mix(P[i - 1][0], P[i][0], at / l), y, mix(P[i - 1][1], P[i][1], at / l), b, k); left = at - l } };
-  const g = phone ? .036 : .027, mid = UX + UL / 2;
-  for (const y of [0, .04, UH - .04, UH]) rim(UL - (y === 0 || y === UH ? .04 : 0), UW - (y === 0 || y === UH ? .04 : 0), .08, mid, uy + y, g, y === 0 ? .4 : .75, 0);
-  for (const y of [.19, .38]) rim(UL, UW, .08, mid, uy + y, g * 1.5, .2, 0);
-  rim(.2, .2, .1, UX + .2, uy + UH, g * .8, .8, 0);                                                               // hole for a key ring
+  const pts = [], X1 = UX + UL, put = (x, y, z, b, k, nx = 0, ny = 0, nz = 0) => pts.push([x, y, z + UZ, b, k, nx, ny, nz]);       // n = which way the surface faces there, for the light (0 = unlit)
+  // one row of dots around the body; up = how far the surface leans up (or down) there
+  const rim = (w, d, r, cx, y, gap, b, k, up = 0) => { const st = [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]], P = [], fl = Math.sqrt(1 - up * up); for (const [sx, sz, a] of st) for (let i = 0; i <= 8; i++) { const t = rad(a + i * 11.25), c = Math.cos(t), n = Math.sin(t); P.push([cx + sx * (w / 2 - r) + c * r, sz * (d / 2 - r) + n * r, c * fl, n * fl]) }
+    P.push(P[0]); let left = 0; for (let i = 1; i < P.length; i++) { const A = P[i - 1], B = P[i], l = Math.hypot(B[0] - A[0], B[1] - A[1]); let at = left; for (; at < l; at += gap) { const q = at / l; put(mix(A[0], B[0], q), y, mix(A[1], B[1], q), b, k, mix(A[2], B[2], q), up, mix(A[3], B[3], q)) } left = at - l } };
+  const g = phone ? .036 : .027, mid = UX + UL / 2, RC = .12, RB = .075;                                            // RC = corner radius seen from above, RB = the rounding of the edges
+  // rounded edges, top and bottom, then the walls between them (the walls clear with the skin when the drive fills up)
+  for (const e of [1, -1]) for (let i = 0, n = phone ? 3 : 4; i <= n; i++) { const t = i / n * Math.PI / 2, cut = RB * (1 - Math.cos(t)), yy = RB * (1 - Math.sin(t)); rim(UL - cut * 2, UW - cut * 2, RC - cut, mid, e > 0 ? uy + UH - yy : uy + yy, g, i % n ? .42 : .6, 0, e * Math.sin(t)) }
+  for (let i = 1, n = phone ? 7 : 10; i < n; i++) rim(UL, UW, RC, mid, uy + mix(RB, UH - RB, i / n), g * 1.35, .3, 3);
+  for (const q of [.1, .085]) rim(q * 2, q * 2, q, UX + .22, uy + UH, g * .7, .7, 0, .999);                        // hole for a key ring
   // USB-C plug, to scale with the body: a rounded shell 8.3 x 2.4 mm, and the thin tongue inside its opening
-  const pill = (x, hw, hh, gap, b) => { const len = 4 * (hw - hh) + 6.2832 * hh, n = Math.round(len / gap); for (let i = 0; i < n; i++) { let d = i / n * len; const st = 2 * (hw - hh), ar = Math.PI * hh; let z, y;
-    if (d < st) { z = d - st / 2; y = hh } else if ((d -= st) < ar) { z = st / 2 + Math.sin(d / hh) * hh; y = Math.cos(d / hh) * hh } else if ((d -= ar) < st) { z = st / 2 - d; y = -hh } else { d -= st; z = -st / 2 - Math.sin(d / hh) * hh; y = -Math.cos(d / hh) * hh }
-    put(x, uy + UH / 2 + y, z, b, 1) } };
-  for (let i = 0, n = Math.round(UC / (g * 1.3)); i <= n; i++) pill(X1 + UC * i / n, .472, .137, g * (i % n ? 1.5 : .8), i % n ? .3 : .95);
+  const pill = (x, hw, hh, gap, b) => { const len = 4 * (hw - hh) + 6.2832 * hh, n = Math.round(len / gap); for (let i = 0; i < n; i++) { let d = i / n * len; const st = 2 * (hw - hh), ar = Math.PI * hh; let z, y, ny = 1, nz = 0;
+    if (d < st) { z = d - st / 2; y = hh } else if ((d -= st) < ar) { nz = Math.sin(d / hh); ny = Math.cos(d / hh); z = st / 2 + nz * hh; y = ny * hh } else if ((d -= ar) < st) { z = st / 2 - d; y = -hh; ny = -1 } else { d -= st; nz = -Math.sin(d / hh); ny = -Math.cos(d / hh); z = -st / 2 + nz * hh; y = ny * hh }
+    put(x, uy + UH / 2 + y, z, b, 1, 0, ny, nz) } };
+  for (let i = 0, n = Math.round(UC / (g * 1.3)); i <= n; i++) pill(X1 + UC * i / n, .472, .137, g * (i % n ? 1.2 : .8), i % n ? .5 : .95);
   pill(X1 + UC, .406, .086, g * .8, .7); for (let z = -.295; z <= .295; z += g * .8) put(X1 + UC, uy + UH / 2, z, .8, 1);
-  const sp = phone ? .075 : .055; for (let x = UX + .1; x < X1 - .08; x += sp) for (let z = -UW / 2 + .08; z < UW / 2 - .06; z += sp) { put(x, uy + UH, z, .13, 3); put(x, uy, z, .2, 3) }
+  const sp = phone ? .075 : .055; for (let x = UX + .1; x < X1 - .08; x += sp) for (let z = -UW / 2 + .08; z < UW / 2 - .06; z += sp) { put(x, uy + UH, z, .3, 3, 0, 1, 0); put(x, uy, z, .2, 3, 0, -1, 0) }
   // the copies, a little smaller than their slots so the rows stay apart. Crisp outlines on the sides that face you (top, long side, key ring end);
   // the ones hidden behind them are only a hint, or five see-through layers would blur into haze
+  // the outer slots reach into the rounded corners, so leave out dots that would poke through the shell
+  const inside = (x, y, z) => { const a = Math.max(0, Math.abs(x - mid) - UL / 2 + RC), c = Math.max(0, Math.abs(z) - UW / 2 + RC), b = Math.max(0, Math.abs(y - uy - UH / 2) - UH / 2 + RB); return Math.hypot(Math.max(0, Math.hypot(a, c) - RC + RB), b) <= RB };
+  const slot = (x, y, z, ...o) => inside(x, y, z) && put(x, y, z, ...o);
   { const px = (UL - .01) / 15, pz = .2262, py = .1125, hx = .1, hy = .044, gg = phone ? .042 : .0225;
     // dots around a rectangle, w by d in half sizes, evenly spaced on every side
     const box = (w, d, f) => { for (const [L, at] of [[w, (t, e) => f(t * w, e * d)], [d, (t, e) => f(e * w, t * d)]]) { const n = Math.max(2, Math.round(2 * L / gg)); for (const e of [-1, 1]) for (let i = 0; i < n; i++) at(i / n * 2 - 1, e) } };
     for (let i = 0; i < 15; i++) for (let j = 0; j < 5; j++) for (let k = 0; k < 8; k++) { if (i === 2 && j === 4 && k === 7) continue; const X = (i - 2) * px, Y = (j - 4) * py, Z = (k - 3.5) * pz;
-      if (j === 4) box(hx, hx, (a, b) => put(X + a, Y + hy, Z + b, .29, 2));
-      if (k === 7) box(hx, hy, (a, b) => put(X + a, Y + b, Z + hx, .25, 2.1)); if (k === 0) box(hx, hy, (a, b) => put(X + a, Y + b, Z - hx, .25, 2.2));
-      if (i === 0) box(hx, hy, (a, b) => put(X - hx, Y + b, Z + a, .25, 2.3)); if (i === 14) box(hx, hy, (a, b) => put(X + hx, Y + b, Z + a, .25, 2.4));
-      if (j < 4 && k % 7 && i % 14) for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) put(X + a * hx, Y + b * hy, Z + c * hx, .05, 2) } }
+      if (j === 4) box(hx, hx, (a, b) => slot(X + a, Y + hy, Z + b, .3, 2, 0, 1, 0));
+      if (k === 7) box(hx, hy, (a, b) => slot(X + a, Y + b, Z + hx, .3, 2, 0, 0, 1)); if (k === 0) box(hx, hy, (a, b) => slot(X + a, Y + b, Z - hx, .3, 2, 0, 0, -1));
+      if (i === 0) box(hx, hy, (a, b) => slot(X - hx, Y + b, Z + a, .3, 2, -1)); if (i === 14) box(hx, hy, (a, b) => slot(X + hx, Y + b, Z + a, .3, 2, 1));
+      if (j < 4 && k % 7 && i % 14) for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) slot(X + a * hx, Y + b * hy, Z + c * hx, .05, 2) } }
   // edges for the five models, so you can see how deep each one goes (kind 5 to 5.4)
   famBox.forEach((b, m) => { const c = famPos[m].clone().sub(REST), hx = b.x / 2, hy = b.y / 2, e = (L, f) => { const n = Math.max(3, Math.round(2 * L / (phone ? .034 : .021))); for (let i = 0; i <= n; i++) f(i / n * 2 * L - L) };
     for (const p of [-1, 1]) for (const q of [-1, 1]) { const far = p < 0 ? .45 : 1; e(hx, t => put(c.x + t, c.y + q * hy, c.z + p * hx - UZ, far, 5 + m * .1)); e(hx, t => put(c.x + p * hx, c.y + q * hy, c.z + t - UZ, .7, 5 + m * .1)); e(hy, t => put(c.x + q * hx, c.y + t, c.z + p * hx - UZ, far, 5 + m * .1)) } });
@@ -492,9 +497,9 @@ const usb = (() => {
   { const n = phone ? 10 : 15, l = phone ? 8 : 11; for (let i = 0; i < n; i++) for (let j = 0; j < l; j++) for (let k = 0; k < n; k++) put((i / (n - 1) * 2 - 1) * .1128, (j / (l - 1) - .5) * .112, (k / (n - 1) * 2 - 1) * .1128 - UZ, .8, 4) }
   const pos = new Float32Array(pts.length * 3), inf = new Float32Array(pts.length * 4); pts.forEach((q, i) => { pos.set(q.slice(0, 3), i * 3); inf.set([q[3], q[4], rnd(), Math.floor(rnd() * 5)], i * 4) });
   const tg = new Float32Array(pts.length * 3); for (let i = 0; i < pts.length; i++) tg.set([(rnd() * 2 - 1) * W, (rnd() - .5) * 1.242, (rnd() * 2 - 1) * W], i * 3);
-  const ug = new T.BufferGeometry(); ug.setAttribute('tg', new T.BufferAttribute(tg, 3)); ug.setAttribute('position', new T.BufferAttribute(pos, 3)); ug.setAttribute('inf', new T.BufferAttribute(inf, 4));
+  const ug = new T.BufferGeometry(); ug.setAttribute('tg', new T.BufferAttribute(tg, 3)); ug.setAttribute('nn', new T.BufferAttribute(new Float32Array(pts.flatMap(q => q.slice(5))), 3)); ug.setAttribute('position', new T.BufferAttribute(pos, 3)); ug.setAttribute('inf', new T.BufferAttribute(inf, 4));
   const o = new T.Points(ug, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    vertexShader: common + /* glsl */`uniform vec3 uDO; uniform float uDS,uUsb,uFlee; uniform vec3 uFCol[5]; ${seaFade} attribute vec4 inf; attribute vec3 tg; varying vec3 vC; varying float vS;
+    vertexShader: common + /* glsl */`uniform vec3 uDO; uniform float uDS,uUsb,uFlee; uniform vec3 uFCol[5]; ${seaFade} attribute vec4 inf; attribute vec3 tg,nn; varying vec3 vC; varying float vS;
     void main(){
       float h=inf.z, kd=inf.y, z=(position.x+${(-UX).toFixed(3)})/${(UL + UC).toFixed(2)}*3.;
       vec3 t=vec3(.08,.86,.7), d=vec3(.16,.36,1.), l=vec3(.42,.76,1.), y=vec3(1.,.8,.34), c=z<1.?mix(t,d,z):z<2.?mix(d,l,z-1.):mix(l,y,min(1.,z-2.));
@@ -503,18 +508,26 @@ const usb = (() => {
       vec3 vd=normalize(cameraPosition-p); p=mix(p,tg,f);
       vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
       float tide=.5+.5*sin(dot(position,vec3(1.9,1.5,2.4))-uT*.7), hush=quiet(gl_Position);
-      vC=c*inf.x*mix(.3,1.5,pow(h,1.3))*mix(.6,1.3,tide)*hush;
+      // solid, not a wireframe: a lamp up and to the left of the camera lights each side differently, a gleam slides over it as it turns, sides that face away are only
+      // just there, and near dots are bigger and brighter than far ones
+      vec3 lamp=normalize(vec3(-.55,.7,.5)*mat3(viewMatrix)); float nv=dot(nn,vd), face=smoothstep(-.1,.16,nv);
+      float lit=dot(nn,nn)<.5?1.:mix(.1,.42+.95*max(dot(nn,lamp),0.)+1.5*pow(max(dot(nn,normalize(lamp+vd)),0.),36.),face);
+      vec3 ctr=vec3(${(UX + UL / 2).toFixed(3)},0.,0.); float dc=distance(cameraPosition,(ctr+vec3(0.,${(uy + UH / 2).toFixed(3)},${UZ.toFixed(3)}))*uDS+uDO), near=clamp(.5+(dc+mv.z)/(3.8*uDS),0.,1.);
+      if(kd>.5&&kd<1.5){                                                                                                         // the plug is hidden by the body when it is behind it
+        vec3 e=(cameraPosition-uDO)/uDS, dir=position-e, lo=vec3(${UX.toFixed(3)},${uy.toFixed(3)},${(UZ - UW / 2).toFixed(3)}), hi=vec3(${(UX + UL).toFixed(3)},${(uy + UH).toFixed(3)},${(UZ + UW / 2).toFixed(3)}), t0=(lo-e)/dir, t1=(hi-e)/dir, tn=min(t0,t1), tf=max(t0,t1);
+        float en=max(tn.x,max(tn.y,tn.z)), ex=min(tf.x,min(tf.y,tf.z)); lit*=1.5*mix(1.,.14,smoothstep(0.,.02,min(ex,.995)-max(en,0.))); }
+      lit=mix(lit*mix(.5,1.3,near),1.,f);
+      vC=c*inf.x*mix(.45,1.4,pow(h,1.3))*mix(.75,1.2,tide)*hush*lit;
       float full=smoothstep(0.,.14,uQ-.06-.2*length(position)), sun=step(3.5,kd)*step(kd,4.5), edge=step(4.5,kd), ghost=step(1.5,kd)*step(kd,2.5);               // the copies spread out from the real block
       if(edge>.5) vC=uFCol[int((kd-5.)*10.+.5)]*inf.x*.85*smoothstep(.75,1.,uFam)*uDS;
       else if(sun>.5){ float v=clamp(position.y/.112+.5,0.,1.)*3.; vC=(v<1.?mix(t,d*1.3,v):v<2.?mix(d*1.3,l,v-1.):mix(l,y,v-2.))*mix(.35,1.,h)*mix(1.5,${phone ? '1.25' : '.36'},smoothstep(.2,.8,uDS))*smoothstep(.2,.55,uDS)*(1.-ease(uFam*3.)); }   // unseen on the Mac slide, lights up during the dive
       else if(ghost>.5){
-        float s=kd-2.; vec3 n=s<.05?vec3(0.):s<.15?vec3(0.,0.,1.):s<.25?vec3(0.,0.,-1.):s<.35?vec3(-1.,0.,0.):vec3(1.,0.,0.);              // sides that face away go faint
-        vC=mix(vec3(.3,.55,1.),vec3(.5,.8,1.),h)*inf.x*mix(.75,1.15,tide)*full*hush*(s<.05?1.:mix(.12,1.,smoothstep(-.05,.15,dot(n,vd))))*(1.-.72*uFam); }
-      else if(kd>2.5) vC*=1.-.85*full;                                                                                           // the drive's own skin clears to show them
+        vC=mix(vec3(.3,.55,1.),vec3(.5,.8,1.),h)*inf.x*mix(.75,1.15,tide)*full*hush*lit*(1.-.72*uFam); }
+      else if(kd>2.5) vC*=1.-.8*full;                                                                                           // the drive's own skin clears to show them
       // far away, in the side of the Mac, only a few of its dots are drawn
-      vC*=uUsb*(1.-smoothstep(.7,1.,f))*step(fract(h*91.7),max(sun,mix(.2,1.,smoothstep(.15,.8,uDS))))*mix(1.9,1.,smoothstep(.15,.6,uDS));
+      vC*=uUsb*(1.-smoothstep(.7,1.,f))*step(fract(h*91.7),max(sun,mix(.13,1.,smoothstep(.15,.8,uDS))))*mix(1.9,1.,smoothstep(.15,.6,uDS));
       vC*=mix(1.,smoothstep(-.22,.16,gl_Position.x/gl_Position.w),uWide*uFam*(1.-edge));                                       // up close, the drive fades out before the text
-      gl_PointSize=vS=clamp(.0135*mix(1.,.7,max(ghost,max(sun,edge*.8)))*mix(.75,1.,uDS)*uProj/-mv.z,1.3,9.);
+      gl_PointSize=vS=clamp(.0135*mix(1.,.7,max(ghost,max(sun,edge*.8)))*mix(.75,1.,uDS)*mix(1.,mix(.8,1.3,near),step(kd,3.5)*(1.-f))*uProj/-mv.z,1.3,9.);
     }`,
     fragmentShader: `varying vec3 vC; varying float vS; void main(){ float k=clamp((.5-length(gl_PointCoord-.5))*vS+.5,0.,1.); if(k<=0.)discard; gl_FragColor=vec4(vC*k,1.); }` }));
   o.frustumCulled = false; o.visible = false; S.add(o); return o;
