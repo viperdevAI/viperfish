@@ -604,7 +604,7 @@ const secs = $$('.ch'), panels = secs.map(s => { const el = s.firstElementChild;
 function words(el) { el.innerHTML = el.textContent.split(' ').map(x => `<span class="w"><span>${x}</span></span>`).join(' ') }
 document.documentElement.classList.add('live');
 // screens of scrolling between a chapter and the next. The sea needs longer: every dot travels
-const gap = k => k === HERO ? 3.2 : k === TRAIN ? 2.4 : 1;
+const gap = k => k === HERO ? 1.6 : k === TRAIN ? 1.3 : k === secs.length - 1 ? 1 : .8;
 let tops = [], vh = 1, vw = 1, P = 0, last = 0, mx = 0, my = 0, px = 0, py = 0, spin = 0, whirl = 0, turn = 0, whole = 0;
 function size() {
   vw = document.documentElement.clientWidth; vh = innerHeight;
@@ -624,7 +624,7 @@ addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.c
 // a model without data-score has not been tested, so its whole school stays dark and the number is a question mark
 const whos = $$('.who').map((el, i) => ({ el, n: +el.dataset.score || 0, base: +el.dataset.base || 0, name: el.dataset.name, c: new T.Color(i ? FAMC[i] : '#ffcc57').convertLinearToSRGB(), css: FAMC[i], w: el.dataset.score ? 1.1 : .6 }));
 const whoAll = whos.reduce((a, x) => a + x.w, 0), nameEl = $('#whose'), bigEl = passEl.parentNode; let whoI = -1;
-$('.ch.scores').style.height = `${(1 + whoAll) * 100}svh`;
+$('.ch.scores').style.height = `${(gap(COMPILE) + whoAll * .8) * 100}svh`;
 function scores(P) {
   let d = clamp((P - COMPILE) * 2) * whoAll, i = 0; while (i < whos.length - 1 && d >= whos[i].w) d -= whos[i++].w;
   const w = whos[i], nx = whos[i + 1], x = d / w.w, k = nx ? ease((x - .8) / .2) : 0;                        // k: on the way to the next model
@@ -668,9 +668,7 @@ function frame(now) {
   if (!gOn && scrollY > tops.at(-1)[0] + tops.at(-1)[1] + 40) return;
   if (scrollY > gTop + gLen + vh) return;
   const kf = r => still.matches ? 1 : 1 - Math.exp(-dt * r), mo = still.matches ? 0 : 1;
-  const to = where(); let dP = (to - P) * kf(7);
-  if (mo && P > .45 && P < 1.05 && Math.abs(to - P) < 1.2) dP = clamp(dP, -dt * .2, dt * .2);                      // a quick flick can't skip the whirlpool
-  P += dP; const s = state(P); const narrow = vw <= 800, t = now / 1000;
+  P += (where() - P) * kf(7); const s = state(P); const narrow = vw <= 800, t = now / 1000;
   px += (mx - px) * kf(4); py += (my - py) * kf(4);
   U.uT.value = mo ? t : 0;
   for (const [u, k] of [['uEx', 'ex'], ['uLora', 'lora'], ['uTrain', 'train'], ['uCalm', 'calm'], ['uGrid', 'grid'], ['uQ', 'q'], ['uS', 's'], ['uFam', 'fam'], ['uSea', 'sea'], ['uMac', 'mac']]) U[u].value = s[k];

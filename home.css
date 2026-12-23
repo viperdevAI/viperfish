@@ -41,11 +41,11 @@ p strong { color: var(--ink); font-weight: 500; }
 .ch > div { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100svh; width: min(40vw, 580px); margin-left: max(5vw, 16px); padding: 96px 0 72px; }
 .hero > div { width: min(52vw, 820px); }
 .hero p:not(.eyebrow) { font-size: 19px; max-width: 34ch; }
-.live .ch { height: 210vh; height: 210svh; }
-.live .ch.hero { height: 400vh; height: 400svh; }
-.live .ch.long { height: 300vh; height: 300svh; }
-.live .ch.dive { height: 350vh; height: 350svh; }
-.live .ch:last-child { height: 160vh; height: 160svh; }
+.live .ch { height: 185vh; height: 185svh; }
+.live .ch.hero { height: 230vh; height: 230svh; }
+.live .ch.long { height: 190vh; height: 190svh; }
+.live .ch.dive { height: 210vh; height: 210svh; }
+.live .ch:last-child { height: 140vh; height: 140svh; }
 .live .ch > div { position: fixed; top: 0; left: 0; height: 100vh; height: 100svh; pointer-events: none; }
 .live .ch > div.on a, .live .ch > div.on button { pointer-events: auto; }
 .live .shade > div::before { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 -10vw; width: 62vw; background: linear-gradient(90deg, #02060ce6 45%, #02060c00); }
@@ -143,5 +143,5 @@ p strong { color: var(--ink); font-weight: 500; }
 .tabs button[hidden] { display: none; } .tabs:not(:has(button:not([hidden]) + button:not([hidden]))) { display: none; }
 
 /* ---------- after the story: the dots become a viperfish that swallows you, then the cards appear in the dark ---------- */
-.live #swallow { position: relative; height: 560vh; height: 560svh; }
+.live #swallow { position: relative; height: 340vh; height: 340svh; }
 @media (prefers-reduced-motion: reduce) { .live #swallow { height: 150vh; height: 150svh; } }
