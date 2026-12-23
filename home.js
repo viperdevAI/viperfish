@@ -240,7 +240,7 @@ const seaFn = /* glsl */`
 const seaMove = /* glsl */`
   // The whirlpool that turns the sea into the block. uW runs 0 to 1. Every dot has a turn u: the water nearest the eye drains first and becomes the
   // bottom layer, the far edge of the sea goes last and becomes the top one. A dot rides the shrinking surface (wR, wA), slides down the funnel (wG), then lands (wF)
-  uniform float uW,uSpin; float wR,wA,wG,wF,wX,cH,cF,cL;
+  uniform float uW,uSpin; float wR,wA,wG,wF,wX,wK,cH,cF,cL;
     float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
     float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
 
@@ -255,11 +255,12 @@ const seaMove = /* glsl */`
     float thread=smoothstep(.8,.97,1.-abs(2.*n1-1.))+.8*smoothstep(.82,.98,1.-abs(2.*n2-1.));                                  // thin torn lines
     cF=v*clamp(max(arm,arm2*.8)*smoothstep(.36,.66,n2*.6+n3*.5)*1.3+thread*smoothstep(.4,.68,n3)*.85+smoothstep(1.5,.6,r)*smoothstep(.4,.75,n2)*.7,0.,1.);
   }
+  float gape(){ return smoothstep(.19,.44,uW); }                                                  // how far the eye has opened: from nothing, so no hole pops up
   float late(){ return smoothstep(.72,1.,uW); }
   // height of the turning water at distance r: a wide, steep bowl
   float bowl(float r){ return mix(-.75,layerY(L-1.)+mix(1.75,.12,late()),smoothstep(.03,.42,uW))-1.75/(1.+r*r*.62)*smoothstep(.02,.26,uW)*(1.-.93*late()); }
   vec2 drift(vec2 q,float u,float h){
-    const float DT=.13, DL=.05; float all=1.+DT+DL, uw=clamp((uW-.2)/.78,0.,1.)*all, k=clamp(uw/max(u,1e-4),0.,1.), rim=.62+.16*h;
+    const float DT=.13, DL=.05; float all=1.+DT+DL, uw=clamp((uW-.2)/.78,0.,1.)*all, k=clamp(uw/max(u,1e-4),0.,1.), rim=(.62+.16*h)*gape(); wK=k;
     wX=sqrt(clamp((u-uw)/max(1.-uw,.02),0.,1.));                                                  // 0 at the eye, 1 at the rim, however much has drained
     wG=clamp((uw-u)/DT,0.,1.); wF=ease((uw-u-DT)/DL);
     float pull=mix(1.,.62,smoothstep(.06,.34,uW));                                                // the whole sea is drawn in, so the water gets denser
@@ -282,7 +283,7 @@ const seaMove = /* glsl */`
   float sorted(){ return smoothstep(.04,.24,uW); }
   vec3 brine(vec3 c,vec3 own){ return mix(c,own*(.3+.85*clamp(.42+cH*1.6+cL*1.7,0.,1.)),sorted()); }
   vec3 froth(vec3 own){ return mix(FOAM,mix(own,vec3(1.),.2)*1.15,sorted()); }
-  float thin(){ return mix(1.,.16,smoothstep(0.,.22,wG)*(1.-wF))*mix(1.,.6,vort(wR)*smoothstep(1.6,.7,wR)); }                                  // the funnel is crowded, so its dots are fainter
+  float thin(){ return mix(1.,.16,smoothstep(0.,.22,wG)*(1.-wF))*mix(1.,.6,vort(wR)*smoothstep(1.6,.7,wR))*mix(1.,.015+.985*pow(gape(),1.6),smoothstep(.3,.9,wK)*smoothstep(.45,.1,wR-.7*gape())); }                                  // the funnel is crowded, so its dots are fainter
   float shore(){ float e=mix(1.,.6,smoothstep(.08,.4,uW)); return 1.-smoothstep(5.*e,9.*e,wR); }
 `;
 // the sea spot and turn for every dot of the block: a sunflower spread, ring by ring, in the order of the layers
@@ -410,11 +411,11 @@ const wgeo = new T.PlaneGeometry(30, 26, phone ? 150 : 240, phone ? 130 : 210); 
 const water = new T.Mesh(wgeo, new T.ShaderMaterial({
   uniforms: seaU, transparent: true,
   vertexShader: common + /* glsl */`uniform float uSea; ${seaFade} ${seaFn}${seaMove} varying float vA,vH;
-    varying float vR;
-    void main(){ vec2 q=position.xz; wR=vR=length(q); vec3 w=swell(q,uT); vH=w.y; churn(q); float am=calmer(); w.xz=mix(q,w.xz,am);
+    varying float vR,vO;
+    void main(){ vO=max(.62*gape(),.2*smoothstep(.08,.24,uW)); vec2 q=position.xz; wR=vR=length(q); vec3 w=swell(q,uT); vH=w.y; churn(q); float am=calmer(); w.xz=mix(q,w.xz,am);
       gl_Position=projectionMatrix*viewMatrix*vec4(w.x,bowl(wR)+w.y*1.1*am+cH-.13*smoothstep(0.,.1,uW)-.04,w.z,1.);
       vA=mix(1.-smoothstep(5.,10.,length(q-vec2(0.,-1.))),shore(),smoothstep(0.,.2,uW)); }`,
-  fragmentShader: `uniform float uW; varying float vA,vH,vR; void main(){ if(vA<.04||fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<smoothstep(.4,.6,uW)||(uW>.02&&vR<.62)) discard; gl_FragColor=vec4(mix(vec3(.004,.016,.034),vec3(.006,.045,.07),smoothstep(-.1,.45,vH)),vA*.94); }`,
+  fragmentShader: `uniform float uW; varying float vA,vH,vR,vO; void main(){ if(vA<.04||fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<smoothstep(.4,.6,uW)||vR<vO) discard; gl_FragColor=vec4(mix(vec3(.004,.016,.034),vec3(.006,.045,.07),smoothstep(-.1,.45,vH)),vA*.94); }`,
 }));
 water.frustumCulled = false; water.renderOrder = -.5; S.add(water);
 // a round sheet, so no corners show when it twists
