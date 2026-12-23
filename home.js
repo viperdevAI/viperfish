@@ -624,7 +624,7 @@ addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.c
 // a model without data-score has not been tested, so its whole school stays dark and the number is a question mark
 const whos = $$('.who').map((el, i) => ({ el, n: +el.dataset.score || 0, base: +el.dataset.base || 0, name: el.dataset.name, c: new T.Color(i ? FAMC[i] : '#ffcc57').convertLinearToSRGB(), css: FAMC[i], w: el.dataset.score ? 1.1 : .6 }));
 const whoAll = whos.reduce((a, x) => a + x.w, 0), nameEl = $('#whose'), bigEl = passEl.parentNode; let whoI = -1;
-$('.ch.scores').style.height = `${(2 + whoAll) * 100}svh`;
+$('.ch.scores').style.height = `${(1 + whoAll) * 100}svh`;
 function scores(P) {
   let d = clamp((P - COMPILE) * 2) * whoAll, i = 0; while (i < whos.length - 1 && d >= whos[i].w) d -= whos[i++].w;
   const w = whos[i], nx = whos[i + 1], x = d / w.w, k = nx ? ease((x - .8) / .2) : 0;                        // k: on the way to the next model
