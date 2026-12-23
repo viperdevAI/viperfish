@@ -204,7 +204,7 @@ const APPLE = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4
 })();
 
 const U = {
-  uT: { value: 0 }, uEx: { value: 0 }, uLora: { value: 0 }, uTrain: { value: 0 }, uCalm: { value: 0 }, uGrid: { value: 0 }, uPass: { value: 16 },
+  uT: { value: 0 }, uEx: { value: 0 }, uLora: { value: 0 }, uTrain: { value: 0 }, uCalm: { value: 0 }, uGrid: { value: 0 }, uPass: { value: 16 }, uBase: { value: 16 }, uTint: { value: new T.Color() }, uDim: { value: 0 },
   uQ: { value: 0 }, uS: { value: 1 }, uFam: { value: 0 }, uProj: { value: 500 }, uI: { value: 1 }, uCamD: { value: 7 },
   uOff: { value: new T.Vector3() }, uUsb: { value: 0 }, uFlee: { value: 0 }, uDS: { value: 1 }, uDO: { value: new T.Vector3() }, uMS: { value: 1 }, uMO: { value: new T.Vector3() }, uMA: { value: 1 }, uSea: { value: 0 }, uW: { value: 0 }, uSpin: { value: 0 }, uWide: { value: 1 }, uMac: { value: 0 }, uFish: { value: 0 }, uJaw: { value: 0 }, uMaw: { value: 0 }, uFM: { value: new T.Matrix4() }, uEye: { value: new T.Vector3() }, uMax: { value: 9 },
   uFC: { value: famPos }, uFS: { value: famBox }, uCol: { value: PALC.map(c => new T.Color(c)) }, uFCol: { value: FAMC.map(c => new T.Color(c)) },
@@ -294,7 +294,7 @@ const mat = new T.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   vertexShader: common + /* glsl */`
     uniform vec3 uFC[5]; uniform vec2 uFS[5]; uniform vec3 uCol[4],uFCol[5];
-    uniform mat4 uFM; uniform float uWide; uniform vec3 uEye; uniform float uFish,uJaw,uMaw,uMax,uSea,uMac; attribute vec3 sw,fp; uniform vec3 uOff,uMO; uniform float uMS,uMA; attribute vec4 fs,a,b,m,mc,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
+    uniform mat4 uFM; uniform float uWide,uBase,uDim; uniform vec3 uEye,uTint; uniform float uFish,uJaw,uMaw,uMax,uSea,uMac; attribute vec3 sw,fp; uniform vec3 uOff,uMO; uniform float uMS,uMA; attribute vec4 fs,a,b,m,mc,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
     vec3 depthCol(float z){ z=clamp(z,0.,1.)*3.; return z<1.?mix(uCol[3],uCol[2],z):z<2.?mix(uCol[2],uCol[1],z-1.):mix(uCol[1],uCol[0],z-2.); }
     ${seaFn}${seaMove}
     void main(){
@@ -327,14 +327,14 @@ const mat = new T.ShaderMaterial({
         // every dot has its own transparency, and slow swells of light drift through, so it is made of the same stuff as the sea and the block
         float own=mix(.18,1.9,pow(a.w,1.5)), tide=.5+.5*sin(dot(m.xyz,vec3(1.9,1.5,2.4))-uT*.7+1.3*sin(m.x*2.3-m.z*1.7+uT*.35));
         own=mix(own,max(own,.62),step(m.w,-5.)); al=mix(al,mc.a*far*own*mix(.42,1.4,tide)*(1.+sw*1.1),mk); tb=mix(tb,sw*.6,mk); }
-      // the school: the base model's 16 swim together, then Sunlight's extra 15 light up and join them. The rest drift in the dark, each its own way
+      // the school: the fish the base model gets through swim together, then the extra ones light up and join them. The rest drift in the dark, each its own way
       float rk=mod(b.x,1000.), g=ease(uGrid*1.35-a.w*.35);
       if(g>0.){
         float lit=smoothstep(rk,rk+1.,uPass), sd=fp.z, lost=1.-lit, yaw=lost*(sd-.5)*2.6, tip=lost*(fract(sd*7.)-.5)*1.1+.05*sin(uT*.8+sd*9.);
         vec3 q=fs.xyz; q.y+=.05*sin(q.x*8.-uT*mix(1.6,4.2,lit)+sd*40.)*(q.x+.5)*(q.x+.6);
         q=vec3(q.x*cos(tip)-q.y*sin(tip),q.x*sin(tip)+q.y*cos(tip),q.z); q=vec3(q.x*cos(yaw)+q.z*sin(yaw),q.y,q.z*cos(yaw)-q.x*sin(yaw));
         vec3 gp=q*.5+vec3(fp.xy*(1.+.13*lost),(fract(sd*13.)-.5)*.5)+vec3(.035*sin(uT*.5+sd*20.),.03*sin(uT*.9+sd*31.),0.);
-        vec3 gc=lit*(rk<15.5?vec3(.36,.74,1.):vec3(1.,.8,.34))+lost*vec3(.12,.24,.62);
+        vec3 gc=lit*(rk<uBase-.5?vec3(.36,.74,1.):uTint)+lost*mix(vec3(.12,.24,.62),uTint*.55,uDim);
         p=mix(p,gp,g); c=mix(c,gc,g); al=mix(al,fs.w*mix(.2,.62+.35*lost,lit),g);
       }
       // family: five blocks sized by parameter count
@@ -567,11 +567,11 @@ const back = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
 back.frustumCulled = false; back.renderOrder = -1; S.add(back);
 
 // ---------- story: each value is a number or [start, end] across the chapter's pinned half
-const D = o => ({ th: 0, e: 18, r: 7, ty: 0, ex: 0, lora: 0, train: 0, calm: 0, grid: 0, pass: 16, q: 0, s: 1, fam: 0, sea: 0, mac: 0, drv: 0, foc: 0, deep: 0, spin: 1, ...o });
+const D = o => ({ th: 0, e: 18, r: 7, ty: 0, ex: 0, lora: 0, train: 0, calm: 0, grid: 0, q: 0, s: 1, fam: 0, sea: 0, mac: 0, drv: 0, foc: 0, deep: 0, spin: 1, ...o });
 const C = [
   D({ th: [-26, -10], e: [12, 10], r: [7.4, 6.8], sea: 1 }),                                                // hero: the sea
   D({ th: [28, 52], e: [12, 8], r: [10.5, 9.8], ex: 1, lora: [.2, 1], spin: 0 }),                          // LoRA
-  D({ th: [-9, 9], e: [5, 1], r: [8.3, 7.9], grid: 1, pass: [16, 31], calm: 1, spin: 0 }),                // compile: the school
+  D({ th: [-9, 9], e: [5, 1], r: [8.3, 7.9], grid: 1, calm: 1, spin: 0 }),                // compile: the school
   D({ th: [24, 10], e: [21, 26], r: [10.4, 9.9], ty: .08, mac: 1, train: 1, calm: [0, 1], spin: 0 }),          // training, on a MacBook
   D({ th: [-34, -46], e: [27, 34], r: [9.9, 10.4], q: [0, 1], s: TINY, calm: 1, spin: 0, drv: 1 }),             // 844 MB: inside the USB drive
   D({ th: [-36, -27], e: [24, 20], r: [8.1, 7.3], foc: 1, q: 1, s: TINY, fam: 1, calm: .5, deep: [0, .6], spin: .4, drv: 1 }),   // family, still inside the drive
@@ -599,7 +599,7 @@ const TG = [
 ];
 
 // ---------- scroll and panels
-const gulp = $('#swallow'); let gTop = 0, gLen = 1, G0 = 0, gIn = 0, gOn = false;
+const passEl = $('#pass'), gulp = $('#swallow'); let gTop = 0, gLen = 1, G0 = 0, gIn = 0, gOn = false;
 const secs = $$('.ch'), panels = secs.map(s => { const el = s.firstElementChild; el.querySelectorAll('h1,h2').forEach(words); return { el } });
 function words(el) { el.innerHTML = el.textContent.split(' ').map(x => `<span class="w"><span>${x}</span></span>`).join(' ') }
 document.documentElement.classList.add('live');
@@ -620,12 +620,27 @@ function where() {
 }
 panels.forEach((p, i) => p.el.addEventListener('focusin', () => { if (!p.el.classList.contains('on')) scrollTo(0, tops[i][0] + (tops[i][1] - vh * gap(i)) / 2) }));
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / vw - .5; my = e.clientY / vh - .5 } });
+// "SwiftUI that compiles" gives every model a turn, in the order of the .who blocks in index.html. data-score and data-base are out of 60;
+// a model without data-score has not been tested, so its whole school stays dark and the number is a question mark
+const whos = $$('.who').map((el, i) => ({ el, n: +el.dataset.score || 0, base: +el.dataset.base || 0, name: el.dataset.name, c: new T.Color(i ? FAMC[i] : '#ffcc57').convertLinearToSRGB(), css: FAMC[i], w: el.dataset.score ? 1.1 : .6 }));
+const whoAll = whos.reduce((a, x) => a + x.w, 0), nameEl = $('#whose'), bigEl = passEl.parentNode; let whoI = -1;
+$('.ch.scores').style.height = `${(2 + whoAll) * 100}svh`;
+function scores(P) {
+  let d = clamp((P - COMPILE) * 2) * whoAll, i = 0; while (i < whos.length - 1 && d >= whos[i].w) d -= whos[i++].w;
+  const w = whos[i], nx = whos[i + 1], x = d / w.w, k = nx ? ease((x - .8) / .2) : 0;                        // k: on the way to the next model
+  U.uPass.value = mix(mix(w.base, w.n, clamp(x / .6)), nx ? nx.base : 0, k); U.uBase.value = k > .99 && nx ? nx.base : w.base;
+  U.uTint.value.copy(w.c); if (nx) U.uTint.value.lerp(nx.c, k); U.uDim.value = mix(+!w.n, nx ? +!nx.n : 0, k);
+  if (whoI !== i) { whoI = i; nameEl.textContent = w.name; nameEl.style.color = w.css; bigEl.classList.toggle('unknown', !w.n) }
+  passEl.textContent = w.n ? Math.round(mix(w.base, w.n, clamp(x / .6))) : '?';
+  const inn = clamp((P - COMPILE + .12) / .12) * (1 - clamp((P - COMPILE - .5) * 8));
+  whos.forEach((o, j) => { const v = j === i ? Math.min(j ? clamp(x / .14) : 1, nx ? clamp((1 - x) / .14) : 1) : 0; o.el.style.opacity = v * inn; o.el.style.visibility = v > 0 ? '' : 'hidden'; if (j === i) nameEl.style.opacity = bigEl.style.opacity = Math.min(inn, .001 + v) });
+}
 function copy() {
   panels.forEach((p, i) => {
     const a = i ? clamp((P - i + .2) / .2) : 1, o = i === panels.length - 1 ? clamp(gIn / .45) : clamp((P - i - .5) / .2), vis = a > 0 && o < 1;
     p.el.classList.toggle('on', a > .6 && o < .4); p.el.style.visibility = vis ? 'visible' : 'hidden'; if (!vis) return; if (i === panels.length - 1) p.el.style.opacity = 1 - clamp((o - .4) / .6); const mv = !still.matches;
     p.el.querySelectorAll('.w>span').forEach((w, j) => { const x = outE(a * 1.7 - j * .08), y = ease(o * 1.5 - j * .05); w.style.transform = mv ? `translateY(${((1 - x) - y) * 125}%)` : ''; w.style.opacity = mv ? 1 : a * (1 - o) });
-    p.el.querySelectorAll('.eyebrow,.tabs,p:not(.eyebrow),.big,.cmd').forEach((w, j) => { const x = outE(a * 1.5 - .3 - j * .07); w.style.opacity = x * (1 - clamp(o * 1.6)); w.style.transform = mv ? `translateY(${(1 - x) * 36 - clamp(o * 1.6) * 28}px)` : '' });
+    p.el.querySelectorAll('.eyebrow,.tabs,p:not(.eyebrow):not(.who p),.big,.cmd').forEach((w, j) => { const x = outE(a * 1.5 - .3 - j * .07); w.style.opacity = x * (1 - clamp(o * 1.6)); w.style.transform = mv ? `translateY(${(1 - x) * 36 - clamp(o * 1.6) * 28}px)` : '' });
   });
 }
 
@@ -645,7 +660,7 @@ function swallow(g, t, mo) {
 }
 
 // ---------- frame
-const v = new T.Vector3(), glowA = new T.Color(), glowB = new T.Color(), passEl = $('#pass'), lossEl = $('#loss');
+const v = new T.Vector3(), glowA = new T.Color(), glowB = new T.Color(), lossEl = $('#loss');
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
@@ -658,7 +673,7 @@ function frame(now) {
   P += dP; const s = state(P); const narrow = vw <= 800, t = now / 1000;
   px += (mx - px) * kf(4); py += (my - py) * kf(4);
   U.uT.value = mo ? t : 0;
-  for (const [u, k] of [['uEx', 'ex'], ['uLora', 'lora'], ['uTrain', 'train'], ['uCalm', 'calm'], ['uGrid', 'grid'], ['uPass', 'pass'], ['uQ', 'q'], ['uS', 's'], ['uFam', 'fam'], ['uSea', 'sea'], ['uMac', 'mac']]) U[u].value = s[k];
+  for (const [u, k] of [['uEx', 'ex'], ['uLora', 'lora'], ['uTrain', 'train'], ['uCalm', 'calm'], ['uGrid', 'grid'], ['uQ', 'q'], ['uS', 's'], ['uFam', 'fam'], ['uSea', 'sea'], ['uMac', 'mac']]) U[u].value = s[k];
   // the dive into the drive: 0 on the Mac slide, 1 inside. Once the Macs have grown out of view their dots wait, unlit, where Sunlight is, ready to become the family
   const dive = P <= TRAIN + .5 ? 0 : P >= SMALL ? 1 : (x => x * x * (3 - 2 * x))((P - TRAIN - .5) * 2), grow = DS0 ** -dive;
   U.uDS.value = DS0 * grow; U.uDO.value.lerpVectors(PLUG, REST, dive); U.uMS.value = grow; U.uMO.value.copy(PLUG).multiplyScalar(-grow).add(U.uDO.value);
@@ -690,7 +705,6 @@ function frame(now) {
   U.uI.value = 1; U.uFish.value = 0;
   if (gOn) { back.material.uniforms.deep.value = mix(s.deep, .75, gIn); swallow(G0, t, mo); }
   // counters
-  passEl.textContent = Math.round(s.pass);
   lossEl.textContent = (1.044 - .194 * s.calm).toFixed(3);
   // tags
   cam.updateMatrixWorld();
@@ -700,7 +714,7 @@ function frame(now) {
     g.el.style.transform = `translate(${X}px,${Y}px)`; const w = g.em.offsetWidth, h = g.em.offsetHeight;
     g.line.style.cssText = `height:${Lh}px;top:${-Lh}px`; g.em.style.transform = `translate(${clamp(-w / 2, 8 - X, vw - 8 - w - X)}px,${-Lh - h}px)`;
   }
-  copy(); R.render(S, cam);
+  copy(); if (P > COMPILE - 1 && P < TRAIN) scores(P); R.render(S, cam);
 }
 TG.slice(-5).forEach((g, i) => g.step = i);                                       // the family's labels climb like stairs, so they fit next to each other
 await document.fonts.load('500 20px Geist').catch(() => {});

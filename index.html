@@ -16,7 +16,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="home.css?v=1222g">
+  <link rel="stylesheet" href="home.css?v=1223d">
 </head>
 <body>
   <canvas id="gl" aria-hidden="true"></canvas>
@@ -52,11 +52,21 @@
         <p>Sunlight is a LoRA fine-tune of <strong>Qwen2.5-Coder-1.5B-Instruct</strong>. The base model stays frozen. Small rank-8 adapters on 16 of its layers learn the SwiftUI, then get fused back in.</p>
       </div></div></section>
 
-      <section class="ch shade"><div><div class="in">
-        <div class="big"><span id="pass">16</span><small>/ 60 compile</small></div>
+      <section class="ch shade scores"><div><div class="in">
+        <p class="eyebrow" id="whose">Sunlight 1.5B</p>
+        <div class="big"><span id="pass">31</span><small>/ 60 compile</small></div>
         <h2>SwiftUI that compiles</h2>
-        <p>Sixty SwiftUI tasks, built with Xcode’s own Swift compiler against the iOS 17 SDK. The base model gets 16 through. <strong>Sunlight gets 31</strong>, almost double.</p>
-        <p>On medium tasks, the everyday kind, it goes from 6 of 24 to 15.</p>
+        <!-- one block per model. When a model has been tested, add data-base and data-score (out of 60) and change its text -->
+        <div class="whos">
+          <div class="who" data-name="Sunlight 1.5B" data-base="16" data-score="31">
+            <p>Sixty SwiftUI tasks, built with Xcode’s own Swift compiler against the iOS 17 SDK. The base model gets 16 through. <strong>Sunlight gets 31</strong>, almost double.</p>
+            <p>On medium tasks, the everyday kind, it goes from 6 of 24 to 15.</p>
+          </div>
+          <div class="who" data-name="Twilight 4B"><p><strong>Twilight</strong> faces the same sixty tasks. Its score will light up here when it arrives on December 31, 2026.</p></div>
+          <div class="who" data-name="Midnight 8B"><p><strong>Midnight</strong> is the flagship. It hasn’t been trained yet. Coming in 2027.</p></div>
+          <div class="who" data-name="Abyssal 14B"><p><strong>Abyssal</strong> hasn’t been trained yet. Coming in 2027.</p></div>
+          <div class="who" data-name="Hadal 35B"><p><strong>Hadal</strong> is the deepest of them all, and the last to be trained. Coming in 2027–28.</p></div>
+        </div>
       </div></div></section>
 
       <section class="ch dive"><div><div class="in">
@@ -201,6 +211,6 @@
       setTimeout(() => b.textContent = 'Copy', 1800);
     }));
   </script>
-  <script type="module" src="home.js?v=1223c"></script>
+  <script type="module" src="home.js?v=1223d"></script>
 </body>
 </html>

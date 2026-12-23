@@ -53,6 +53,7 @@ p strong { color: var(--ink); font-weight: 500; }
 .w > span { display: inline-block; will-change: transform; }
 .big { font-weight: 500; font-size: clamp(64px, 9vw, 140px); line-height: .9; letter-spacing: -.06em; font-variant-numeric: tabular-nums; margin-bottom: 18px; white-space: nowrap; }
 .big small { font-size: .19em; letter-spacing: -.01em; margin-left: .45em; color: var(--dim); font-weight: 400; }
+.live .whos { display: grid; align-items: start; } .live .who { grid-area: 1 / 1; }
 .meter { font: 14px var(--mono); color: var(--dim); }
 .meter b { color: var(--sun); font-weight: 500; font-variant-numeric: tabular-nums; }
 .cue { font: 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #6f7d8c; margin-top: 48px; }
