@@ -22,7 +22,7 @@ const head = /* glsl */`uniform float uT,uProj,uWide,uScroll; uniform vec3 uP[4]
 const points = (g, vs) => { const o = new T.Points(g, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, vertexShader: head + vs, fragmentShader: frag })); o.frustumCulled = false; sc.add(o); return o };
 
 // ----- the model
-const GAP = phone ? .051 : .082,      // the same on every page, so the five blocks are to scale
+const GAP = phone ? .051 : .082,      // the same on every page
    [nx, ny, nz] = M.n, H = ny * GAP; let block;
 { const P = []; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) P.push([(x - (nx - 1) / 2) * GAP, (y - (ny - 1) / 2) * GAP, (z - (nz - 1) / 2) * GAP, y / (ny - 1), rnd(), +(x === 0 || x === nx - 1 || z === 0 || z === nz - 1 || y === ny - 1)]);
   block = points(geo(P, [['position', 3], ['a', 3]]), /* glsl */`attribute vec3 a; uniform mat3 uRot;
@@ -46,11 +46,11 @@ if (M.zone === 0) {      // just under the surface: the waves from below, close 
   points(grid(GN, -13, 13, 5, -19), noise + `attribute float h; void main(){ vec3 p=wave(position.xz,uT*.75); float y=p.y, web=pow(1.-abs(2.*ns(position.xz*1.5+vec2(uT*.22,-uT*.16))-1.),5.); p.y=${phone ? '1.3' : '1.75'}-y*${phone ? '.7' : '1.05'}; done(p,pal(.4-y*1.1+.4*web)*(.24+.8*smoothstep(-.15,.42,-y)+.55*web)*mix(.6,1.2,h)*${far},.03,${lo}); }`);
   shafts(phone ? 22 : 44, phone ? 1.3 : 1.8, 5.2, '.75');
 }
-if (M.zone === 1) {      // far below it: the surface is out of sight, a little daylight still gets down, and a huge school of viperfish races around the block
+if (M.zone === 1) {      // far below it: the surface is out of sight, a little daylight still gets down, and a huge school of viperfish streams past behind the block like a wall
   shafts(phone ? 9 : 16, phone ? 3 : 3.6, 6.5, '.3');
-  const P = [], F = phone ? 300 : 680, k = phone ? .62 : 1, prof = x => x < -.3 ? .074 : mix(.074, .012, ((x + .3) / .7) ** .8);      // half the height of the body: snout at -.5, tail at .5
+  const P = [], F = phone ? 720 : 1700, k = phone ? .62 : 1, prof = x => x < -.3 ? .074 : mix(.074, .012, ((x + .3) / .7) ** .8);      // half the height of the body: snout at -.5, tail at .5
   for (let f = 0; f < F; f++) {
-    const loose = rnd() < .1, g = (rnd() + rnd() + rnd()) / 1.5 - 1, R = k * (loose ? mix(2.6, 4.6, rnd()) : 1.34 + 1.2 * rnd() ** 1.2), c = [R, rnd() * TAU, g * k * (loose ? 1.5 : 1.2), rnd()], size = k * mix(.34, .56, rnd()), put = (x, y, z, b) => P.push([x * size, y * size, z * size, ...c, b]);
+    const R = k * mix(3.1, 5.6, rnd() ** .8), c = [R, rnd() * TAU, k * (rnd() * 1.6 + rnd() * .8 - 1.2) * 2.5, rnd()], size = k * mix(.5, .85, rnd()), put = (x, y, z, b) => P.push([x * size, y * size, z * size, ...c, b]);
     const line = (n, x0, y0, x1, y1, z, b, bow = 0) => { for (let i = 0; i < n; i++) { const u = i / (n - 1); put(mix(x0, x1, u), mix(y0, y1, u) + bow * Math.sin(u * Math.PI), z, b) } };
     for (let i = 0; i < 30; i++) { const x = mix(-.36, .4, (i + rnd()) / 30), a = rnd() * TAU; put(x, Math.sin(a) * prof(x), Math.cos(a) * prof(x) * .6, .7) }
     line(6, -.34, .07, -.5, .045, 0, .8, .014); line(7, -.32, -.055, -.52, -.165, 0, .8, -.025);                            // jaws, wide open
@@ -59,17 +59,21 @@ if (M.zone === 1) {      // far below it: the surface is out of sight, a little 
     line(3, .27, .02, .34, .075, 0, .55); line(3, .25, -.02, .33, -.075, 0, .55); line(4, .39, 0, .5, .085, 0, .7); line(4, .39, 0, .5, -.085, 0, .7);      // fins and forked tail
     for (let i = 0; i < 8; i++) { const x = -.27 + i * .08; put(x, -prof(x) * .9, 0, 1.05) } put(-.405, .035, .035, 1.8); put(-.405, .035, -.035, 1.8) }      // lights along the belly, and the eyes
   points(geo(P, [['position', 3], ['c', 4], ['b', 1]]), `attribute vec4 c; attribute float b;
-    // where a fish is at time t: around the block, faster on the inside, weaving, with sudden darts towards it
+    // where a fish is at time t: on a big ring around the block, weaving, with sudden darts towards it. Only the far side of the ring is
+    // drawn, so every fish is part of the wall: one that leaves at the right end comes back in at the left
+    const float ARC=4.3; float turn(float t){ return mod(c.y*ARC/6.2832+t*3.3*(.8+.4*c.w)/(c.x/${k.toFixed(2)}),ARC)/ARC; }
     vec3 path(float t){ float n=c.w*40., K=${k.toFixed(2)}, r=c.x/K, dart=pow(.5+.5*sin(t*(.7+.5*c.w)+n),10.);
-      r+=.14*sin(t*1.9+n*1.3)+.07*sin(t*4.3+n*2.1); r=mix(r,1.18+.12*c.w,dart*.8*step(r,2.8));
-      float a=c.y-t*1.25/(.55+.45*c.x/K)+.16*sin(t*1.3+n)+.07*sin(t*3.7+n*1.7), y=c.z/K*(1.+.25*sin(t*.5+a*2.))+.13*sin(t*2.3+n*1.9);
-      vec3 p=vec3(cos(a)*r,y,sin(a)*r)*K; p.y+=p.x*.2-p.z*.06; return p; }
+      r+=.18*sin(t*1.9+n*1.3)+.08*sin(t*4.3+n*2.1)-dart*.8;
+      float a=-1.5708+(turn(t)-.5)*ARC+.05*sin(t*1.7+n), y=c.z/K+.22*sin(t*.6+a*2.5)+.14*sin(t*2.3+n*1.9);
+      vec3 p=vec3(cos(a)*r,y,sin(a)*r)*K; p.y+=p.x*.07; return p; }
     void main(){ vec3 o=path(uT), f=normalize(path(uT+.04)-o), sd=normalize(cross(f,vec3(0.,1.,0.))), up=cross(sd,f); vec3 q=position;
       q.z+=.17*(q.x+.2)*sin(uT*(10.+4.*c.w)-q.x*17.+c.w*40.)*smoothstep(-.12,.15,q.x);      // they swim like eels
      
       vec3 p=o-f*q.x+up*q.y+sd*q.z, vd=normalize(cameraPosition-o); float side=abs(dot(sd,vd)), flash=pow(side,6.)*(.5+.5*sin(uT*2.1+c.y*3.+c.w*9.));      // a silver flank catches the light
-      float light=b>1.?1.:.55+1.5*flash, near=smoothstep(${phone ? '-3.,1.4' : '-4.6,2.2'},p.z), open=1.-smoothstep(2.4,3.6,p.z);
-      done(p,pal((b>1.6?.95:b>1.?.62:b>.9?.9:.4)+.3*flash)*b*light*mix(.2,.78,near)*open,b>.9&&b<1.?${phone ? '.0075' : '.0095'}:b>1.?${phone ? '.0135' : '.019'}:${phone ? '.0115' : '.0155'},${phone ? '1.5' : '1.3'}); }`);
+      float light=b>1.?1.:.55+1.5*flash, near=smoothstep(${phone ? '-3.7,-1.2' : '-6.,-2.'},p.z), e=turn(uT), open=smoothstep(0.,.07,e)*smoothstep(1.,.93,e)
+        *mix(.3,1.,smoothstep(${phone ? '.4,.85' : '.65,1.35'},length(cross(cameraPosition,vd))));
+      vec4 at=projectionMatrix*viewMatrix*vec4(o,1.); open*=mix(1.,mix(.4,1.,smoothstep(-.45,.05,at.x/at.w)),uWide);      // fainter right behind the block, so it stands out
+      done(p,pal((b>1.6?.95:b>1.?.62:b>.9?.9:.4)+.3*flash)*b*light*mix(.24,.85,near)*open,b>.9&&b<1.?${phone ? '.0075' : '.0095'}:b>1.?${phone ? '.0135' : '.019'}:${phone ? '.0115' : '.0155'},${phone ? '1.5' : '1.3'}); }`);
 }
 if (M.zone === 2) {      // jellyfish: bell, rim, arms and tentacles. jc = middle and size, a = how far down, angle, radius; k = seed, brightness
   const J = phone ? [[-1.35, 1.1, -3.5, .62], [1.5, 1.5, -4.5, .62], [1.75, -.7, -4, .5], [-2.1, -.9, -6, .6], [.2, 2.1, -8, .7]] : [[-1.1, 1.55, -3.4, .8], [3.1, 1.75, -2.6, .72], [4.6, -.5, -4.5, .8], [1.4, 2.5, -7, .95], [-3, -.7, -6.5, .85], [6.6, 1.9, -8, 1], [2.6, -1.9, -6, .6], [-5.5, 2.2, -9, .9]], P = [];
@@ -110,12 +114,12 @@ const spin = (dx, dy) => { G.premultiply(q1.setFromAxisAngle(AY, dx * .008)).pre
 const hero = document.querySelector('.mhero'), grab = document.createElement('div'); grab.className = 'grab'; hero.prepend(grab);      // the part of the screen where a finger turns the block; elsewhere it scrolls
 function size() { const W = canvas.clientWidth, Hh = canvas.clientHeight; if (!W || W === w && Math.abs(Hh - h) < (phone ? 90 : 1)) return; w = W; h = Hh; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); cam.aspect = w / h;
   const wide = w > 800, g = Math.max(70, rad * .9 * h / (2 * Math.tan(cam.fov * Math.PI / 360)) / far0()); grab.style.cssText = `width:${2 * g}px;height:${2 * g}px;left:${w * (wide ? .7 : .5) - g}px;top:${h * (wide ? .5 : .3) - g}px` }
-const far0 = () => w > 800 ? 8.6 * Math.max(1, 1.7 / cam.aspect) : 10.4;
+const far0 = () => (w > 800 ? 8.6 * Math.max(1, 1.7 / cam.aspect) : 10.4) * (M.zone === 1 ? .68 : 1);      // Twilight is seen from closer up, in front of its school
 function frame(now) {
   raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || .016), mo = still.matches ? 0 : 1; last = now; size(); if (!w) return;
   const k = still.matches ? 1 : 1 - Math.exp(-dt * 5), wide = w > 800; S += (clamp(scrollY / h) - S) * k; px += (mx - px) * k; py += (my - py) * k; if (!down && mo && (vx || vy)) { spin(vx * dt, vy * dt); const f = Math.exp(-dt * 2.6); vx *= f; vy *= f; if (Math.hypot(vx, vy) < 4) vx = vy = 0 } Q.slerp(G, still.matches ? 1 : 1 - Math.exp(-dt * 14)); if (mo) U.uT.value += dt;
   const t = U.uT.value, dist = far0(); U.uRot.value.setFromMatrix4(m4.makeRotationFromQuaternion(q2.copy(Q).multiply(q1.setFromAxisAngle(AY, .62 + t * .07 * mo + S * 1.2)))); U.uWide.value = +wide; U.uScroll.value = S; U.uProj.value = h * R.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)); water.uAsp.value = cam.aspect;
-  const e = [-.05, .34, .1, .17, .16][M.zone] + py * -.06 + S * .12; cam.position.set(px * .7, Math.sin(e) * dist, Math.cos(e) * dist); cam.lookAt(0, 0, 0); cam.setViewOffset(w, h, wide ? -.2 * w : 0, wide ? 0 : .2 * h, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.render(sc, cam); frames++;
+  const e = [-.05, .13, .1, .17, .16][M.zone] + py * -.06 + S * .12; cam.position.set(px * .7, Math.sin(e) * dist, Math.cos(e) * dist); cam.lookAt(0, 0, 0); cam.setViewOffset(w, h, wide ? -.2 * w : 0, wide ? 0 : .2 * h, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.render(sc, cam); frames++;
   const E = U.uRot.value.elements; v.set(0, Math.min(...half.map((a, i) => a / Math.max(1e-4, Math.abs(E[i * 3 + 1])))) + .1, 0).project(cam);      // the label's line meets the block wherever its top is now
   const X = (v.x + 1) / 2 * w, Y = Math.max(132, (1 - v.y) / 2 * h), o = tag.firstElementChild.offsetWidth; tag.style.opacity = 1 - clamp(S * 3); tag.style.transform = `translate(${clamp(X, o / 2 + 8, w - o / 2 - 8)}px,${Y}px)`;
 }
