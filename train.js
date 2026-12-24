@@ -3,12 +3,12 @@ const $ = id => document.getElementById(id), N = (x, d = 0) => x.toLocaleString(
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('src');
 const API = 'https://api.github.com/repos/viperdevAI/viperfish/contents/status.json?ref=status', RAW = 'https://raw.githubusercontent.com/viperdevAI/viperfish/status/status.json';
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e };
-let S = null, pick = null, dc = null, sel = -2, failed = false;
+let S = null, pick = null, dc = null, sel = -2, failed = false, got = 0, misses = 0;
 
 async function get(url, headers) { const r = await fetch(url, { headers, cache: 'no-cache' }); if (!r.ok) throw Error(r.status); const s = await r.json(); if (!s.t || !s.runs) throw Error('bad data'); return s }
 async function load() {
-  try { S = LOCAL ? await get(LOCAL) : await get(API, { Accept: 'application/vnd.github.raw+json' }).catch(() => get(RAW)); failed = false }     // GitHub's API is fresher but limits each visitor; the raw copy can lag 5 minutes
-  catch { failed = true }
+  try { S = LOCAL ? await get(LOCAL) : await get(API, { Accept: 'application/vnd.github.raw+json' }).catch(() => get(RAW)); failed = false; got = Date.now() / 1000; misses = 0 }     // GitHub's API is fresher but limits each visitor; the raw copy can lag 5 minutes
+  catch { failed = true; if (++misses < 6) setTimeout(load, 5000) }      // a laptop that just woke up has no internet for a moment: ask again soon
   draw();
 }
 const dur = s => s < 90 ? 'about a minute' : s < 5400 ? `about ${Math.round(s / 60)} min` : `about ${N(s / 3600, 1)} hours`;
@@ -19,7 +19,7 @@ const list = (dl, rows) => dl.replaceChildren(...rows.filter(r => r[1] != null).
 function draw() {
   const now = Date.now() / 1000;
   if (!S) { if (failed) { $('state').dataset.s = 'offline'; $('state').lastChild.textContent = 'No data'; $('doing').textContent = 'Could not reach the training data. Trying again in a moment.' } return }
-  const age = now - S.t, off = age > 1500, r = S.runs[0], st = off ? 'offline' : r.state;
+  const age = now - S.t, off = age > 1500 && (got - S.t > 1500 || misses > 5), r = S.runs[0], st = off ? 'offline' : r.state;
   $('state').dataset.s = st; $('state').lastChild.textContent = `${WORD[st]} · updated ${ago(age)}`;
   $('title').textContent = `${S.model} ${r.id}`;
   $('doing').textContent = r.state === 'finished' ? 'Training is finished.' : [r.doing, r.stage !== r.doing && r.stage].filter(Boolean).join(' · ').replace(' · Train', '') || 'Waiting to start.';
@@ -70,4 +70,4 @@ document.querySelectorAll('.zoom button').forEach(b => b.onclick = () => focus(+
 
 load(); setInterval(() => document.hidden || load(), 90000); setInterval(() => document.hidden || draw(), 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load() }); addEventListener('resize', () => S && draw());
-import('./datacenter.js?v=6').then(m => { dc = m.create($('dc'), { onPick: i => focus(sel === i ? -1 : i), onZoom: zoomed, tags: pins }); window.__dc = dc; if (S) draw() }).catch(e => { console.error(e); document.querySelector('.rack').hidden = true });      // no WebGL: the numbers still work
+import('./datacenter.js?v=7').then(m => { dc = m.create($('dc'), { onPick: i => focus(sel === i ? -1 : i), onZoom: zoomed, tags: pins }); window.__dc = dc; if (S) draw() }).catch(e => { console.error(e); document.querySelector('.rack').hidden = true });      // no WebGL: the numbers still work

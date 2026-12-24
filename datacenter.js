@@ -71,7 +71,7 @@ export function create(canvas, { onPick, onZoom, tags }) {
     uniform float uT,uProj,uZ,uMem,uLoad,uA,uBlur,uSel,uPx,uOff; attribute vec3 nn,col; attribute vec4 inf; attribute vec2 fc; varying vec3 vC; varying float vS;
     void main(){
       float kd=inf.x,h=inf.y,ex=inf.z,bay=inf.w; vec3 p=position,c=col,n=nn; bool blade=kd>.5&&kd<1.5, shell=kd>4.5&&kd<5.5;
-      // fans follow the Mac's real rpm, in slow motion. Each dot is drawn at its own moment of the last frame, which is what motion blur is
+      // fans turn at the Mac's real rpm. Each dot is drawn at its own moment of the last frame, which is what motion blur is
       if(blade){ float a=uA+uBlur*h, s=sin(a), k=cos(a); vec2 d=vec2(p.x-fc.x,fc.y-p.z); p.x=fc.x+d.x*k-d.y*s; p.z=fc.y-d.x*s-d.y*k; c*=mix(1.,.72,min(1.,uBlur*.5)); }
       vec3 vd=normalize(cameraPosition-p); vec4 mv=viewMatrix*vec4(p,1.); float nv=dot(n,vd), solid=step(.25,dot(n,n));
       vec3 lamp=normalize(vec3(-.55,.7,.5)*mat3(viewMatrix)); float lit=mix(1.,.55+.6*max(dot(n,lamp),0.)+1.1*pow(max(dot(n,normalize(lamp+vd)),0.),30.),solid);
@@ -103,8 +103,7 @@ export function create(canvas, { onPick, onZoom, tags }) {
     const a = V(Math.min(1, Math.floor(Z))), b = V(Math.min(2, Math.floor(Z) + 1)), q = Z >= 2 ? 1 : ease(Z % 1), g = {}; for (const n of ['x', 'y', 'z', 'th', 'e']) g[n] = mix(a[n], b[n], q); g.r = Math.exp(mix(Math.log(a.r), Math.log(b.r), q));      // zoom evenly: by ratio, not by distance
     if (Z >= 2) Object.assign(g, b); if (!cur) cur = { ...g }; const m = still.matches ? 1 : 1 - Math.exp(-dt * 9); for (const n in g) cur[n] += (g[n] - cur[n]) * m;
     const th = rad(cur.th + yaw + sway * 7 + 5 * Math.sin(t * .22) * mo), e = rad(clamp(cur.e + pit, 4, 86)); at.set(cur.x, cur.y, cur.z); cam.position.set(at.x + Math.sin(th) * Math.cos(e) * cur.r, at.y + Math.sin(e) * cur.r, at.z + Math.cos(th) * Math.cos(e) * cur.r); cam.lookAt(at); cam.updateMatrixWorld();
-    rpm += (d.fan - rpm) * (1 - Math.exp(-dt * .9)); if (rpm < 1) rpm = 0; const step = rpm / 40 / 60 * TAU * dt * mo;      // 40 times slower than the real fan: at full speed the blades blur into a still ring
-     ang = (ang - step) % TAU; U.uA.value = ang; U.uBlur.value = Math.min(step, TAU);
+    rpm += (d.fan - rpm) * (1 - Math.exp(-dt * .9)); if (rpm < 1) rpm = 0; const step = rpm / 60 * TAU * dt * mo; ang = (ang - step) % TAU; U.uA.value = ang; U.uBlur.value = Math.min(step, TAU);
     U.uT.value = t; U.uZ.value = Z; U.uSel.value = sel; U.uLoad.value = d.load; U.uMem.value = d.mem * 6; U.uOff.value = +!!d.off; U.uProj.value = h * R.getPixelRatio() / (2 * Math.tan(rad(cam.fov) / 2)); U.uPx.value = SC * h / (2 * Math.tan(rad(cam.fov) / 2)) / cur.r;
     R.render(sc, cam); frames++;
     const pin = (el, x, y, z, o) => { v.set(x, y, z).project(cam); const X = (v.x + 1) / 2 * w, Y = (1 - v.y) / 2 * h, ew = el.offsetWidth; el.style.opacity = o; el.style.transform = `translate(${clamp(X - ew / 2, 6, w - ew - 6)}px,${Y}px)` };
