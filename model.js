@@ -2,8 +2,8 @@
 // data-m on <body> picks the model. Without WebGL the page is plain text on a dark background.
 import * as T from 'three';
 const M = {   // n = dots along x, y, z (their product is the parameter count in millions)   pal = dark to bright   glow, bg = the water   state: 1 out now, 2 training now, 3 to come
-  sunlight: { n: [15, 10, 10], pal: ['#b8480f', '#ff9a2e', '#ffe08a', '#fff8e0'], glow: '#4a3208', bg: '#080603', zone: 0, state: 1 },
-  twilight: { n: [20, 10, 20], pal: ['#2250d8', '#4596ff', '#8fd0ff', '#eaf7ff'], glow: '#0e3a63', bg: '#030810', zone: 1, state: 2 },
+  sunlight: { n: [15, 10, 10], pal: ['#b8480f', '#ff9a2e', '#ffe08a', '#fff8e0'], glow: '#6b480c', bg: '#080603', zone: 0, state: 1 },
+  twilight: { n: [20, 10, 20], pal: ['#2250d8', '#4596ff', '#8fd0ff', '#eaf7ff'], glow: '#0a2c50', bg: '#02060d', zone: 1, state: 2 },
   midnight: { n: [25, 16, 20], pal: ['#5226c9', '#9a4dff', '#d276ff', '#ffe0ff'], glow: '#34104f', bg: '#06030c', zone: 2, state: 3 },
   abyssal: { n: [28, 20, 25], pal: ['#1a2fb8', '#3560ff', '#5b8cff', '#d6e3ff'], glow: '#0c1f66', bg: '#02040c', zone: 3, state: 3 },
   hadal: { n: [40, 25, 35], pal: ['#0b6d86', '#17bfae', '#46ffd6', '#e6fff9'], glow: '#053b3a', bg: '#010706', zone: 4, state: 3 },
@@ -40,11 +40,23 @@ const grid = (n, x0, x1, z0, z1) => { const P = []; for (let i = 0; i < n; i++) 
 const noise = /* glsl */`float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
   vec3 wave(vec2 q,float t){ vec3 o=vec3(q.x,0.,q.y); for(int i=0;i<6;i++){ float f=float(i), k=1.05*pow(1.42,f), am=.24*pow(.64,f), an=2.6+1.1*sin(f*2.4+.4); vec2 d=vec2(cos(an),sin(an)); float ph=k*dot(d,q)-sqrt(k*2.6)*t+f*f*1.7; o+=vec3(d.x*.7*am*cos(ph),am*sin(ph),d.y*.7*am*cos(ph)); } return o; }`;
 const GN = phone ? 110 : 190, far = 'smoothstep(-19.,-7.,p.z)*smoothstep(5.5,2.5,p.z)', lo = phone ? '1.8' : '1.3';
-if (M.zone === 0) points(grid(GN, -13, 13, 5, -19), noise + `attribute float h; void main(){ vec3 p=wave(position.xz,uT*.8); float y=p.y; p.y=y*1.15-1.75; done(p,pal(.3+y*1.25)*(.2+.75*smoothstep(-.3,.45,y))*mix(.6,1.2,h)*${far},.03,${lo}); }`);
-if (M.zone === 1) {
-  points(grid(GN, -13, 13, 5, -19), noise + `attribute float h; void main(){ vec3 p=wave(position.xz,uT*.55); float y=p.y; p.y=${phone ? '1.45' : '2.35'}-y*${phone ? '.7' : '.9'}; done(p,pal(.35-y*1.1)*(.16+.7*smoothstep(-.1,.45,-y))*mix(.5,1.2,h)*${far},.028,${lo}); }`);      // the surface, from below
-  const P = []; for (let s = 0; s < (phone ? 16 : 30); s++) { const x = mix(-7, 7, rnd()), z = mix(-9, -1.5, rnd()), w = mix(.06, .2, rnd()); for (let i = 0; i < 110; i++) { const u = rnd(); P.push([x + u * 1.5 + (rnd() - .5) * w * (1 + 2 * u), (phone ? 1.4 : 2.3) - u * 5, z, u, s, rnd()]) } }
-  points(geo(P, [['position', 3], ['a', 3]]), `attribute vec3 a; void main(){ float f=.5+.5*sin(uT*.35+a.y*2.3); done(position,pal(.65)*.5*pow(1.-a.x,1.7)*f*mix(.4,1.,a.z),.02,${lo}); }`);      // the last of the daylight
+const shafts = (n, top, len, b) => { const P = []; for (let s = 0; s < n; s++) { const x = mix(-7, 7, rnd()), z = mix(-9, -1.5, rnd()), w = mix(.06, .22, rnd()); for (let i = 0; i < 120; i++) { const u = rnd(); P.push([x + u * 1.5 + (rnd() - .5) * w * (1 + 2 * u), top - u * len, z, u, s, rnd()]) } }
+  points(geo(P, [['position', 3], ['a', 3]]), `attribute vec3 a; void main(){ float f=.5+.5*sin(uT*.35+a.y*2.3); done(position,pal(.65)*${b}*sin(3.14*min(1.,a.x*4.+.12)*.5)*pow(1.-a.x,1.5)*f*mix(.4,1.,a.z),.02,${lo}); }`) };
+if (M.zone === 0) {      // just under the surface: the waves from below, close and bright, with daylight pouring through
+  points(grid(GN, -13, 13, 5, -19), noise + `attribute float h; void main(){ vec3 p=wave(position.xz,uT*.75); float y=p.y, web=pow(1.-abs(2.*ns(position.xz*1.5+vec2(uT*.22,-uT*.16))-1.),5.); p.y=${phone ? '1.3' : '1.75'}-y*${phone ? '.7' : '1.05'}; done(p,pal(.4-y*1.1+.4*web)*(.24+.8*smoothstep(-.15,.42,-y)+.55*web)*mix(.6,1.2,h)*${far},.03,${lo}); }`);
+  shafts(phone ? 22 : 44, phone ? 1.3 : 1.8, 5.2, '.75');
+}
+if (M.zone === 1) {      // far below it: the surface is out of sight, a little daylight still gets down, and lanternfish carry their own
+  shafts(phone ? 9 : 16, phone ? 3 : 3.6, 6.5, '.3');
+  const P = [], F = phone ? 26 : 54, span = phone ? 9 : 17;
+  for (let f = 0; f < F; f++) { const lane = f % 3, c = [rnd() * span, [.95, -1.25, -.2][lane] * (phone ? .8 : 1.15) + (rnd() - .5) * .9, mix(-1.8, -6.5, rnd()), rnd()], put = (x, y, z, b) => P.push([x, y, z, ...c, b]), size = mix(.8, 1.25, rnd()), hgt = x => .095 * Math.sqrt(Math.max(0, 1 - ((x + .06) / .27) ** 2)) + .012;
+    for (let i = 0; i < 84; i++) { const x = mix(-.32, .2, rnd()), a = rnd() * TAU; put(x * size, Math.sin(a) * hgt(x) * size, Math.cos(a) * hgt(x) * .45 * size, .3) }
+    for (let i = 0; i < 26; i++) { const u = rnd(), q = rnd() < .5 ? 1 : -1; put((.2 + u * .13) * size, q * u * .1 * size, 0, .32) }                      // forked tail
+    for (let i = 0; i < 9; i++) put((-.24 + i * .048) * size, -hgt(-.24 + i * .048) * .8 * size, 0, 1.7);                                                // the row of lights along the belly
+    for (let i = 0; i < 5; i++) put(-.25 * size, .02 * size, (i % 2 ? .03 : -.03) * size, 1.5) }                                                          // eye
+  points(geo(P, [['position', 3], ['c', 4], ['b', 1]]), `attribute vec4 c; attribute float b; void main(){ float S=${span.toFixed(1)}, x=mod(c.x-uT*(.16+.1*c.w),S), edge=smoothstep(0.,1.5,x)*smoothstep(S,S-1.5,x); x-=S*.5${phone ? '' : '-1.2'};
+    vec3 p=vec3(x,c.y+.16*sin(uT*.35+c.x*.9)+.04*sin(uT*.8+c.w*20.),c.z)+position; p.z+=.05*sin(uT*(5.+2.*c.w)+position.x*9.+c.w*40.)*smoothstep(-.2,.3,position.x);
+    done(p,pal(b>1.?.95:.5)*b*edge*(b>1.?.75+.25*sin(uT*1.3+c.w*30.):1.)*mix(.4,1.1,smoothstep(-7.,-1.8,c.z)),b>1.?.026:.017,${lo}); }`);
 }
 if (M.zone === 2) {      // jellyfish: bell, rim, arms and tentacles. jc = middle and size, a = how far down, angle, radius; k = seed, brightness
   const J = phone ? [[-1.35, 1.1, -3.5, .62], [1.5, 1.5, -4.5, .62], [1.75, -.7, -4, .5], [-2.1, -.9, -6, .6], [.2, 2.1, -8, .7]] : [[-1.1, 1.55, -3.4, .8], [3.1, 1.75, -2.6, .72], [4.6, -.5, -4.5, .8], [1.4, 2.5, -7, .95], [-3, -.7, -6.5, .85], [6.6, 1.9, -8, 1], [2.6, -1.9, -6, .6], [-5.5, 2.2, -9, .9]], P = [];
@@ -74,7 +86,7 @@ if (M.zone === 4) points(grid(phone ? 130 : 230, -8.5, 8.5, 5, -19), noise + `at
 // the water: a glow from above that dims with depth. The sunlit zone still gets rays
 sc.add(Object.assign(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uT: U.uT, a: { value: lin(M.bg) }, g: { value: lin(M.glow) }, uAsp: { value: 1 } }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,1.,1.); }',
   fragmentShader: `varying vec2 v; uniform float uT,uAsp; uniform vec3 a,g; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-    void main(){ vec2 q=vec2((v.x-.62)*uAsp,v.y-1.12); float r=length(q), k=exp(-r*r*${[1.6, 1.9, 2.6, 3, 3.4][M.zone].toFixed(1)}), an=atan(q.x,-q.y); float ray=${M.zone < 2 ? `(.5+.5*sin(an*17.+uT*.12))*(.5+.5*sin(an*29.-uT*.17+1.))*smoothstep(1.5,.2,r)*${M.zone ? '.5' : '.9'}` : '0.'};
+    void main(){ vec2 q=vec2((v.x-.62)*uAsp,v.y-1.12); float r=length(q), k=exp(-r*r*${[1.6, 1.9, 2.6, 3, 3.4][M.zone].toFixed(1)}), an=atan(q.x,-q.y); float ray=${M.zone < 2 ? `(.5+.5*sin(an*17.+uT*.12))*(.5+.5*sin(an*29.-uT*.17+1.))*smoothstep(1.5,.2,r)*${M.zone ? '.2' : '.9'}` : '0.'};
     gl_FragColor=vec4(a+g*(k*.9+ray*.55)+(h(gl_FragCoord.xy)-.5)/255.,1.); }` })), { frustumCulled: false, renderOrder: -1 }));
 const water = sc.children.at(-1).material.uniforms;
 
@@ -84,7 +96,7 @@ function frame(now) {
   raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || .016), mo = still.matches ? 0 : 1; last = now; size(); if (!w) return;
   const k = still.matches ? 1 : 1 - Math.exp(-dt * 5), wide = w > 800; S += (clamp(scrollY / h) - S) * k; px += (mx - px) * k; py += (my - py) * k; turn += (tTurn - turn) * k; if (mo) U.uT.value += dt;
   const t = U.uT.value, dist = (wide ? 8.6 : 10.4) * (wide ? Math.max(1, 1.7 / cam.aspect) : 1); U.uAng.value = .62 + t * .07 * mo + turn + S * 1.2; U.uWide.value = +wide; U.uScroll.value = S; U.uProj.value = h * R.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)); water.uAsp.value = cam.aspect;
-  const e = [.2, .06, .1, .17, .16][M.zone] + py * -.06 + S * .12; cam.position.set(px * .7, Math.sin(e) * dist, Math.cos(e) * dist); cam.lookAt(0, 0, 0); cam.setViewOffset(w, h, wide ? -.2 * w : 0, wide ? 0 : .2 * h, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.render(sc, cam); frames++;
+  const e = [-.05, .08, .1, .17, .16][M.zone] + py * -.06 + S * .12; cam.position.set(px * .7, Math.sin(e) * dist, Math.cos(e) * dist); cam.lookAt(0, 0, 0); cam.setViewOffset(w, h, wide ? -.2 * w : 0, wide ? 0 : .2 * h, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.render(sc, cam); frames++;
   v.set(0, H / 2 + .1, 0).project(cam); const X = (v.x + 1) / 2 * w, Y = (1 - v.y) / 2 * h, o = tag.firstElementChild.offsetWidth; tag.style.opacity = 1 - clamp(S * 3); tag.style.transform = `translate(${clamp(X, o / 2 + 8, w - o / 2 - 8)}px,${Y}px)`;
 }
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth * 2 - 1; my = 1 - e.clientY / innerHeight * 2 } });
