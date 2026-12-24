@@ -1,82 +1,113 @@
-// Four VCUs in a rack: a two-fan, X-fronted card in the style of a founders edition, with the Viperfish mark. Fan speed and glow follow the real Mac.
+// The data center, in the home page's dots: a Mac mini (same shape and colours as on the home page) with four VCUs inside.
+// zoom: 0 = outside the Mac mini, 1 = all four VCUs, 2 = one VCU. One unit is about a centimetre of Mac mini; the cards are not to scale.
 import * as T from 'three';
-const CW = 3.04, CH = 1.37, CD = .42, FR = .585, FX = .82;
-const tex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t };
-const star = (g, x, y, r, a, b) => { g.beginPath(); for (let i = 0; i < 16; i++) { const q = i * Math.PI / 8 - Math.PI / 2, d = i % 2 ? r * .6 : i % 4 ? r * .88 : r; g.lineTo(x + Math.cos(q) * d, y + Math.sin(q) * d) } g.closePath(); g.fillStyle = a; g.fill();
-  g.fillStyle = b; for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.beginPath(); for (const [u, v] of [[0, 0], [.22, .37], [.37, .37], [.37, .22]]) g.lineTo(x + sx * u * r, y + sy * v * r); g.fill() } };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, ease = x => (x = clamp(x), x * x * (3 - 2 * x)), rad = d => d * Math.PI / 180, TAU = Math.PI * 2;
+const col = h => { const c = new T.Color().setStyle(h, T.LinearSRGBColorSpace); return [c.r, c.g, c.b] }, PAL = ['#2fe6c4', '#3f6cff', '#7cc4ff', '#ffdc7a'].map(col), ICE = col('#eef7ff'), TEAL = col('#46ffd6'), SKY = col('#8fd0ff'), DEEP = col('#3f6cff'), GOLD = col('#ffdc7a');
+const pal = k => { k = clamp(k) * 2.999; const i = Math.floor(k); return [0, 1, 2].map(j => mix(PAL[i][j], PAL[i + 1][j], k - i)) };
+const APPLE = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701';
+const CW = 3.04, CH = 1.37, CD = .42, FR = .585, FX = .82, BAY = [[-1.78, 4], [1.78, 4], [-1.78, 1.78], [1.78, 1.78]], BZ = 1.2, MID = 2.72;
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-export function create(canvas, onPick) {
-  const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' }); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
-  const sc = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, .1, 60); sc.background = new T.Color('#04070d'); sc.fog = new T.Fog('#04070d', 11, 24);
-  { // soft boxes for the metal to reflect
-    const e = new T.Scene(); e.background = new T.Color('#0a1420'); const box = (x, y, z, w, h, c, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); e.add(m) };
-    box(0, 7, 3, 9, 2.5, '#dcecff', 9); box(-7, 1, 4, 2, 7, '#8fd0ff', 5); box(7, 1, 4, 2, 7, '#5b8cff', 4); box(0, -5, 5, 8, 1, '#46ffd6', 1.2); box(0, 1, 9, 5, .7, '#ffffff', 4);
-    const p = new T.PMREMGenerator(R); sc.environment = p.fromScene(e, .03).texture; p.dispose() }
-  const key = new T.DirectionalLight('#e6f2ff', 2.2); key.position.set(3, 6, 7); sc.add(key);
-  const std = (color, metalness, roughness, x) => new T.MeshStandardMaterial({ color, metalness, roughness, ...x });
-  const M = { frame: std('#39414b', 1, .36), silver: std('#dfe6ee', .85, .28), black: std('#0c0f13', .5, .55), fin: std('#2a3038', .9, .45), blade: std('#171b21', .35, .42, { side: 2 }), rack: std('#141a22', .8, .5), gold: std('#d9a441', 1, .3), glow: new T.MeshBasicMaterial({ color: '#46ffd6' }), led: new T.MeshBasicMaterial({ color: '#8fd0ff' }) };
-  const add = (p, g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o };
-  const rr = (s, w, h, r) => { s.moveTo(-w + r, -h); s.lineTo(w - r, -h); s.quadraticCurveTo(w, -h, w, -h + r); s.lineTo(w, h - r); s.quadraticCurveTo(w, h, w - r, h); s.lineTo(-w + r, h); s.quadraticCurveTo(-w, h, -w, h - r); s.lineTo(-w, -h + r); s.quadraticCurveTo(-w, -h, -w + r, -h); return s };
+function build(small) {
+  const P = [];      // x y z, normal, colour, kind, extra, bay, fan centre
+  const put = (x, y, z, n, c, b, kind = 0, ex = 0, bay = -1, fx = 0, fy = 0) => P.push([x, y, z, ...n, c[0] * b, c[1] * b, c[2] * b, kind, rnd(), ex, bay, fx, fy]);
+  const along = (Q, gap, f, open) => { if (!open) Q = [...Q, Q[0]]; let left = 0; for (let i = 1; i < Q.length; i++) { const A = Q[i - 1], B = Q[i], l = Math.hypot(B[0] - A[0], B[1] - A[1]); let at = left; for (; at < l; at += gap) f(mix(A[0], B[0], at / l), mix(A[1], B[1], at / l)); left = at - l } };
+  const box = (hx, hy, r) => { const Q = []; for (const [sx, sy, a] of [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]]) for (let k = 0; k <= 9; k++) Q.push([sx * (hx - r) + Math.cos(rad(a + k * 10)) * r, sy * (hy - r) + Math.sin(rad(a + k * 10)) * r]); return Q };
+  const inR = (x, y, hx, hy, r) => Math.hypot(Math.max(0, Math.abs(x) - hx + r), Math.max(0, Math.abs(y) - hy + r)) <= r && Math.abs(x) <= hx && Math.abs(y) <= hy;
 
-  // shared parts
-  const face = rr(new T.Shape(), CW / 2, CH / 2, .07); for (const x of [-FX, FX]) face.holes.push(new T.Path().absarc(x, 0, FR + .035, 0, 7, true));
-  const frameG = new T.ExtrudeGeometry(face, { depth: CD - .06, bevelEnabled: true, bevelSize: .025, bevelThickness: .025, bevelSegments: 3, curveSegments: 48 });
-  const limb = new T.Shape([[.012, .03], [.265, .585], [.405, .585], [.375, .47]].map(p => new T.Vector2(...p))), limbG = new T.ExtrudeGeometry(limb, { depth: .03, bevelEnabled: true, bevelSize: .012, bevelThickness: .014, bevelSegments: 2 });
-  const bl = new T.Shape(); bl.moveTo(.15, -.05); bl.bezierCurveTo(.3, -.14, .45, -.08, .56, .1); bl.lineTo(.53, .27); bl.bezierCurveTo(.42, .13, .28, .08, .14, .09); const bladeG = new T.ExtrudeGeometry(bl, { depth: .012, bevelEnabled: false, curveSegments: 14 }); bladeG.rotateX(-.42);
-  const ringG = new T.TorusGeometry(FR + .012, .022, 10, 72), rimG = new T.TorusGeometry(FR - .02, .008, 6, 72), hubG = new T.CylinderGeometry(.17, .185, .09, 40).rotateX(Math.PI / 2), finG = new T.BoxGeometry(.012, CH - .14, .16);
-  const hubT = tex(256, 256, g => { g.fillStyle = '#0d1116'; g.fillRect(0, 0, 256, 256); star(g, 128, 128, 104, '#1f2a38', '#a9d8ff') }), hubF = new T.CircleGeometry(.155, 40), hubM = new T.MeshBasicMaterial({ map: hubT });
-  const topT = tex(1024, 96, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#dff1ff'; g.font = '600 62px Geist, system-ui, sans-serif'; g.textBaseline = 'middle'; g.letterSpacing = '16px'; g.fillText('VIPERFISH', 20, 50) });
-  const haloT = tex(128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, '#fff'); q.addColorStop(.35, '#ffffff55'); q.addColorStop(1, '#fff0'); g.fillStyle = q; g.fillRect(0, 0, 128, 128) });
-  const halo = (p, c, w, h, x, y, z, o) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: haloT, color: c, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); p.add(m); return m };
+  // ----- the Mac mini. kind 5 = shell. Teal at the bottom, blue, then yellow toward the back of the top, like the home page
+  { const g = small ? .15 : .105, W = 6.35, r = 2.55, side = (x, z) => { const a = Math.max(0, Math.abs(x) - W + r) * Math.sign(x), b = Math.max(0, Math.abs(z) - W + r) * Math.sign(z), l = Math.hypot(a, b) || 1; return [a / l, 0, b / l] }, hue = y => pal(.6 * y / 5), lid = z => pal(.6 + .4 * (.5 - z / 12.7));
+    along(box(W, W, r), g * .62, (x, z) => { put(x, 4.95, z, side(x, z), lid(z), .75, 5); put(x, .67, z, side(x, z), hue(.67), .75, 5) });
+    const rows = Math.round(4.28 / (g * 1.5)); for (let i = 1; i < rows; i++) along(box(W, W, r), g * 1.5, (x, z) => put(x, .67 + 4.28 * i / rows, z, side(x, z), hue(.67 + 4.28 * i / rows), .42, 5));
+    const n = Math.round(12.7 / (g * 1.55)); for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) { const x = (i + .5) / n * 12.7 - 6.35, z = (k + .5) / n * 12.7 - 6.35; if (inR(x, z, 6.28, 6.28, 2.48)) put(x, 5, z, [0, 1, 0], lid(z), .34, 5) }
+    const pen = document.createElement('canvas').getContext('2d'), logo = new Path2D(APPLE); for (let x = -1.85; x < 1.85; x += g * .72) for (let z = -1.85; z < 1.85; z += g * .72) if (pen.isPointInPath(logo, x / 3.7 * 24 + 12, z / 3.7 * 24 + 12)) put(x, 5.01, z, [0, 1, 0], ICE, .4, 5);
+    for (const [R, y] of [[5.36, .55], [4.7, 0]]) for (let i = 0, m = Math.round(TAU * R / (g * .9)); i < m; i++) { const a = i / m * TAU; put(Math.cos(a) * R, y, Math.sin(a) * R, [Math.cos(a), 0, Math.sin(a)], PAL[0], .4, 5) }
+    for (const x of [-3.8, -2.3]) along(box(.18, .46, .17), .1, (a, b) => put(x + a, 2.25 + b, 6.38, [0, 0, 1], ICE, .85, 5)); for (let i = 0; i < 14; i++) put(3.5 + Math.cos(i * .4488) * .25, 2.25 + Math.sin(i * .4488) * .25, 6.38, [0, 0, 1], ICE, .85, 5); for (let i = 0; i < 9; i++) put(2.3 + (i % 3 - 1) * .05, 2.25 + (Math.floor(i / 3) - 1) * .05, 6.39, [0, 0, 1], ICE, 1.3, 5) }
 
-  const cards = [], fans = [], glows = [];
-  for (let i = 0; i < 4; i++) {
-    const bay = new T.Group(), c = new T.Group(); bay.add(c); sc.add(bay); c.userData.i = i;
-    const f = add(c, frameG, M.frame, 0, 0, -CD / 2); f.userData.i = i;
-    add(c, new T.BoxGeometry(CW - .12, CH - .1, .05), M.black, 0, 0, -CD / 2 - .03);
-    const fins = new T.InstancedMesh(finG, M.fin, 74), mx = new T.Matrix4(); for (let k = 0; k < 74; k++) fins.setMatrixAt(k, mx.makeTranslation(-CW / 2 + .06 + k * (CW - .12) / 73, 0, -.13)); c.add(fins);
-    for (const x of [-FX, FX]) {
-      add(c, ringG, M.silver, x, 0, CD / 2 - .02); glows.push(add(c, rimG, M.led, x, 0, CD / 2 - .035));
-      const fan = new T.Group(); fan.position.set(x, 0, .07); c.add(fan); fans.push({ g: fan, v: 0, a: x > 0 ? .3 : 0 });
-      const b = new T.InstancedMesh(bladeG, M.blade, 7); for (let k = 0; k < 7; k++) b.setMatrixAt(k, mx.makeRotationZ(k * Math.PI * 2 / 7)); fan.add(b); add(fan, hubG, M.black, 0, 0, .04); add(fan, hubF, hubM, 0, 0, .087);
+  // ----- four cards
+  const g = small ? .046 : .034, zf = CD / 2, limb = [[.012, .03], [.265, .585], [.405, .585], [.375, .47]], inLimb = (x, y) => { x = Math.abs(x); y = Math.abs(y); let c = false; for (let i = 0, j = 3; i < 4; j = i++) if ((limb[i][1] > y) !== (limb[j][1] > y) && x < (limb[j][0] - limb[i][0]) * (y - limb[i][1]) / (limb[j][1] - limb[i][1]) + limb[i][0]) c = !c; return c };
+  BAY.forEach(([X, Y], bay) => {
+    const p = (x, y, z, n, c, b, k, ex, fx, fy) => put(X + x, Y + y, BZ + z, n, c, b, k, ex, bay, X + (fx || 0), Y + (fy || 0)), F = [0, 0, 1], tint = y => pal(.36 + .3 * (y / CH + .5));
+    along(box(CW / 2, CH / 2, .07), g * .8, (x, y) => { p(x, y, zf, F, SKY, .8); p(x, y, -zf, F, DEEP, .4) });
+    for (const z of [-.5, 0, .5]) along(box(CW / 2, CH / 2, .07), g * 1.5, (x, y) => p(x, y, z * CD * .55, [Math.abs(x) > CW / 2 - .02 ? Math.sign(x) : 0, Math.abs(y) > CH / 2 - .02 ? Math.sign(y) : 0, .01], tint(y), .6));
+    const nx = Math.round(CW / (g * 1.35)), ny = Math.round(CH / (g * 1.35)); for (let i = 1; i < nx; i++) for (let k = 1; k < ny; k++) { const x = i / nx * CW - CW / 2, y = k / ny * CH - CH / 2; if (Math.hypot(Math.abs(x) - FX, y) > FR + .06 && !inLimb(x, y)) p(x, y, zf, F, tint(y), .38) }
+    for (let x = -CW / 2 + .1; x < CW / 2 - .05; x += .085) for (let y = -CH / 2 + .08; y < CH / 2 - .05; y += g * 1.7) if (Math.hypot(Math.abs(x) - FX, y) < FR) p(x, y, -.1, [0, 0, 0], DEEP, .2);      // the fins behind the fans
+    for (let x = -.42; x < .42; x += g * .56) for (let y = -.6; y < .6; y += g * .56) if (inLimb(x, y)) p(x, y, zf + .03, F, ICE, .62, 4, Math.hypot(x, y));      // the Viperfish X
+    for (let i = 0; i < 16; i++) p((i % 4 - 1.5) * .014, (Math.floor(i / 4) - 1.5) * .014, zf + .04, F, TEAL, 1.2, 4, 0);
+    for (const s of [-1, 1]) {
+      const cx = s * FX; for (const [r, b, k] of [[FR + .035, .8, 0], [FR + .012, .95, 6], [FR - .012, .5, 6], [.17, .75, 0], [.12, .4, 0]]) for (let i = 0, m = Math.round(TAU * r / (g * .72)); i < m; i++) { const a = i / m * TAU; p(cx + Math.cos(a) * r, Math.sin(a) * r, r < .2 ? .16 : zf + .01, F, r < .2 ? SKY : ICE, b, k) }
+      for (let b = 0; b < 7; b++) { const m = small ? 46 : 84; for (let i = 0; i < m; i++) { const u = Math.round((i < m * .45 ? i / (m * .45) : rnd()) * 10) / 10, v = i < m * .45 ? 1 : rnd(), r = mix(.18, FR - .035, u), a = b * TAU / 7 + .62 * u * u + mix(-.02, .16 + .26 * u, v); p(cx + Math.cos(a) * r, Math.sin(a) * r, .1 + .05 * (1 - v), [0, 0, 0], v === 1 ? SKY : tint(.3), v === 1 ? .85 : .5, 1, r, cx, 0) } }
     }
-    for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const l = add(c, limbG, M.silver, 0, 0, CD / 2 - .035); l.scale.set(sx, sy, 1) }
-    halo(c, '#46ffd6', .5, .5, 0, 0, CD / 2 + .045, .55); add(c, new T.CircleGeometry(.03, 20), M.glow, 0, 0, CD / 2 + .03);
-    const n = tex(256, 96, (g, w, h) => { g.fillStyle = '#e8f3ff'; g.font = '600 58px Geist, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`VCU ${i + 1}`, w / 2, h / 2) }); add(c, new T.PlaneGeometry(.34, .1275), new T.MeshBasicMaterial({ map: n, transparent: true }), 0, -.53, CD / 2 - .003);
-    const fishy = tex(256, 256, g => star(g, 128, 128, 120, '#0a1420', '#a9d8ff')); add(c, new T.PlaneGeometry(.21, .21), new T.MeshBasicMaterial({ map: fishy, transparent: true }), 0, .5, CD / 2 - .003);
-    const top = add(c, new T.PlaneGeometry(1.5, .14), new T.MeshBasicMaterial({ map: topT, blending: T.AdditiveBlending, transparent: true }), -.55, CH / 2 + .027, .02); top.rotation.x = -Math.PI / 2;
-    add(c, new T.BoxGeometry(1.0, .09, .04), M.gold, -.5, -CH / 2 - .05, -.12); add(c, new T.BoxGeometry(.035, CH + .16, CD + .06), M.silver, -CW / 2 - .05, -.02, -.02);      // slot contacts and bracket
-    const strip = tex(1024, 112, () => { }), sm = add(bay, new T.PlaneGeometry(CW, .3325), new T.MeshBasicMaterial({ map: strip }), 0, -CH / 2 - .36, .3); sm.userData.i = i;
-    add(bay, new T.BoxGeometry(CW + .5, .4, 1.1), M.rack, 0, -CH / 2 - .36, -.26); glows.push(add(bay, new T.BoxGeometry(CW + .2, .014, .014), M.led, 0, -CH / 2 - .15, .3)); const hl = halo(bay, '#5bb8ff', CW * 1.25, CH * 2.1, 0, 0, -.62, .3);
-    const hit = add(bay, new T.BoxGeometry(CW, CH + .5, .5), new T.MeshBasicMaterial({ visible: false }), 0, -.15, 0); hit.userData.i = i; cards.push({ bay, c, strip, hit, hl });
-  }
-  // rack posts, and more racks in the dark behind
-  const posts = new T.Group(); sc.add(posts); const lights = []; { const g = new T.PlaneGeometry(1.7, 6.4), m = new T.MeshBasicMaterial({ map: tex(170, 640, (g, w, h) => { g.fillStyle = '#070c14'; g.fillRect(0, 0, w, h); for (let y = 12; y < h - 20; y += 26) { g.fillStyle = '#0c1420'; g.fillRect(10, y, w - 20, 20); for (let k = 0; k < 9; k++) if (Math.sin(y * 7.1 + k * 3.7) > .1) { g.fillStyle = ['#46ffd6', '#5b8cff', '#8fd0ff'][(y + k) % 3]; g.fillRect(20 + k * 9, y + 8, 4, 3) } } }) }); for (let i = -6; i <= 6; i++) add(sc, g, m, i * 1.95, .3, -5 - Math.abs(i % 2) * .02) }
-  const floor = add(sc, new T.PlaneGeometry(40, 20), std('#0a1018', .7, .32)); floor.rotation.x = -Math.PI / 2;
+    for (let y = -CH / 2 - .1; y < CH / 2 + .06; y += g * 1.1) for (const z of [-.2, -.07, .07, .2]) p(-CW / 2 - .06, y, z, [0, 0, 0], ICE, .4);      // bracket
+    for (let x = -1; x < 0; x += g * 1.2) for (const y of [.035, .075]) p(x, -CH / 2 - y, -.1, [0, 0, 0], GOLD, .7);                             // slot contacts
+    for (let c = 0; c < 6; c++) for (let x = .03; x < .4; x += g * .8) for (let y = 0; y < .1; y += g * .8) p(-1.4 + c * .45 + x, -CH / 2 - .27 + y, zf, F, SKY, 1, 2, c + (x - .03) / .37);      // memory: six cells, one per GB
+    for (let i = 0; i < 12; i++) p(1.42 + Math.cos(i * 2.4) * .012 * Math.sqrt(i), -CH / 2 - .22 + Math.sin(i * 2.4) * .012 * Math.sqrt(i), zf, F, TEAL, 1, 3);
+  });
+  const A = (n, o) => { const a = new Float32Array(P.length * n); P.forEach((q, i) => { for (let k = 0; k < n; k++) a[i * n + k] = q[o + k] }); return new T.BufferAttribute(a, n) };
+  const G = new T.BufferGeometry(); G.setAttribute('position', A(3, 0)); G.setAttribute('nn', A(3, 3)); G.setAttribute('col', A(3, 6)); G.setAttribute('inf', A(4, 9)); G.setAttribute('fc', A(2, 13)); return G;
+}
 
-  let tall = null, cur = { load: 0, mem: 0, fan: 0 }, foc = -1, w = 0, h = 0; const at = new T.Vector3(), pos = new T.Vector3(), tAt = new T.Vector3(), tPos = new T.Vector3(); let mxp = 0, myp = 0, sx = 0, sy = 0;
-  function lay() {
-    const t = w / h < 1; if (t !== tall) { tall = t; posts.clear(); const row = 1.98; cards.forEach((k, i) => t ? k.bay.position.set(0, (1.5 - i) * row, 0) : k.bay.position.set((i % 2 - .5) * 3.95, (.5 - (i >> 1)) * row, 0)); cards.forEach((k, i) => k.c.rotation.set(-.05, t ? -.1 : i % 2 ? -.17 : .17, 0));
-      const H = t ? 8.6 : 4.5, X = t ? [-1.86, 1.86] : [-3.9, 0, 3.9]; for (const x of X) { add(posts, new T.BoxGeometry(.16, H, .9), M.rack, x, -.05, -.25); add(posts, new T.BoxGeometry(.02, H - .3, .02), M.led, x, -.05, .215) } add(posts, new T.BoxGeometry((t ? 1.86 : 3.9) * 2 + .16, .2, .95), M.rack, 0, H / 2 - .02, -.25); floor.position.y = -H / 2 - .1 }
-    const f = Math.tan(cam.fov * Math.PI / 360), fit = (W, H) => Math.max(H / 2 / f, W / 2 / f / cam.aspect);
-    if (foc < 0) { tAt.set(0, tall ? -.05 : -.22, 0); tPos.set(0, tall ? .25 : .55, fit(tall ? 4.2 : 8.5, tall ? 8.9 : 4.9) + .45) } else { const p = cards[foc].bay.position; tAt.set(p.x, p.y - .16, 0); tPos.set(p.x + .5, p.y + .55, fit(3.7, 2.2) + .3) }
-  }
-  function size() { const W = canvas.clientWidth, H = canvas.clientHeight; if (!W || W === w && H === h) return; const first = !w; w = W; h = H; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); lay(); if (first) { at.copy(tAt); pos.copy(tPos) } }
-  const still = matchMedia('(prefers-reduced-motion: reduce)'); let seen = true, last = 0, raf = 0, clock = 0;
+export function create(canvas, { onPick, onZoom, tags }) {
+  const R = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power' }), sc = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 200), small = matchMedia('(max-width: 760px)').matches;
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d'), q = g.createRadialGradient(128, 60, 0, 128, 60, 210); g.fillStyle = '#02060c'; g.fillRect(0, 0, 256, 256); q.addColorStop(0, '#0c2a4a'); q.addColorStop(.55, '#061425'); q.addColorStop(1, '#02060c'); g.fillStyle = q; g.fillRect(0, 0, 256, 256); sc.background = new T.CanvasTexture(c); sc.background.colorSpace = T.SRGBColorSpace }
+  const U = { uT: { value: 0 }, uProj: { value: 1 }, uZ: { value: 0 }, uMem: { value: 0 }, uLoad: { value: 0 }, uA: { value: 0 }, uBlur: { value: 0 }, uSel: { value: -1 }, uPx: { value: 60 }, uOff: { value: 0 } };
+  const frag = 'varying vec3 vC; varying float vS; void main(){ float k=clamp((.5-length(gl_PointCoord-.5))*vS+.5,0.,1.); if(k<=0.)discard; gl_FragColor=vec4(vC*k,1.); }';
+  const dots = new T.Points(build(small), new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, fragmentShader: frag, vertexShader: /* glsl */`
+    uniform float uT,uProj,uZ,uMem,uLoad,uA,uBlur,uSel,uPx,uOff; attribute vec3 nn,col; attribute vec4 inf; attribute vec2 fc; varying vec3 vC; varying float vS;
+    void main(){
+      float kd=inf.x,h=inf.y,ex=inf.z,bay=inf.w; vec3 p=position,c=col,n=nn; bool blade=kd>.5&&kd<1.5, shell=kd>4.5&&kd<5.5;
+      // fans turn at the Mac's real rpm. Each dot is drawn at its own moment of the last frame, which is what motion blur is
+      if(blade){ float a=uA+uBlur*h, s=sin(a), k=cos(a); vec2 d=p.xy-fc; p.xy=fc+vec2(d.x*k-d.y*s,d.x*s+d.y*k); c*=mix(1.,.72,min(1.,uBlur*.5)); }
+      vec3 vd=normalize(cameraPosition-p); vec4 mv=viewMatrix*vec4(p,1.); float nv=dot(n,vd), solid=step(.25,dot(n,n));
+      vec3 lamp=normalize(vec3(-.55,.7,.5)*mat3(viewMatrix)); float lit=mix(1.,.55+.6*max(dot(n,lamp),0.)+1.1*pow(max(dot(n,normalize(lamp+vd)),0.),30.),solid);
+      float tide=.8+.2*sin(dot(p,vec3(.7,.9,.6))-uT*.9), work=.35+.65*uLoad;
+      if(shell){ float in_=smoothstep(.3,.85,uZ), front=smoothstep(-.12,.2,nv); c*=lit*mix(.16,.62,front)*mix(1.,mix(.5,0.,front),in_)*(1.-smoothstep(1.1,1.8,uZ)*.7); }
+      else {
+        c*=lit*mix(1.15,1.,smoothstep(.2,.8,uZ))*mix(1.,.12,smoothstep(1.,1.7,uZ)*step(.5,abs(bay-uSel))*step(-.5,uSel));
+        if(kd>1.5&&kd<2.5) c*=ex<uMem?1.15:.13;
+        else if(kd>2.5&&kd<3.5) c=uOff>.5?vec3(1.,.4,.3):c*(uLoad>.05?1.2+.5*sin(uT*3.):.25);
+        else if(kd>3.5&&kd<4.5) c*=.62+work*.75*pow(.5+.5*sin(ex*9.-uT*5.*uLoad-bay*1.3),3.);      // work pulses out along the X
+        else if(kd>5.5) c*=work;
+      }
+      gl_Position=projectionMatrix*mv; float size=shell?.062:.021;
+      gl_PointSize=vS=clamp(size*uProj/-mv.z,${small ? '2.3' : '1.4'},14.);
+      // seen small, only some of the dots are drawn, so a card stays dots and does not turn into fog
+      float keep=shell||(kd>1.5&&kd<4.5)?1.:clamp(uPx/${small ? '130' : '150'}.,.3,1.); c*=step(h,keep)*mix(1.25,1.,keep)*tide*smoothstep(.8,2.2,-mv.z); vC=c;
+    }` })); dots.frustumCulled = false; sc.add(dots);
+  const SN = small ? 160 : 340, sn = new Float32Array(SN * 3); for (let i = 0; i < SN * 3; i++) sn[i] = (rnd() - .5) * 46; const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sn, 3));
+  const snow = new T.Points(sg, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, fragmentShader: frag, vertexShader: 'uniform float uT,uProj; varying vec3 vC; varying float vS; void main(){ vec3 p=position; p.y=mod(p.y-uT*.12+23.,46.)-20.; vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=vS=clamp(.06*uProj/-mv.z,1.,4.); vC=vec3(.5,.7,.9)*.28*smoothstep(3.,9.,-mv.z); }' })); snow.frustumCulled = false; sc.add(snow);
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)'); let d = { load: 0, mem: 0, fan: 0 }, w = 0, h = 0, Z = still.matches ? 1 : 0, tZ = Z, sel = -1, look = 0, rpm = 0, ang = 0, yaw = 0, tYaw = 0, pit = 0, tPit = 0, mxp = 0, sway = 0, t = 0, frames = 0;
+  const at = new T.Vector3(), v = new T.Vector3();
+  const V = (k) => { const f = Math.tan(rad(cam.fov) / 2), fit = (W, H) => Math.max(H / 2 / f, W / 2 / f / cam.aspect); return k === 0 ? { x: 0, y: 2.7, z: 0, th: -27, e: 21, r: fit(19.5, 14.2) } : k === 1 ? { x: 0, y: MID, z: BZ, th: 0, e: 3, r: fit(7.5, 5.3) } : { x: BAY[look][0], y: BAY[look][1] - .1, z: BZ, th: 14, e: 7, r: fit(3.9, 2.3) } };
+  function size() { const W = canvas.clientWidth, H = canvas.clientHeight; if (!W || W === w && H === h) return; w = W; h = H; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix() }
+  let cur = null;
   function render(dt) {
-    const v = cur.fan ? .35 + 1.15 * Math.min(1, cur.fan / 4900) + .25 * cur.load : 0;       // turns a second, slowed down so the blades stay visible
-    for (const f of fans) { f.v += (v - f.v) * Math.min(1, dt * 1.5); if (!still.matches) f.a -= f.v * dt * Math.PI * 2; f.g.rotation.z = f.a }
-    const k = still.matches ? 1 : 1 - Math.exp(-dt * 5); at.lerp(tAt, k); pos.lerp(tPos, k); sx += (mxp - sx) * k; sy += (myp - sy) * k; cam.position.set(pos.x + sx * .9, pos.y + sy * .45, pos.z); cam.lookAt(at);
-    clock += dt; const e = .25 + .75 * cur.load, p = still.matches ? 1 : 1 + .06 * Math.sin(clock * 2.2); M.led.color.set('#8fd0ff').multiplyScalar(e * p); M.glow.color.set('#46ffd6').multiplyScalar(cur.off ? .1 : e * p); for (const c of cards) c.hl.material.opacity = .34 * e * p;
-    R.render(sc, cam);
+    const k = still.matches ? 1 : 1 - Math.exp(-dt * 3.6), mo = still.matches ? 0 : 1; t += dt * mo; Z += (tZ - Z) * k; yaw += (tYaw - yaw) * k * 1.6; pit += (tPit - pit) * k * 1.6; sway += (mxp - sway) * k;
+    const a = V(Math.min(1, Math.floor(Z))), b = V(Math.min(2, Math.floor(Z) + 1)), q = Z >= 2 ? 1 : ease(Z % 1), g = {}; for (const n of ['x', 'y', 'z', 'th', 'e']) g[n] = mix(a[n], b[n], q); g.r = Math.exp(mix(Math.log(a.r), Math.log(b.r), q));      // zoom evenly: by ratio, not by distance
+    if (Z >= 2) Object.assign(g, b); if (!cur) cur = { ...g }; const m = still.matches ? 1 : 1 - Math.exp(-dt * 9); for (const n in g) cur[n] += (g[n] - cur[n]) * m;
+    const th = rad(cur.th + yaw + sway * 7 + 5 * Math.sin(t * .22) * mo), e = rad(clamp(cur.e + pit, -8, 80)); at.set(cur.x, cur.y, cur.z); cam.position.set(at.x + Math.sin(th) * Math.cos(e) * cur.r, at.y + Math.sin(e) * cur.r, at.z + Math.cos(th) * Math.cos(e) * cur.r); cam.lookAt(at); cam.updateMatrixWorld();
+    rpm += (d.fan - rpm) * (1 - Math.exp(-dt * .9)); if (rpm < 1) rpm = 0; const step = rpm / 60 * TAU * dt * mo; ang = (ang - step) % TAU; U.uA.value = ang; U.uBlur.value = Math.min(step, TAU);
+    U.uT.value = t; U.uZ.value = Z; U.uSel.value = sel; U.uLoad.value = d.load; U.uMem.value = d.mem * 6; U.uOff.value = +!!d.off; U.uProj.value = h * R.getPixelRatio() / (2 * Math.tan(rad(cam.fov) / 2)); U.uPx.value = h / (2 * Math.tan(rad(cam.fov) / 2)) / cur.r;
+    R.render(sc, cam); frames++;
+    const pin = (el, x, y, z, o) => { v.set(x, y, z).project(cam); const X = (v.x + 1) / 2 * w, Y = (1 - v.y) / 2 * h, ew = el.offsetWidth; el.style.opacity = o; el.style.transform = `translate(${clamp(X - ew / 2, 6, w - ew - 6)}px,${Y}px)` };
+    const inside = ease((Z - .6) / .35); BAY.forEach(([x, y], i) => pin(tags[i], x, y - CH / 2 - .4, BZ + .21, inside * (Z > 1.1 && i !== sel ? 1 - ease((Z - 1.1) / .4) : 1))); pin(tags[4], 0, 7.6, -4, 1 - ease(Z / .35));
   }
-  function tick(t) { raf = requestAnimationFrame(tick); if (t - last < 30) return; const dt = Math.min(.1, (t - last) / 1000); last = t; size(); if (w) render(dt) }      // 30 fps is plenty, and kind to phones
-  const run = () => { const go = seen && !document.hidden; if (go && !raf) raf = requestAnimationFrame(tick); if (!go && raf) { cancelAnimationFrame(raf); raf = 0 } };
-  new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; run() }).observe(canvas); document.addEventListener('visibilitychange', run); run();
-  const ray = new T.Raycaster(); canvas.addEventListener('click', e => { const b = canvas.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); const hit = ray.intersectObjects(cards.map(c => c.hit))[0]; if (hit) onPick(hit.object.userData.i) });
-  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const b = canvas.getBoundingClientRect(); mxp = (e.clientX - b.left) / b.width * 2 - 1; myp = 1 - (e.clientY - b.top) / b.height * 2 }); canvas.addEventListener('pointerleave', () => mxp = myp = 0);
-  function strips() { cards.forEach((c, i) => { const g = c.strip.image.getContext('2d'), m = cur.mem * 6; g.fillStyle = '#050a12'; g.fillRect(0, 0, 1024, 112); g.textBaseline = 'middle'; g.fillStyle = '#e8f3ff'; g.font = '600 50px Geist, system-ui, sans-serif'; g.fillText(`VCU ${i + 1}`, 28, 58);
-      for (let k = 0; k < 6; k++) { g.fillStyle = '#1a2533'; g.fillRect(230 + k * 66, 34, 58, 44); g.fillStyle = '#8fd0ff'; g.fillRect(230 + k * 66, 34, 58 * Math.max(0, Math.min(1, m - k)), 44) } g.fillStyle = '#e8f3ff'; g.font = '500 44px Geist, system-ui, sans-serif'; g.fillText(`${m.toFixed(1)} / 6 GB`, 650, 58); g.fillStyle = cur.off ? '#ff8a7a' : cur.load > .05 ? '#46ffd6' : '#6f7d8c'; g.beginPath(); g.arc(976, 56, 14, 0, 7); g.fill(); c.strip.needsUpdate = true }) }
-  document.fonts?.ready.then(strips);
-  return { set(d) { cur = d; strips() }, focus(i) { foc = i; lay() }, debug: () => ({ w, h, fan: fans[0].a, calls: R.info.render.calls, tris: R.info.render.triangles }) };
+  let seen = false, met = false, last = 0, raf = 0;
+  const tick = now => { raf = requestAnimationFrame(tick); const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; size(); if (w) render(dt) }, run = () => { const go = seen && !document.hidden; if (go && !raf) { last = performance.now(); raf = requestAnimationFrame(tick) } if (!go && raf) { cancelAnimationFrame(raf); raf = 0 } };
+  new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; run() }).observe(canvas);
+  new IntersectionObserver(e => { if (!met && e.at(-1).isIntersecting) { met = true; setTimeout(() => { if (tZ === 0 && !touched) go(-1) }, 1600) } }, { threshold: .6 }).observe(canvas);      // the first time you see it: a moment outside, then dive in
+  document.addEventListener('visibilitychange', run);
+  let touched = false; function go(i) { sel = i; if (i >= 0) look = i; tZ = i === -2 ? 0 : i === -1 ? 1 : 2; if (i === -2) sel = -1; tYaw = tPit = 0; onZoom(i) }
+  // drag to look around, pinch to zoom, tap a VCU to open it
+  const ptr = new Map(); let moved = 0, pin0 = 0, z0 = 0; const gap = () => { const [a, b] = [...ptr.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }, snap = () => { const n = Math.round(clamp(tZ, 0, 2)); go(n === 0 ? -2 : n === 1 ? -1 : sel >= 0 ? sel : near()) };
+  const near = () => { let b = 0, m = 1e9; BAY.forEach(([x, y], i) => { v.set(x, y, BZ).project(cam); const q = Math.hypot(v.x, v.y); if (q < m) { m = q; b = i } }); return b };
+  canvas.addEventListener('pointerdown', e => { ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptr.size === 1) moved = 0; if (ptr.size === 2) { pin0 = gap(); z0 = tZ; moved = 99; touched = true } });
+  addEventListener('pointermove', e => { const q = ptr.get(e.pointerId); if (!q) { if (e.pointerType === 'mouse' && w) { const b = canvas.getBoundingClientRect(); mxp = e.clientY > b.top && e.clientY < b.bottom ? clamp((e.clientX - b.left) / w * 2 - 1, -1, 1) : 0 } return }
+    const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY; if (ptr.size === 2) { tZ = clamp(z0 + Math.log2(gap() / pin0) * 1.1, 0, 2); if (tZ > 1.05 && sel < 0) sel = look = near(); return } moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) { touched = true; const lim = tZ < .5 ? 1e9 : 55; tYaw = clamp(tYaw - dx * .35, -lim, lim); if (e.pointerType === 'mouse') tPit = clamp(tPit + dy * .2, -20, 45) } });
+  const up = e => { if (!ptr.delete(e.pointerId)) return; if (ptr.size === 1 && moved >= 99) snap(); else if (!ptr.size && moved < 6 && e.type === 'pointerup') { touched = true; if (Z < .5) return go(-1); const b = canvas.getBoundingClientRect(), X = (e.clientX - b.left) / w * 2 - 1, Y = 1 - (e.clientY - b.top) / h * 2; let hit = -1; BAY.forEach(([x, y], i) => { const lo = v.set(x - CW / 2 - .1, y - CH / 2 - .5, BZ + .2).project(cam).clone(), hi = v.set(x + CW / 2 + .1, y + CH / 2 + .05, BZ + .2).project(cam); if (X > lo.x && X < hi.x && Y > lo.y && Y < hi.y) hit = i }); if (hit >= 0) onPick(hit) } };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  let wheel = 0; canvas.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); touched = true; tZ = clamp(tZ - e.deltaY * .012, 0, 2); if (tZ > 1.05 && sel < 0) sel = look = near(); clearTimeout(wheel); wheel = setTimeout(snap, 260) }, { passive: false });      // trackpad pinch
+  canvas.addEventListener('gesturestart', e => e.preventDefault());
+  return { set(x) { d = x }, view(i) { touched = true; go(i) }, debug: () => ({ w, h, Z, sel, rpm: Math.round(rpm), turn: ang, frames, dots: dots.geometry.attributes.position.count }) };
 }

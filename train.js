@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id), N = (x, d = 0) => x.toLocaleString(
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('src');
 const API = 'https://api.github.com/repos/viperdevAI/viperfish/contents/status.json?ref=status', RAW = 'https://raw.githubusercontent.com/viperdevAI/viperfish/status/status.json';
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e };
-let S = null, pick = null, dc = null, sel = -1, failed = false;
+let S = null, pick = null, dc = null, sel = -2, failed = false;
 
 async function get(url, headers) { const r = await fetch(url, { headers, cache: 'no-cache' }); if (!r.ok) throw Error(r.status); const s = await r.json(); if (!s.t || !s.runs) throw Error('bad data'); return s }
 async function load() {
@@ -38,6 +38,7 @@ function draw() {
     b.replaceChildren(el('strong', '', `VCU ${i + 1}`, el('span', '', off ? 'Offline' : on ? 'Working' : 'Idle')), cells, el('em', '', N(m, 1)), ' of 6 GB'); b.setAttribute('aria-pressed', sel === i);
   });
   list($('totals'), [['GPU in use', g.load == null ? null : `${g.load}%`], ['Memory in use', `${N(mem, 1)} of 24 GB`], ['Chip temperature', g.temp == null ? null : `${g.temp} °C`], ['Fan speed', g.fan == null ? null : `${N(g.fan)} rpm`]]);
+  pins.slice(0, 4).forEach((p, i) => p.replaceChildren(`VCU ${i + 1}`, el('b', '', `${N(mem / 4, 1)} / 6 GB`)));
   dc?.set({ load: load / 100, mem: mem / 24, fan: off ? 0 : g.fan ?? 1500, temp: g.temp, off });
 
   if (!pick) pick = (S.runs.find(x => x.training) || r).id;
@@ -63,9 +64,10 @@ function chart(q) {
     tip.innerHTML = `Step ${N(s)}<br>${a ? `Training <b>${a[1].toFixed(3)}</b><br>` : ''}${b ? `Validation <b>${b[1].toFixed(3)}</b>` : ''}`; tip.hidden = false; tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, X(s) + (X(s) > W / 2 ? -tip.offsetWidth - 12 : 12))) + 'px' };
   svg.onpointermove = svg.onpointerdown = move; svg.onpointerleave = () => { tip.hidden = true; x.setAttribute('visibility', 'hidden') };
 }
-function focus(i) { sel = i; dc?.focus(i); $('back').hidden = i < 0; if (S) draw() }
-$('back').onclick = () => focus(-1);
+const zoomed = i => { sel = i; document.querySelectorAll('.zoom button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === i)); if (S) draw() };      // -2 = the whole Mac mini, -1 = all four, 0 to 3 = one VCU
+const focus = i => dc ? dc.view(i) : zoomed(i), pins = [...document.querySelectorAll('.tags em')];
+document.querySelectorAll('.zoom button').forEach(b => b.onclick = () => focus(+b.dataset.v)); zoomed(-2);
 
 load(); setInterval(() => document.hidden || load(), 90000); setInterval(() => document.hidden || draw(), 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load() }); addEventListener('resize', () => S && draw());
-import('./datacenter.js?v=1').then(m => { dc = m.create($('dc'), i => focus(sel === i ? -1 : i)); window.__dc = dc; if (S) draw() }).catch(e => { console.error(e); document.querySelector('.rack').hidden = true });      // no WebGL: the numbers still work
+import('./datacenter.js?v=2').then(m => { dc = m.create($('dc'), { onPick: i => focus(sel === i ? -1 : i), onZoom: zoomed, tags: pins }); window.__dc = dc; if (S) draw() }).catch(e => { console.error(e); document.querySelector('.rack').hidden = true });      // no WebGL: the numbers still work

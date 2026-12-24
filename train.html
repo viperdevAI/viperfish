@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="home.css?v=1223g">
-  <link rel="stylesheet" href="train.css?v=1">
+  <link rel="stylesheet" href="train.css?v=2">
 </head>
 <body class="tc">
   <header class="nav">
@@ -34,8 +34,10 @@
     </section>
 
     <section id="datacenter">
-      <div class="head"><h2>Data center</h2><p>Four Viperfish Compute Units. Together they are one real Mac mini: each VCU is 3 of the M6’s 12 GPU cores and a 6 GB share of its memory.</p></div>
-      <div class="rack"><canvas id="dc" aria-label="Four Viperfish graphics cards in a rack, fans spinning"></canvas><button type="button" id="back" hidden>Show all four</button></div>
+      <div class="head"><h2>Data center</h2><p>Four Viperfish Compute Units. They live inside one real Mac mini: each VCU is 3 of the M6’s 12 GPU cores and a 6 GB share of its memory. The fans turn at the Mac’s real speed.</p></div>
+      <div class="rack"><canvas id="dc" role="img" aria-label="A Mac mini drawn in dots, with four Viperfish graphics cards inside, fans spinning"></canvas>
+        <div class="tags" aria-hidden="true"><em></em><em></em><em></em><em></em><em>Mac mini<b>M6</b></em></div>
+        <div class="zoom" role="group" aria-label="Zoom"><button type="button" data-v="-2">Mac mini</button><button type="button" data-v="-1">All VCUs</button></div></div>
       <div class="vcus" id="vcus"></div>
       <dl class="totals" id="totals"></dl>
     </section>
@@ -51,6 +53,6 @@
   </main>
   <footer class="foot"><div class="wrap"><span class="wordmark">Viperfish</span><nav aria-label="Footer"><a href="index.html">Home</a><a href="twilight.html">Twilight</a><a href="https://github.com/viperdevAI/viperfish">GitHub</a></nav></div></footer>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
-  <script type="module" src="train.js?v=1"></script>
+  <script type="module" src="train.js?v=2"></script>
 </body>
 </html>

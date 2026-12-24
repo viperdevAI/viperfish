@@ -23,8 +23,10 @@
 .head { margin-bottom: 24px; } .head p { max-width: 58ch; margin-top: 12px; }
 .head.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 0; }
 .rack { position: relative; border-radius: 22px; overflow: hidden; border: 1px solid var(--line); background: #04070d; }
-.rack canvas { display: block; width: 100%; height: min(62vw, 640px); cursor: pointer; }
-.rack button { position: absolute; left: 14px; top: 14px; min-height: 44px; padding: 0 18px; border-radius: 99px; border: 1px solid #ffffff4d; background: #060d18e6; color: #fff; font: 500 15px var(--sans); cursor: pointer; }
+.rack canvas { display: block; width: 100%; height: min(58vw, 640px); cursor: grab; touch-action: pan-y; } .rack canvas:active { cursor: grabbing; }
+.tags em { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; white-space: nowrap; font: 500 13px var(--mono); font-style: normal; color: #fff; background: #060d18e6; border: 1px solid rgba(255,255,255,.22); border-radius: 99px; padding: 5px 12px; } .tags b { font-weight: 500; color: var(--tw); margin-left: 7px; }
+.zoom { position: absolute; left: 12px; top: 12px; display: flex; padding: 3px; border-radius: 99px; background: #060d18e6; border: 1px solid #ffffff38; }
+.zoom button { min-height: 42px; padding: 0 16px; border: 0; border-radius: 99px; background: none; color: #c7d0da; font: 500 15px var(--sans); cursor: pointer; } .zoom button[aria-pressed=true] { background: #fff; color: #02060c; }
 .vcus { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
 .vcus button { text-align: left; font: 15px var(--sans); color: var(--dim); background: #060b14; border: 1px solid var(--line); border-radius: 16px; padding: 16px; cursor: pointer; }
 .vcus button:hover, .vcus button[aria-pressed=true] { border-color: var(--tw); }
@@ -45,7 +47,7 @@
 @media (max-width: 760px) {
   .tc main { padding-top: 88px; } .tc main > section { padding-bottom: 56px; }
   .stages { grid-template-columns: 1fr; gap: 0; } .stages li { border-top: 0; border-left: 3px solid #ffffff1f; padding: 7px 0 7px 14px; display: flex; justify-content: space-between; font-size: 16px; } .stages .now { padding-bottom: 7px; }
-  .rack canvas { height: 168vw; max-height: 82svh; } .vcus, .totals { grid-template-columns: 1fr 1fr; }
+  .rack canvas { height: 92vw; } .tags em { font-size: 12px; padding: 3px 9px; } .tags em:nth-child(-n+4) b { display: none; } .vcus, .totals { grid-template-columns: 1fr 1fr; }
   .vcus button { padding: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .bar b { transition: none; } }
