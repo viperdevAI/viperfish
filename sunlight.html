@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="home.css?v=1223g">
-  <link rel="stylesheet" href="model.css?v=4">
+  <link rel="stylesheet" href="model.css?v=5">
 </head>
 <body class="mp" data-m="sunlight" style="--a:#ffe08a;--bg:#080603">
   <canvas id="gl" aria-hidden="true"></canvas>
@@ -40,6 +40,7 @@
         <div><dt>Released</dt><dd>Nov 15, 2026</dd></div>
         <div><dt>Depth</dt><dd>0–200 m</dd></div>
       </dl>
+      <p class="count" id="count"><b>0</b> downloads so far</p>
       <p class="actions">
         <a class="btn" href="https://huggingface.co/viperdevAI/Viperfish-Sunlight-1.5B">Get it on Hugging Face</a>
         <a class="btn ghost" href="https://github.com/viperdevAI/viperfish">GitHub</a>
@@ -68,6 +69,20 @@
     </section>
   </main>
   <footer class="foot"><div class="wrap"><span class="wordmark">Viperfish</span><nav aria-label="Footer"><a href="/">Home</a><a href="/train">Train center</a><a href="/dive">The dive</a><a href="https://huggingface.co/viperdevAI">Hugging Face</a><a href="https://github.com/viperdevAI/viperfish">GitHub</a></nav></div></footer>
+  <script>
+    // live download counter: every version of Sunlight on Hugging Face added up (MLX and GGUF), looked up again each minute while the page is open
+    (() => {
+      const el = document.getElementById('count'), b = el.firstChild, still = matchMedia('(prefers-reduced-motion: reduce)').matches; let shown = 0, run = 0;
+      const roll = n => { const from = shown, t0 = performance.now(), id = ++run, set = v => b.textContent = Math.round(v).toLocaleString('en-US'); shown = n;
+        if (still || document.hidden) return set(n);
+        const step = t => { if (id !== run) return; const k = Math.min(1, Math.max(0, (t - t0) / 1400)); set(from + (n - from) * (1 - (1 - k) ** 4)); if (k < 1) requestAnimationFrame(step) }; requestAnimationFrame(step) };
+      const look = async () => { try {
+        const r = await fetch('https://huggingface.co/api/models?author=viperdevAI&search=Sunlight&expand[]=downloadsAllTime'); if (!r.ok) return;
+        const n = (await r.json()).filter(m => /^viperdevAI\/Viperfish-Sunlight/.test(m.id)).reduce((a, m) => a + (m.downloadsAllTime || 0), 0);
+        if (n > 0 && n !== shown) { el.classList.add('on'); roll(n) } } catch {} };      // no answer: the counter stays hidden, or keeps its last number
+      look(); setInterval(() => document.hidden || look(), 60000); document.addEventListener('visibilitychange', () => document.hidden || look());
+    })();
+  </script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
   <script>
     document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {

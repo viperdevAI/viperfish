@@ -25,3 +25,11 @@ body.mp { background: var(--bg); } .mp .nav { background: linear-gradient(var(--
 }
 #dot.below::before { bottom: auto; top: 0; height: 30px; } #dot.below em { bottom: auto; top: 30px; }
 @media (max-width: 800px) { #dot.below::before { height: 14px; } #dot.below em { top: 14px; } }
+
+/* live download counter (Sunlight) */
+.mhero .count { display: flex; align-items: center; gap: 8px; margin-top: 24px; font-size: 16px; color: var(--dim); visibility: hidden; } .count.on { visibility: visible; }
+.count b { color: var(--a); font-size: 24px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.count::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--a); animation: live 2s ease-out infinite; margin-right: 4px; }
+@keyframes live { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--a) 60%, transparent); } 70%, to { box-shadow: 0 0 0 9px transparent; } }
+@media (max-width: 800px) { .mhero .count { margin-top: 14px; font-size: 15px; } .count b { font-size: 20px; } }
+@media (prefers-reduced-motion: reduce) { .count::before { animation: none; } }
