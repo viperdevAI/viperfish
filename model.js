@@ -6,32 +6,35 @@ const M = {   // n = dots along x, y, z (their product is the parameter count in
   twilight: { n: [20, 10, 20], pal: ['#2250d8', '#4596ff', '#8fd0ff', '#eaf7ff'], glow: '#0a2c50', bg: '#02060d', zone: 1, state: 2 },
   midnight: { n: [25, 16, 20], pal: ['#5226c9', '#9a4dff', '#d276ff', '#ffe0ff'], glow: '#34104f', bg: '#06030c', zone: 2, state: 3 },
   abyssal: { n: [28, 20, 25], pal: ['#1a2fb8', '#3560ff', '#5b8cff', '#d6e3ff'], glow: '#0c1f66', bg: '#02040c', zone: 3, state: 3 },
-  hadal: { n: [40, 25, 35], pal: ['#0b6d86', '#17bfae', '#46ffd6', '#e6fff9'], glow: '#053b3a', bg: '#010706', zone: 4, state: 3 },
+  hadal: { n: [40, 25, 35], pal: ['#0b6d86', '#17bfae', '#46ffd6', '#e6fff9'], glow: '#032423', bg: '#010505', zone: 4, state: 3 },
 }[document.body.dataset.m];
 const canvas = document.getElementById('gl'), tag = document.getElementById('dot'), still = matchMedia('(prefers-reduced-motion: reduce)'), phone = matchMedia('(max-width: 800px)').matches;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2; let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 let R; try { R = new T.WebGLRenderer({ canvas, powerPreference: 'low-power' }) } catch (e) { tag.hidden = true; console.info('No WebGL, plain page'); throw e }
 const sc = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 80), lin = h => new T.Color().setStyle(h, T.LinearSRGBColorSpace);
-const U = { uT: { value: 0 }, uProj: { value: 1 }, uP: { value: M.pal.map(lin) }, uWide: { value: 1 }, uScroll: { value: 0 } };
+const U = { uT: { value: 0 }, uProj: { value: 1 }, uP: { value: M.pal.map(lin) }, uWide: { value: 1 }, uScroll: { value: 0 }, uClear: { value: new T.Vector3() }, uSub: { value: new T.Vector3(0, 9, 0) }, uHead: { value: new T.Vector3(-1, 0, 0) }, uBeam: { value: new T.Vector3(0, -1, 0) } };
 const geo = (P, names) => { const G = new T.BufferGeometry(); let o = 0; for (const [k, n] of names) { const a = new Float32Array(P.length * n); P.forEach((q, i) => { for (let j = 0; j < n; j++) a[i * n + j] = q[o + j] }); G.setAttribute(k, new T.BufferAttribute(a, n)); o += n } return G };
 const frag = 'varying vec3 vC; varying float vS; void main(){ float k=clamp((.5-length(gl_PointCoord-.5))*vS+.5,0.,1.); if(k<=0.)discard; gl_FragColor=vec4(vC*k,1.); }';
 const head = /* glsl */`uniform float uT,uProj,uWide,uScroll; uniform vec3 uP[4]; varying vec3 vC; varying float vS;
   vec3 pal(float x){ x=clamp(x,0.,1.)*3.; return x<1.?mix(uP[0],uP[1],x):x<2.?mix(uP[1],uP[2],x-1.):mix(uP[2],uP[3],x-2.); }
   float quiet(vec4 g){ return mix(mix(.25,1.,smoothstep(-.75,-.1,g.y/g.w)),mix(.2,1.,smoothstep(-.4,.2,g.x/g.w)),uWide); }      // dimmer behind the words: left on wide screens, bottom on phones
   void done(vec3 p,vec3 c,float size,float lo){ vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=vS=clamp(size*uProj/-mv.z,lo,12.); vC=c*quiet(gl_Position)*(1.-.75*uScroll); }`;
+// Hadal is dark: the only light is the submarine's. uSub = where it is, uHead = where it is going, uBeam = where its lamp points
+const LAMP = `uniform vec3 uSub,uBeam; float lamp(vec3 p){ vec3 v=p-uSub; float d=length(v); return smoothstep(.885,.97,dot(v,uBeam)/max(d,.01))/(1.+.02*d*d)+.45*exp(-d*d*4.); }`, dark = M.zone === 4;
 const points = (g, vs) => { const o = new T.Points(g, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, vertexShader: head + vs, fragmentShader: frag })); o.frustumCulled = false; sc.add(o); return o };
 
 // ----- the model
 const GAP = phone ? .051 : .082,      // the same on every page
    [nx, ny, nz] = M.n, H = ny * GAP; let block;
 { const P = []; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) P.push([(x - (nx - 1) / 2) * GAP, (y - (ny - 1) / 2) * GAP, (z - (nz - 1) / 2) * GAP, y / (ny - 1), rnd(), +(x === 0 || x === nx - 1 || z === 0 || z === nz - 1 || y === ny - 1)]);
-  block = points(geo(P, [['position', 3], ['a', 3]]), /* glsl */`attribute vec3 a; uniform mat3 uRot;
+  block = points(geo(P, [['position', 3], ['a', 3]]), /* glsl */`${dark ? LAMP : ''} attribute vec3 a; uniform mat3 uRot;
     void main(){ vec3 p=position; float l=a.x*${(ny - 1).toFixed(1)};
       p.y+=${phone ? '.02' : '.03'}*sin(p.x*2.6+uT*.9+l*.35)*cos(p.z*2.3-uT*.7+l*.2);                                   // the layers ripple like sheets of water
       p=uRot*p; p.y+=.05*sin(uT*.5);
       float tide=.55+.45*sin(dot(position,vec3(1.9,1.5,2.4)*${phone ? '1.6' : '1.'})-uT*.8), b=mix(${{ sunlight: '.75', twilight: '.36', midnight: '.55', abyssal: '.46', hadal: '.36' }[document.body.dataset.m]},1.,a.z)*mix(.45,1.25,a.y)*mix(.6,1.1,tide);
       vec3 col=pal(.18+.72*a.x);
       ${M.state === 2 ? 'float w=exp(-pow((1.-a.x-fract(uT*.22)*1.4+.2)*6.,2.)); col=mix(col,uP[3],w*.8); b*=1.+1.3*w;                  // still training: light sweeps down through the layers' : ''}
+      ${dark ? 'b*=.27+1.05*lamp(p);' : ''}
       done(p,col*b*${ny > 16 ? '.5' : '.6'},${phone ? '.022' : '.034'},${phone ? '1.8' : '1.5'}); }`) }
 U.uRot = { value: new T.Matrix3() };
 
@@ -89,7 +92,7 @@ if (M.zone === 2) {      // jellyfish: bell, rim, arms and tentacles. jc = middl
     float deep=smoothstep(-13.,-2.5,position.z); done(p,pal(.82-low*.35)*k.y*mix(.22,.8,deep)*(.7+.5*sq),.022,${lo}); }`);
 }
 if (M.zone === 2) {      // a few viperfish on a deep dive, circling among the jellies. Nose at x = -.5, tail at .5
-  const P = [], fish = phone ? [[.05, -.92, -1.1, .9, 1.02, 1.15, .98, .4], [-.1, -1.02, -4.8, 3.8, 1.5, 1.4, 1.15, .4]] : [[.5, -1.45, -1.1, .4, 1.9, 1.65, 1.75, .5], [1.5, 1.2, -4.1, 2.9, 2.2, 1.6, 1.7, .46], [-1.9, .1, -5.6, 5, 1.8, 1.7, 1.75, .42]];
+  const P = [], fish = phone ? [[.05, -1.02, -1, .9, 1.05, 1.05, .95, .4], [-.1, -1.85, -4.8, 3.8, 1.6, 1.4, 1.15, .4]] : [[.4, -1.68, -1.1, .4, 2, 1.6, 1.75, .5], [.9, 2.05, -4.3, 2.9, 2.6, 1.5, 1.7, .46], [-3.7, -1.1, -5.4, 5, 1.5, 1.5, 1.7, .42]];
   const hh = x => x < -.26 ? mix(.052, .078, clamp((x + .44) / .18)) : mix(.078, .013, clamp((x + .26) / .7) ** .85), f = phone ? .6 : 1;
   for (const F of fish) {
     const put = (x, y, z, n, c, b, jaw = 0) => P.push([x, y, z, ...n, ...F, c, b, jaw]), O = [0, 0, 0];
@@ -110,18 +113,16 @@ if (M.zone === 2) {      // a few viperfish on a deep dive, circling among the j
     line(34, [-.23, .072, 0], [-.45, .23, 0], .75, .7, .07); for (let i = 0; i < 26; i++) { const a = rnd() * TAU, q = .012 * Math.sqrt(rnd()); put(-.45 + Math.cos(a) * q, .228 + Math.sin(a) * q, (rnd() - .5) * .016, O, 1, 1) }      // the lure
   }
   points(geo(P, [['position', 3], ['n', 3], ['e', 4], ['g', 4], ['k', 3]]), `attribute vec3 n,k; attribute vec4 e,g;      // e = middle of its loop and phase, g = half width and depth of the loop, length, speed
-    uniform mat3 uRot; const vec3 BOX=vec3(${[nx, ny, nz].map(n => ((n - 1) / 2 * GAP + .03).toFixed(3)).join()}); const float CLEAR=${(phone ? 1.17 : 1.87).toFixed(2)};
-    // they steer around the block: nobody comes closer to its middle than CLEAR, which leaves room for its corners however it is turned
-    vec3 loop(float a){ vec3 p=e.xyz+vec3(g.x*cos(a),.16*sin(a*2.+e.w)+.1*sin(a*3.-e.w),g.y*sin(a)); float d=length(p), k=d-CLEAR; return p/d*(CLEAR+.5*(k+sqrt(k*k+.06))); }
-    // is the block between this dot and the eye?
-    float hidden(vec3 p){ vec3 o=cameraPosition*uRot, d=p*uRot-o, a=(-BOX-o)/d, b=(BOX-o)/d, lo=min(a,b), hi=max(a,b); float n=max(lo.x,max(lo.y,lo.z)), f=min(hi.x,min(hi.y,hi.z)); return step(n,f)*step(n,1.); }
+    // they keep beside, above or below the block as you see it: on screen nobody crosses the oval uClear around it. In front of or behind the dots they would seem to swim through it
+    uniform vec3 uClear; vec3 loop(float a){ vec3 p=e.xyz+vec3(g.x*cos(a),.16*sin(a*2.+e.w)+.1*sin(a*3.-e.w),g.y*sin(a)); vec3 m=(viewMatrix*vec4(p,1.)).xyz;
+      float d=length(m.xy/uClear.xy)*uClear.z/-m.z, k=d-1.; m.xy*=(1.+.5*(k+sqrt(k*k+.02)))/max(d,.01); return m*mat3(viewMatrix)+cameraPosition; }
     void main(){ float a0=e.w-uT*g.w*.62, gape=.34+.26*pow(.5+.5*sin(uT*.8+e.w*3.),3.); vec3 q=position;
       if(k.z>.5){ vec2 h=vec2(-.31,-.02), d=q.xy-h; float c=cos(gape), s=sin(gape); q.xy=h+vec2(d.x*c-d.y*s,d.x*s+d.y*c); }                    // the jaw turns on its hinge
       float rate=length(vec2(g.x*sin(a0),g.y*cos(a0))), a=a0+q.x*g.z/rate; vec3 o=loop(a), f=normalize(loop(a-.03)-o), sd=normalize(cross(f,vec3(0.,1.,0.))), up=cross(sd,f);      // the spine lies along the path, so the body bends round corners
       float sway=.055*smoothstep(-.35,.5,q.x)*sin(uT*3.2*g.w*2.-q.x*9.+e.w*5.);
       vec3 p=o+(up*q.y+sd*(q.z+sway))*g.z, N=up*n.y+sd*n.z, vd=normalize(cameraPosition-p); float has=step(.01,dot(n,n)), face=dot(normalize(N+1e-5),vd);
       float rim=mix(1.,(.3+1.1*pow(1.-abs(face),2.))*smoothstep(-.75,.1,face)+.12*max(0.,N.y),has);                                               // see-through skin with a bright outline
-      done(p,pal(k.x)*k.y*rim*(1.-hidden(p))*mix(.45,1.,smoothstep(-7.,-1.,p.z)),k.x>.99?.02:k.x>.96?${phone ? '.0095' : '.0125'}:${phone ? '.0125' : '.0155'},${lo}); }`);
+      done(p,pal(k.x)*k.y*rim*mix(.45,1.,smoothstep(-7.,-1.,p.z)),k.x>.99?.02:k.x>.96?${phone ? '.0095' : '.0125'}:${phone ? '.0125' : '.0155'},${lo}); }`);
 }
 if (M.zone === 3) {
   points(grid(GN, -13, 13, 5, -19), noise + `attribute float h; void main(){ vec3 p=position; vec2 q=p.xz; float w=q.x*.5+q.y*1.25+1.6*ns(q*.45), d=.5+.5*sin(w*2.1); p.y=-1.9+.13*d*d+.34*ns(q*.33)+.05*ns(q*2.); float ripple=pow(d,3.); done(p,pal(.12+.6*ripple+.12*h)*(.17+.75*ripple)*mix(.6,1.15,h)*${far},.028,${lo}); }`);      // sediment in long, low ripples
@@ -162,13 +163,33 @@ if (M.zone === 3) {
   points(geo(W, [['position', 3], ['k', 2]]), `attribute vec2 k; void main(){ vec3 p=position;  float glint=k.x>.96?.55+.75*pow(.5+.5*sin(uT*1.6+p.x*60.+p.z*47.),4.):1., tide=.8+.25*sin(p.x*.8-uT*.35+p.y*.5);                       // gold twinkles; light drifts over the wreck
     vec3 vd=normalize(cameraPosition-p); float gap=length(cross(cameraPosition,vd)); done(p,pal(k.x)*k.y*glint*tide*(p.z<-3.?${phone ? '.5' : '.62'}*mix(.3,1.,smoothstep(${phone ? '.4,.8' : '.7,1.2'},gap)):1.),p.z<-3.?${phone ? '.027' : '.026'}:${phone ? '.015' : '.019'},${lo}); }`);
 }
-if (M.zone === 4) points(grid(phone ? 130 : 230, -8.5, 8.5, 5, -19), noise + `attribute float h; void main(){ vec3 p=position; float bend=.9*sin(p.z*.32+.6), x=abs(p.x-bend), wall=smoothstep(1.6,6.2,x);
-    float rock=ns(p.xz*vec2(.7,.5))*.9+ns(p.xz*1.7)*.45+ns(p.xz*4.)*.16; p.y=-2.35+wall*5.6*(.72+.4*rock)+.22*rock; p.y=mix(p.y,floor(p.y*2.6)/2.6,.38*wall);
-    float ledge=pow(fract(p.y*1.3+.2*rock),3.); done(p,pal(.1+.3*rock+.4*ledge)*(.12+.3*rock+.42*ledge)*mix(.55,1.15,h)*mix(1.,.55,wall)*${far},.026,${lo}); }`);      // trench walls, stepped where they broke
+if (M.zone === 4) {      // trench walls, stepped where they broke; you only see what the lamp hits
+  points(grid(phone ? 150 : 270, -8.5, 8.5, 5, -19), noise + LAMP + `attribute float h; float rock(vec2 q){ return ns(q*vec2(.7,.5))*.9+ns(q*1.7)*.45+ns(q*4.)*.16; }
+    float ground(vec2 q){ float bend=.9*sin(q.y*.32+.6), wall=smoothstep(1.6,6.2,abs(q.x-bend)), k=rock(q), y=-2.35+wall*5.6*(.72+.4*k)+.22*k; return mix(y,floor(y*2.6)/2.6,.38*wall); }
+    void main(){ vec3 p=position; p.y=ground(p.xz); float k=rock(p.xz), dx=ground(p.xz+vec2(.16,0.))-p.y, dz=ground(p.xz+vec2(0.,.16))-p.y; vec3 N=normalize(vec3(-dx,.16,-dz));
+      float ledge=pow(fract(p.y*1.3+.2*k),3.), face=max(0.,dot(N,normalize(uSub-p))), L=lamp(p); done(p,pal(.12+.25*k+.3*ledge+.35*L*face)*(.04+.055*ledge+L*(.35+2.6*face)*(.55+.45*k))*mix(.55,1.15,h)*${far},.027,${lo}); }`);
+  // the submarine: nose at x = -.5, tail at .5. k = colour, brightness, and how fast that part spins
+  const P = [], put = (x, y, z, c, b, spin = 0) => P.push([x, y, z, c, b, spin]), ring = (n, x, R, c, b, cy = 0) => { for (let i = 0; i < n; i++) { const a = i / n * TAU; put(x, cy + Math.cos(a) * R, Math.sin(a) * R, c, b) } }, bar = (n, a, b, c, l) => { for (let i = 0; i < n; i++) { const u = i / (n - 1); put(mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u), c, l) } };
+  const hull = x => .2 * Math.sqrt(Math.max(0, 1 - (x < -.12 ? ((x + .12) / .38) ** 2 : ((x + .12) / .6) ** 2 * .86))), n = phone ? 16 : 24;
+  for (let i = 0; i < n; i++) { const x = mix(-.24, .44, i / (n - 1)); ring(Math.round(hull(x) * n * 6), x, hull(x), .45, .55) } ring(40, -.24, hull(-.24) + .012, .85, .9); ring(34, .1, hull(.1) + .008, .7, .7);
+  for (let i = 1; i < 7; i++) { const x = -.24 - i * .04; ring(Math.round(hull(x) * 90), x, hull(x), .85, .5) }                                                   // the glass nose
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 22; j++) { const a = j / 22 * TAU; put(-.02 + Math.cos(a) * .1, .19 + i * .025, Math.sin(a) * .055, .6, .6) } bar(8, [.02, .3, 0], [.02, .44, 0], .7, .7);      // tower and mast
+  for (const z of [-.13, .13]) { bar(26, [-.3, -.27, z], [.28, -.27, z], .7, .75); for (const x of [-.18, .16]) bar(6, [x, -.17, z * .8], [x, -.27, z], .6, .6) }                                               // skids
+  for (const [y, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let q = 0; q < 4; q++) bar(8, [.3 + q * .035, y * .08, z * .08], [.38 + q * .035, y * .2, z * .2], .6, .5);      // tail fins
+  for (let b = 0; b < 3; b++) for (let i = 0; i < 8; i++) { const a = b / 3 * TAU, q = .02 + i * .017; put(.5, Math.cos(a) * q, Math.sin(a) * q, .8, .8, 1) }                    // propeller
+  for (const z of [-.07, .07]) for (let i = 0; i < 16; i++) { const a = rnd() * TAU, q = .03 * Math.sqrt(rnd()); put(-.34, -.19 + Math.cos(a) * q, z + Math.sin(a) * q, 1, 1.3) } for (let i = 0; i < 6; i++) put(.02, .45, (rnd() - .5) * .02, 1, 1, -1);      // lamps, and a blinking light on the mast
+  points(geo(P, [['position', 3], ['k', 3]]), LAMP + `uniform vec3 uHead; attribute vec3 k; void main(){ vec3 q=position; if(k.z>.5){ float a=uT*7., c=cos(a), s=sin(a); q.yz=vec2(q.y*c-q.z*s,q.y*s+q.z*c); }
+    vec3 sd=normalize(cross(uHead,vec3(0.,1.,0.))), up=cross(sd,uHead), p=uSub+(up*.19-uHead*.3+(-uHead*q.x+up*q.y+sd*q.z))*${phone ? '.42' : '.62'}; float blink=k.z<-.5?step(.8,fract(uT*.7)):1.;
+    done(p,pal(k.x)*k.y*blink,k.x>.95?.022:${phone ? '.009' : '.0115'},${lo}); }`);
+  // the beam itself: silt lit up inside the cone
+  const B = []; for (let i = 0; i < (phone ? 900 : 2200); i++) B.push([rnd() ** .8, rnd() * TAU, Math.sqrt(rnd()), rnd()]);
+  points(geo(B, [['position', 3], ['h', 1]]), LAMP + `attribute float h; void main(){ float u=fract(position.x+uT*.012*(h-.5)), d=.04+u*6.5; vec3 sd=normalize(cross(uBeam,vec3(.13,.2,1.))), up=cross(sd,uBeam); float a=position.y+uT*.05*(h-.5);
+    vec3 p=uSub+uBeam*d+(sd*cos(a)+up*sin(a))*position.z*d*.33; done(p,pal(.7+.3*h)*(.95*pow(1.-u,1.7)+.05*(1.-u))*mix(1.,.45,position.z)*mix(.4,1.,h),.013+.008*h,1.1); }`);
+}
 
 // marine snow; more of it lower down
 { const P = []; for (let i = 0; i < (phone ? 220 : 420) + M.zone * 70; i++) P.push([(rnd() - .5) * 20, rnd() * 10, mix(4, -14, rnd()), rnd()]);
-  points(geo(P, [['position', 3], ['h', 1]]), `attribute float h; void main(){ vec3 p=position; p.y=mod(p.y-uT*(.05+.07*h),10.)-5.; p.x+=.2*sin(uT*.3+h*30.); done(p,pal(.6)*.3*mix(.3,1.,h),mix(.02,.04,h),1.); }`) }
+  points(geo(P, [['position', 3], ['h', 1]]), `${dark ? LAMP : ''} attribute float h; void main(){ vec3 p=position; p.y=mod(p.y-uT*(.05+.07*h),10.)-5.; p.x+=.2*sin(uT*.3+h*30.); done(p,pal(.6)*${dark ? '(.07+1.6*lamp(p))' : '.3'}*mix(.3,1.,h),mix(.02,.04,h),1.); }`) }
 // the water: a glow from above that dims with depth. The sunlit zone still gets rays
 sc.add(Object.assign(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uT: U.uT, a: { value: lin(M.bg) }, g: { value: lin(M.glow) }, uAsp: { value: 1 } }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,1.,1.); }',
   fragmentShader: `varying vec2 v; uniform float uT,uAsp; uniform vec3 a,g; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
@@ -183,14 +204,20 @@ const spin = (dx, dy) => { G.premultiply(q1.setFromAxisAngle(AY, dx * .008)).pre
 const hero = document.querySelector('.mhero'), zoneLine = hero.querySelector('.eyebrow'), grab = document.createElement('div'); grab.className = 'grab'; hero.prepend(grab);      // the part of the screen where a finger turns the block; elsewhere it scrolls
 function size() { const W = canvas.clientWidth, Hh = canvas.clientHeight; if (!W || W === w && Math.abs(Hh - h) < (phone ? 90 : 1)) return; w = W; h = Hh; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); cam.aspect = w / h;
   const wide = w > 800, g = Math.max(70, rad * .9 * h / (2 * Math.tan(cam.fov * Math.PI / 360)) / far0()); grab.style.cssText = `width:${2 * g}px;height:${2 * g}px;left:${w * (wide ? .7 : .5) - g}px;top:${h * mid() - g}px` }
-const mid = () => (w > 800 ? .5 : .3) + (M.zone === 3 ? w > 800 ? .09 : .02 : 0);      // how far down the screen the block is. Abyssal leaves room for the wreck above it, so its label hangs below
-const low = M.zone === 3 ? -1 : 1; tag.classList.toggle('below', low < 0);
-const far0 = () => (w > 800 ? 8.6 * Math.max(1, 1.7 / cam.aspect) : 10.4) * (M.zone === 1 ? .68 : M.zone === 3 && w <= 800 ? 1.18 : 1);      // Twilight is seen from closer up, in front of its school
+const mid = () => (w > 800 ? .5 : .3) + (M.zone === 3 ? w > 800 ? .09 : .02 : dark && w <= 800 ? .035 : 0);      // how far down the screen the block is. Abyssal and Hadal need the room above it, so their label hangs below
+const low = M.zone >= 3 ? -1 : 1; tag.classList.toggle('below', low < 0);
+const far0 = () => (w > 800 ? 8.6 * Math.max(1, 1.7 / cam.aspect) : 10.4) * (M.zone === 1 ? .68 : M.zone === 3 && w <= 800 ? 1.18 : dark ? w > 800 ? 1.36 : 1.2 : 1);      // Twilight is seen from closer up, in front of its school
+// how big the block looks right now, with room for a fish's lure and fins
+const clear = (k, dist) => { let x = 0, y = 0; for (let i = 0; i < 8; i++) { v.set(i & 1 ? half[0] : -half[0], i & 2 ? half[1] : -half[1], i & 4 ? half[2] : -half[2]).applyMatrix3(U.uRot.value).applyMatrix4(cam.matrixWorldInverse); x = Math.max(x, Math.abs(v.x / v.z) * dist); y = Math.max(y, Math.abs(v.y / v.z) * dist) }
+  const c = U.uClear.value, m = phone ? .24 : .42; if (!c.z) k = 1; c.x += (x * 1.08 + m - c.x) * k * .5; c.y += (y * 1.08 + m - c.y) * k * .5; if (!c.z) c.set(x * 1.08 + m, y * 1.08 + m, dist); c.z = dist };
+// the submarine circles the block (high behind it, low in front), never closer than its corners reach, while its lamp searches the trench
+const at = (t, o) => { const a = 2.5 - t * .12, k = phone ? .6 : 1; o.set(Math.cos(a) * (phone ? 1.85 : 2.5) * k, phone ? 1.12 + .08 * Math.sin(t * .21) : -.05 - 1.6 * Math.sin(a) + .1 * Math.sin(t * .3), Math.sin(a) * 2.6 * k); const d = o.length(), q = d - rad * (phone ? 1.12 : 1.16); return o.multiplyScalar((d - q + .5 * (q + Math.sqrt(q * q + .05))) / d) };
+const dive = t => { at(t, U.uSub.value); at(t + .3, U.uHead.value).sub(U.uSub.value); U.uHead.value.y *= .5; U.uHead.value.normalize(); U.uBeam.value.set((phone ? 2.4 : 4.6) * Math.sin(t * .27 + .9) + .3, -1.3 + 1.1 * Math.sin(t * .19), -4 + 2.6 * Math.cos(t * .16)).sub(U.uSub.value).normalize() };
 function frame(now) {
   raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || .016), mo = still.matches ? 0 : 1; last = now; size(); if (!w) return;
   const k = still.matches ? 1 : 1 - Math.exp(-dt * 5), wide = w > 800; S += (clamp(scrollY / h) - S) * k; px += (mx - px) * k; py += (my - py) * k; if (!down && mo && (vx || vy)) { spin(vx * dt, vy * dt); const f = Math.exp(-dt * 2.6); vx *= f; vy *= f; if (Math.hypot(vx, vy) < 4) vx = vy = 0 } Q.slerp(G, still.matches ? 1 : 1 - Math.exp(-dt * 14)); if (mo) U.uT.value += dt;
   const t = U.uT.value, dist = far0(); U.uRot.value.setFromMatrix4(m4.makeRotationFromQuaternion(q2.copy(Q).multiply(q1.setFromAxisAngle(AY, .62 + t * .07 * mo + S * 1.2)))); U.uWide.value = +wide; U.uScroll.value = S; U.uProj.value = h * R.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)); water.uAsp.value = cam.aspect;
-  const e = [-.05, .13, .1, .42, .16][M.zone] + py * -.06 + S * .12; cam.position.set(px * .7, Math.sin(e) * dist, Math.cos(e) * dist); cam.lookAt(0, 0, 0); cam.setViewOffset(w, h, wide ? -.2 * w : 0, (.5 - mid()) * h, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.render(sc, cam); frames++;
+  const e = [-.05, .13, .1, .42, .16][M.zone] + py * -.06 + S * .12; cam.position.set(px * .7, Math.sin(e) * dist, Math.cos(e) * dist); cam.lookAt(0, 0, 0); cam.setViewOffset(w, h, wide ? -.2 * w : 0, (.5 - mid()) * h, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); if (dark) dive(t); if (M.zone === 2) clear(k, dist); R.render(sc, cam); frames++;
   const E = U.uRot.value.elements; v.set(0, low * (Math.min(...half.map((a, i) => a / Math.max(1e-4, Math.abs(E[i * 3 + 1])))) + .1), 0).project(cam);      // the label's line meets the block wherever its top is now
   const X = (v.x + 1) / 2 * w; let Y = Math.max(132, (1 - v.y) / 2 * h);
   if (low < 0) { Y = 0; for (let i = 0; i < 8; i++) { v.set(i & 1 ? half[0] : -half[0], i & 2 ? half[1] : -half[1], i & 4 ? half[2] : -half[2]).applyMatrix3(U.uRot.value).project(cam); Y = Math.max(Y, (1 - v.y) / 2 * h + 8) } Y = Math.min(Y, wide ? h - 70 : zoneLine.offsetTop - 52) }      // and never over the words      // under the lowest corner
