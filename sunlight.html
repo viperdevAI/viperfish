@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="home.css?v=1223g">
-  <link rel="stylesheet" href="model.css?v=5">
+  <link rel="stylesheet" href="model.css?v=6">
 </head>
 <body class="mp" data-m="sunlight" style="--a:#ffe08a;--bg:#080603">
   <canvas id="gl" aria-hidden="true"></canvas>
@@ -35,12 +35,12 @@
       <p class="eyebrow">Sunlight zone · 0–200 m</p>
       <h1>Sunlight</h1>
       <p class="blurb">The lightest model in the family. Light, quick, and made to run anywhere.</p>
+      <p class="count" id="count"><b>0</b> <span>downloads on Hugging Face</span></p>
       <dl class="mspecs">
         <div><dt>Parameters</dt><dd>1.5B</dd></div>
         <div><dt>Released</dt><dd>Nov 15, 2026</dd></div>
         <div><dt>Depth</dt><dd>0–200 m</dd></div>
       </dl>
-      <p class="count" id="count"><b>0</b> downloads on Hugging Face</p>
       <p class="actions">
         <a class="btn" href="https://huggingface.co/viperdevAI/Viperfish-Sunlight-1.5B">Get it on Hugging Face</a>
         <a class="btn ghost" href="https://github.com/viperdevAI/viperfish">GitHub</a>
@@ -77,9 +77,9 @@
         if (still || document.hidden) return set(n);
         const step = t => { if (id !== run) return; const k = Math.min(1, Math.max(0, (t - t0) / 2800)); set(from + (n - from) * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step) }; requestAnimationFrame(step) };
       const look = async () => { try {
-        const r = await fetch('https://huggingface.co/api/models?author=viperdevAI&search=Sunlight&expand[]=downloadsAllTime'); if (!r.ok) return;
+        const r = await fetch('https://huggingface.co/api/models?author=viperdevAI&search=Sunlight&expand[]=downloadsAllTime'); if (!r.ok) throw 0;
         const n = (await r.json()).filter(m => /^viperdevAI\/Viperfish-Sunlight/.test(m.id)).reduce((a, m) => a + (m.downloadsAllTime || 0), 0);
-        if (n > 0 && n !== shown) { el.classList.add('on'); roll(n) } } catch {} };      // no answer: the counter stays hidden, or keeps its last number
+        if (n > 0 && n !== shown) { el.className = 'count on'; roll(n) } } catch { if (!shown) el.classList.add('off') } };      // no answer: the counter goes away, or keeps its last number
       look(); setInterval(() => document.hidden || look(), 60000); document.addEventListener('visibilitychange', () => document.hidden || look());
     })();
   </script>
