@@ -29,7 +29,7 @@ const GAP = phone ? .051 : .082,      // the same on every page, so the five blo
     void main(){ vec3 p=position; float l=a.x*${(ny - 1).toFixed(1)};
       p.y+=${phone ? '.02' : '.03'}*sin(p.x*2.6+uT*.9+l*.35)*cos(p.z*2.3-uT*.7+l*.2);                                   // the layers ripple like sheets of water
       p=uRot*p; p.y+=.05*sin(uT*.5);
-      float tide=.55+.45*sin(dot(position,vec3(1.9,1.5,2.4)*${phone ? '1.6' : '1.'})-uT*.8), b=mix(${{ sunlight: '.75', twilight: '.62', midnight: '.55', abyssal: '.46', hadal: '.36' }[document.body.dataset.m]},1.,a.z)*mix(.45,1.25,a.y)*mix(.6,1.1,tide);
+      float tide=.55+.45*sin(dot(position,vec3(1.9,1.5,2.4)*${phone ? '1.6' : '1.'})-uT*.8), b=mix(${{ sunlight: '.75', twilight: '.36', midnight: '.55', abyssal: '.46', hadal: '.36' }[document.body.dataset.m]},1.,a.z)*mix(.45,1.25,a.y)*mix(.6,1.1,tide);
       vec3 col=pal(.18+.72*a.x);
       ${M.state === 2 ? 'float w=exp(-pow((1.-a.x-fract(uT*.22)*1.4+.2)*6.,2.)); col=mix(col,uP[3],w*.8); b*=1.+1.3*w;                  // still training: light sweeps down through the layers' : ''}
       done(p,col*b*${ny > 16 ? '.5' : '.6'},${phone ? '.022' : '.034'},${phone ? '1.8' : '1.5'}); }`) }
@@ -46,17 +46,30 @@ if (M.zone === 0) {      // just under the surface: the waves from below, close 
   points(grid(GN, -13, 13, 5, -19), noise + `attribute float h; void main(){ vec3 p=wave(position.xz,uT*.75); float y=p.y, web=pow(1.-abs(2.*ns(position.xz*1.5+vec2(uT*.22,-uT*.16))-1.),5.); p.y=${phone ? '1.3' : '1.75'}-y*${phone ? '.7' : '1.05'}; done(p,pal(.4-y*1.1+.4*web)*(.24+.8*smoothstep(-.15,.42,-y)+.55*web)*mix(.6,1.2,h)*${far},.03,${lo}); }`);
   shafts(phone ? 22 : 44, phone ? 1.3 : 1.8, 5.2, '.75');
 }
-if (M.zone === 1) {      // far below it: the surface is out of sight, a little daylight still gets down, and lanternfish carry their own
+if (M.zone === 1) {      // far below it: the surface is out of sight, a little daylight still gets down, and a huge school of viperfish races around the block
   shafts(phone ? 9 : 16, phone ? 3 : 3.6, 6.5, '.3');
-  const P = [], F = phone ? 26 : 54, span = phone ? 9 : 17;
-  for (let f = 0; f < F; f++) { const lane = f % 3, c = [rnd() * span, [.95, -1.25, -.2][lane] * (phone ? .8 : 1.15) + (rnd() - .5) * .9, mix(-1.8, -6.5, rnd()), rnd()], put = (x, y, z, b) => P.push([x, y, z, ...c, b]), size = mix(.8, 1.25, rnd()), hgt = x => .095 * Math.sqrt(Math.max(0, 1 - ((x + .06) / .27) ** 2)) + .012;
-    for (let i = 0; i < 84; i++) { const x = mix(-.32, .2, rnd()), a = rnd() * TAU; put(x * size, Math.sin(a) * hgt(x) * size, Math.cos(a) * hgt(x) * .45 * size, .3) }
-    for (let i = 0; i < 26; i++) { const u = rnd(), q = rnd() < .5 ? 1 : -1; put((.2 + u * .13) * size, q * u * .1 * size, 0, .32) }                      // forked tail
-    for (let i = 0; i < 9; i++) put((-.24 + i * .048) * size, -hgt(-.24 + i * .048) * .8 * size, 0, 1.7);                                                // the row of lights along the belly
-    for (let i = 0; i < 5; i++) put(-.25 * size, .02 * size, (i % 2 ? .03 : -.03) * size, 1.5) }                                                          // eye
-  points(geo(P, [['position', 3], ['c', 4], ['b', 1]]), `attribute vec4 c; attribute float b; void main(){ float S=${span.toFixed(1)}, x=mod(c.x-uT*(.16+.1*c.w),S), edge=smoothstep(0.,1.5,x)*smoothstep(S,S-1.5,x); x-=S*.5${phone ? '' : '-1.2'};
-    vec3 p=vec3(x,c.y+.16*sin(uT*.35+c.x*.9)+.04*sin(uT*.8+c.w*20.),c.z)+position; p.z+=.05*sin(uT*(5.+2.*c.w)+position.x*9.+c.w*40.)*smoothstep(-.2,.3,position.x);
-    done(p,pal(b>1.?.95:.5)*b*edge*(b>1.?.75+.25*sin(uT*1.3+c.w*30.):1.)*mix(.4,1.1,smoothstep(-7.,-1.8,c.z)),b>1.?.026:.017,${lo}); }`);
+  const P = [], F = phone ? 300 : 680, k = phone ? .62 : 1, prof = x => x < -.3 ? .074 : mix(.074, .012, ((x + .3) / .7) ** .8);      // half the height of the body: snout at -.5, tail at .5
+  for (let f = 0; f < F; f++) {
+    const loose = rnd() < .1, g = (rnd() + rnd() + rnd()) / 1.5 - 1, R = k * (loose ? mix(2.6, 4.6, rnd()) : 1.34 + 1.2 * rnd() ** 1.2), c = [R, rnd() * TAU, g * k * (loose ? 1.5 : 1.2), rnd()], size = k * mix(.34, .56, rnd()), put = (x, y, z, b) => P.push([x * size, y * size, z * size, ...c, b]);
+    const line = (n, x0, y0, x1, y1, z, b, bow = 0) => { for (let i = 0; i < n; i++) { const u = i / (n - 1); put(mix(x0, x1, u), mix(y0, y1, u) + bow * Math.sin(u * Math.PI), z, b) } };
+    for (let i = 0; i < 30; i++) { const x = mix(-.36, .4, (i + rnd()) / 30), a = rnd() * TAU; put(x, Math.sin(a) * prof(x), Math.cos(a) * prof(x) * .6, .7) }
+    line(6, -.34, .07, -.5, .045, 0, .8, .014); line(7, -.32, -.055, -.52, -.165, 0, .8, -.025);                            // jaws, wide open
+    for (const z of [-.02, .02]) { line(3, -.49, .02, -.485, -.03, z, .95); line(4, -.505, -.14, -.5, -.07, z, .95) }      // the long fangs
+    line(6, -.24, .06, -.4, .235, 0, .6, .045); put(-.42, .235, 0, 1.8); put(-.425, .225, 0, 1.8);                            // the long back fin ray with its lure
+    line(3, .27, .02, .34, .075, 0, .55); line(3, .25, -.02, .33, -.075, 0, .55); line(4, .39, 0, .5, .085, 0, .7); line(4, .39, 0, .5, -.085, 0, .7);      // fins and forked tail
+    for (let i = 0; i < 8; i++) { const x = -.27 + i * .08; put(x, -prof(x) * .9, 0, 1.05) } put(-.405, .035, .035, 1.8); put(-.405, .035, -.035, 1.8) }      // lights along the belly, and the eyes
+  points(geo(P, [['position', 3], ['c', 4], ['b', 1]]), `attribute vec4 c; attribute float b;
+    // where a fish is at time t: around the block, faster on the inside, weaving, with sudden darts towards it
+    vec3 path(float t){ float n=c.w*40., K=${k.toFixed(2)}, r=c.x/K, dart=pow(.5+.5*sin(t*(.7+.5*c.w)+n),10.);
+      r+=.14*sin(t*1.9+n*1.3)+.07*sin(t*4.3+n*2.1); r=mix(r,1.18+.12*c.w,dart*.8*step(r,2.8));
+      float a=c.y-t*1.25/(.55+.45*c.x/K)+.16*sin(t*1.3+n)+.07*sin(t*3.7+n*1.7), y=c.z/K*(1.+.25*sin(t*.5+a*2.))+.13*sin(t*2.3+n*1.9);
+      vec3 p=vec3(cos(a)*r,y,sin(a)*r)*K; p.y+=p.x*.2-p.z*.06; return p; }
+    void main(){ vec3 o=path(uT), f=normalize(path(uT+.04)-o), sd=normalize(cross(f,vec3(0.,1.,0.))), up=cross(sd,f); vec3 q=position;
+      q.z+=.17*(q.x+.2)*sin(uT*(10.+4.*c.w)-q.x*17.+c.w*40.)*smoothstep(-.12,.15,q.x);      // they swim like eels
+     
+      vec3 p=o-f*q.x+up*q.y+sd*q.z, vd=normalize(cameraPosition-o); float side=abs(dot(sd,vd)), flash=pow(side,6.)*(.5+.5*sin(uT*2.1+c.y*3.+c.w*9.));      // a silver flank catches the light
+      float light=b>1.?1.:.55+1.5*flash, near=smoothstep(${phone ? '-3.,1.4' : '-4.6,2.2'},p.z), open=1.-smoothstep(2.4,3.6,p.z);
+      done(p,pal((b>1.6?.95:b>1.?.62:b>.9?.9:.4)+.3*flash)*b*light*mix(.2,.78,near)*open,b>.9&&b<1.?${phone ? '.0075' : '.0095'}:b>1.?${phone ? '.0135' : '.019'}:${phone ? '.0115' : '.0155'},${phone ? '1.5' : '1.3'}); }`);
 }
 if (M.zone === 2) {      // jellyfish: bell, rim, arms and tentacles. jc = middle and size, a = how far down, angle, radius; k = seed, brightness
   const J = phone ? [[-1.35, 1.1, -3.5, .62], [1.5, 1.5, -4.5, .62], [1.75, -.7, -4, .5], [-2.1, -.9, -6, .6], [.2, 2.1, -8, .7]] : [[-1.1, 1.55, -3.4, .8], [3.1, 1.75, -2.6, .72], [4.6, -.5, -4.5, .8], [1.4, 2.5, -7, .95], [-3, -.7, -6.5, .85], [6.6, 1.9, -8, 1], [2.6, -1.9, -6, .6], [-5.5, 2.2, -9, .9]], P = [];
@@ -102,7 +115,7 @@ function frame(now) {
   raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || .016), mo = still.matches ? 0 : 1; last = now; size(); if (!w) return;
   const k = still.matches ? 1 : 1 - Math.exp(-dt * 5), wide = w > 800; S += (clamp(scrollY / h) - S) * k; px += (mx - px) * k; py += (my - py) * k; if (!down && mo && (vx || vy)) { spin(vx * dt, vy * dt); const f = Math.exp(-dt * 2.6); vx *= f; vy *= f; if (Math.hypot(vx, vy) < 4) vx = vy = 0 } Q.slerp(G, still.matches ? 1 : 1 - Math.exp(-dt * 14)); if (mo) U.uT.value += dt;
   const t = U.uT.value, dist = far0(); U.uRot.value.setFromMatrix4(m4.makeRotationFromQuaternion(q2.copy(Q).multiply(q1.setFromAxisAngle(AY, .62 + t * .07 * mo + S * 1.2)))); U.uWide.value = +wide; U.uScroll.value = S; U.uProj.value = h * R.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)); water.uAsp.value = cam.aspect;
-  const e = [-.05, .08, .1, .17, .16][M.zone] + py * -.06 + S * .12; cam.position.set(px * .7, Math.sin(e) * dist, Math.cos(e) * dist); cam.lookAt(0, 0, 0); cam.setViewOffset(w, h, wide ? -.2 * w : 0, wide ? 0 : .2 * h, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.render(sc, cam); frames++;
+  const e = [-.05, .34, .1, .17, .16][M.zone] + py * -.06 + S * .12; cam.position.set(px * .7, Math.sin(e) * dist, Math.cos(e) * dist); cam.lookAt(0, 0, 0); cam.setViewOffset(w, h, wide ? -.2 * w : 0, wide ? 0 : .2 * h, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.render(sc, cam); frames++;
   const E = U.uRot.value.elements; v.set(0, Math.min(...half.map((a, i) => a / Math.max(1e-4, Math.abs(E[i * 3 + 1])))) + .1, 0).project(cam);      // the label's line meets the block wherever its top is now
   const X = (v.x + 1) / 2 * w, Y = Math.max(132, (1 - v.y) / 2 * h), o = tag.firstElementChild.offsetWidth; tag.style.opacity = 1 - clamp(S * 3); tag.style.transform = `translate(${clamp(X, o / 2 + 8, w - o / 2 - 8)}px,${Y}px)`;
 }
