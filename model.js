@@ -29,7 +29,7 @@ const GAP = phone ? .051 : .082,      // the same on every page, so the five blo
     void main(){ vec3 p=position; float l=a.x*${(ny - 1).toFixed(1)};
       p.y+=${phone ? '.02' : '.03'}*sin(p.x*2.6+uT*.9+l*.35)*cos(p.z*2.3-uT*.7+l*.2)+.05*sin(uT*.5);                                   // the layers ripple like sheets of water
       float s=sin(uAng), c=cos(uAng); p.xz=vec2(p.x*c+p.z*s,p.z*c-p.x*s);
-      float tide=.55+.45*sin(dot(position,vec3(1.9,1.5,2.4)*${phone ? '1.6' : '1.'})-uT*.8), b=mix(${ny > 16 ? '.13' : '.26'},1.,a.z)*mix(.45,1.25,a.y)*mix(.6,1.1,tide);
+      float tide=.55+.45*sin(dot(position,vec3(1.9,1.5,2.4)*${phone ? '1.6' : '1.'})-uT*.8), b=mix(${{ sunlight: '.75', twilight: '.62', midnight: '.55', abyssal: '.46', hadal: '.36' }[document.body.dataset.m]},1.,a.z)*mix(.45,1.25,a.y)*mix(.6,1.1,tide);
       vec3 col=pal(.18+.72*a.x);
       ${M.state === 2 ? 'float w=exp(-pow((1.-a.x-fract(uT*.22)*1.4+.2)*6.,2.)); col=mix(col,uP[3],w*.8); b*=1.+1.3*w;                  // still training: light sweeps down through the layers' : ''}
       done(p,col*b*${ny > 16 ? '.5' : '.6'},${phone ? '.022' : '.034'},${phone ? '1.8' : '1.5'}); }`) }
