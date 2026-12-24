@@ -1,0 +1,93 @@
+// The model pages. The model is a block with one dot for every million parameters, floating in its own zone of the ocean, all in the page's colour.
+// data-m on <body> picks the model. Without WebGL the page is plain text on a dark background.
+import * as T from 'three';
+const M = {   // n = dots along x, y, z (their product is the parameter count in millions)   pal = dark to bright   glow, bg = the water   state: 1 out now, 2 training now, 3 to come
+  sunlight: { n: [15, 10, 10], pal: ['#b8480f', '#ff9a2e', '#ffe08a', '#fff8e0'], glow: '#4a3208', bg: '#080603', zone: 0, state: 1 },
+  twilight: { n: [20, 10, 20], pal: ['#2250d8', '#4596ff', '#8fd0ff', '#eaf7ff'], glow: '#0e3a63', bg: '#030810', zone: 1, state: 2 },
+  midnight: { n: [25, 16, 20], pal: ['#5226c9', '#9a4dff', '#d276ff', '#ffe0ff'], glow: '#34104f', bg: '#06030c', zone: 2, state: 3 },
+  abyssal: { n: [28, 20, 25], pal: ['#1a2fb8', '#3560ff', '#5b8cff', '#d6e3ff'], glow: '#0c1f66', bg: '#02040c', zone: 3, state: 3 },
+  hadal: { n: [40, 25, 35], pal: ['#0b6d86', '#17bfae', '#46ffd6', '#e6fff9'], glow: '#053b3a', bg: '#010706', zone: 4, state: 3 },
+}[document.body.dataset.m];
+const canvas = document.getElementById('gl'), tag = document.getElementById('dot'), still = matchMedia('(prefers-reduced-motion: reduce)'), phone = matchMedia('(max-width: 800px)').matches;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2; let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let R; try { R = new T.WebGLRenderer({ canvas, powerPreference: 'low-power' }) } catch (e) { tag.hidden = true; console.info('No WebGL, plain page'); throw e }
+const sc = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 80), lin = h => new T.Color().setStyle(h, T.LinearSRGBColorSpace);
+const U = { uT: { value: 0 }, uProj: { value: 1 }, uP: { value: M.pal.map(lin) }, uWide: { value: 1 }, uScroll: { value: 0 } };
+const geo = (P, names) => { const G = new T.BufferGeometry(); let o = 0; for (const [k, n] of names) { const a = new Float32Array(P.length * n); P.forEach((q, i) => { for (let j = 0; j < n; j++) a[i * n + j] = q[o + j] }); G.setAttribute(k, new T.BufferAttribute(a, n)); o += n } return G };
+const frag = 'varying vec3 vC; varying float vS; void main(){ float k=clamp((.5-length(gl_PointCoord-.5))*vS+.5,0.,1.); if(k<=0.)discard; gl_FragColor=vec4(vC*k,1.); }';
+const head = /* glsl */`uniform float uT,uProj,uWide,uScroll; uniform vec3 uP[4]; varying vec3 vC; varying float vS;
+  vec3 pal(float x){ x=clamp(x,0.,1.)*3.; return x<1.?mix(uP[0],uP[1],x):x<2.?mix(uP[1],uP[2],x-1.):mix(uP[2],uP[3],x-2.); }
+  float quiet(vec4 g){ return mix(mix(.25,1.,smoothstep(-.75,-.1,g.y/g.w)),mix(.2,1.,smoothstep(-.4,.2,g.x/g.w)),uWide); }      // dimmer behind the words: left on wide screens, bottom on phones
+  void done(vec3 p,vec3 c,float size,float lo){ vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=vS=clamp(size*uProj/-mv.z,lo,12.); vC=c*quiet(gl_Position)*(1.-.75*uScroll); }`;
+const points = (g, vs) => { const o = new T.Points(g, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, vertexShader: head + vs, fragmentShader: frag })); o.frustumCulled = false; sc.add(o); return o };
+
+// ----- the model
+const GAP = phone ? .051 : .082,      // the same on every page, so the five blocks are to scale
+   [nx, ny, nz] = M.n, H = ny * GAP; let block;
+{ const P = []; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) P.push([(x - (nx - 1) / 2) * GAP, (y - (ny - 1) / 2) * GAP, (z - (nz - 1) / 2) * GAP, y / (ny - 1), rnd(), +(x === 0 || x === nx - 1 || z === 0 || z === nz - 1 || y === ny - 1)]);
+  block = points(geo(P, [['position', 3], ['a', 3]]), /* glsl */`attribute vec3 a; uniform float uAng;
+    void main(){ vec3 p=position; float l=a.x*${(ny - 1).toFixed(1)};
+      p.y+=${phone ? '.02' : '.03'}*sin(p.x*2.6+uT*.9+l*.35)*cos(p.z*2.3-uT*.7+l*.2)+.05*sin(uT*.5);                                   // the layers ripple like sheets of water
+      float s=sin(uAng), c=cos(uAng); p.xz=vec2(p.x*c+p.z*s,p.z*c-p.x*s);
+      float tide=.55+.45*sin(dot(position,vec3(1.9,1.5,2.4)*${phone ? '1.6' : '1.'})-uT*.8), b=mix(${ny > 16 ? '.13' : '.26'},1.,a.z)*mix(.45,1.25,a.y)*mix(.6,1.1,tide);
+      vec3 col=pal(.18+.72*a.x);
+      ${M.state === 2 ? 'float w=exp(-pow((1.-a.x-fract(uT*.22)*1.4+.2)*6.,2.)); col=mix(col,uP[3],w*.8); b*=1.+1.3*w;                  // still training: light sweeps down through the layers' : ''}
+      done(p,col*b*${ny > 16 ? '.5' : '.6'},${phone ? '.022' : '.034'},${phone ? '1.8' : '1.5'}); }`) }
+U.uAng = { value: 0 }; block.material.uniforms.uAng = U.uAng;
+
+// ----- its zone
+const grid = (n, x0, x1, z0, z1) => { const P = []; for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) { const v = k / (n - 1); P.push([mix(x0, x1, (i + .5 * (k % 2)) / (n - 1)), 0, mix(z0, z1, v ** 1.5), rnd()]) } return geo(P, [['position', 3], ['h', 1]]) };
+const noise = /* glsl */`float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+  vec3 wave(vec2 q,float t){ vec3 o=vec3(q.x,0.,q.y); for(int i=0;i<6;i++){ float f=float(i), k=1.05*pow(1.42,f), am=.24*pow(.64,f), an=2.6+1.1*sin(f*2.4+.4); vec2 d=vec2(cos(an),sin(an)); float ph=k*dot(d,q)-sqrt(k*2.6)*t+f*f*1.7; o+=vec3(d.x*.7*am*cos(ph),am*sin(ph),d.y*.7*am*cos(ph)); } return o; }`;
+const GN = phone ? 110 : 190, far = 'smoothstep(-19.,-7.,p.z)*smoothstep(5.5,2.5,p.z)', lo = phone ? '1.8' : '1.3';
+if (M.zone === 0) points(grid(GN, -13, 13, 5, -19), noise + `attribute float h; void main(){ vec3 p=wave(position.xz,uT*.8); float y=p.y; p.y=y*1.15-1.75; done(p,pal(.3+y*1.25)*(.2+.75*smoothstep(-.3,.45,y))*mix(.6,1.2,h)*${far},.03,${lo}); }`);
+if (M.zone === 1) {
+  points(grid(GN, -13, 13, 5, -19), noise + `attribute float h; void main(){ vec3 p=wave(position.xz,uT*.55); float y=p.y; p.y=${phone ? '1.45' : '2.35'}-y*${phone ? '.7' : '.9'}; done(p,pal(.35-y*1.1)*(.16+.7*smoothstep(-.1,.45,-y))*mix(.5,1.2,h)*${far},.028,${lo}); }`);      // the surface, from below
+  const P = []; for (let s = 0; s < (phone ? 16 : 30); s++) { const x = mix(-7, 7, rnd()), z = mix(-9, -1.5, rnd()), w = mix(.06, .2, rnd()); for (let i = 0; i < 110; i++) { const u = rnd(); P.push([x + u * 1.5 + (rnd() - .5) * w * (1 + 2 * u), (phone ? 1.4 : 2.3) - u * 5, z, u, s, rnd()]) } }
+  points(geo(P, [['position', 3], ['a', 3]]), `attribute vec3 a; void main(){ float f=.5+.5*sin(uT*.35+a.y*2.3); done(position,pal(.65)*.5*pow(1.-a.x,1.7)*f*mix(.4,1.,a.z),.02,${lo}); }`);      // the last of the daylight
+}
+if (M.zone === 2) {      // jellyfish: bell, rim, arms and tentacles. jc = middle and size, a = how far down, angle, radius; k = seed, brightness
+  const J = phone ? [[-1.35, 1.1, -3.5, .62], [1.5, 1.5, -4.5, .62], [1.75, -.7, -4, .5], [-2.1, -.9, -6, .6], [.2, 2.1, -8, .7]] : [[-1.1, 1.55, -3.4, .8], [3.1, 1.75, -2.6, .72], [4.6, -.5, -4.5, .8], [1.4, 2.5, -7, .95], [-3, -.7, -6.5, .85], [6.6, 1.9, -8, 1], [2.6, -1.9, -6, .6], [-5.5, 2.2, -9, .9]], P = [];
+  J.forEach((j, s) => { const f = phone ? .55 : 1, put = (d, a, r, b) => P.push([...j.slice(0, 3), j[3], d, a, r, s * 1.7, b]);
+    for (let i = 0; i < 1000 * f; i++) { const u = Math.sqrt(rnd()); put(-Math.sqrt(1 - u * u * .98) * .8, rnd() * TAU, u, u > .93 ? 1 : .42) }
+    for (let i = 0; i < 230 * f; i++) put(-.1 + .03 * Math.sin(i), i / (230 * f) * TAU, 1, 1.25);
+    for (let r = 0; r < 16; r++) for (let i = 0; i < 26 * f; i++) { const u = i / (26 * f); put(-.8 * Math.sqrt(1 - u * u * .98), r / 16 * TAU, u, .7) }                      // ribs
+    for (let r = 0; r < 14; r++) for (let i = 0; i < 62 * f; i++) { const u = i / (62 * f); put(u * (2 + (r * 7 % 5) * .28), r / 14 * TAU, .95 - .3 * u, .75 * (1 - u) + .08) }
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 90 * f; i++) { const u = rnd(); put(-.3 + u * 1.7, r / 4 * TAU + rnd() * .6, .1 + .13 * Math.abs(Math.sin(u * 14 + r)) * (1 - u), .6 * (1 - u) + .1) } });
+  points(geo(P, [['position', 3], ['a', 4], ['k', 2]]), `attribute vec4 a; attribute vec2 k; void main(){ float t=uT*1.1+k.x, sq=pow(.5+.5*sin(t),2.), d=a.y, r=a.w, low=max(d,0.);
+    float R=r*(1.-.2*sq*smoothstep(-.7,.1,d))+low*.08*sin(uT*.9+k.x+d*2.4+a.z), y=-d*(1.+.14*sq*step(d,0.)), sway=low*low*.09*sin(uT*.6+k.x+d*1.3);
+    vec3 p=position+a.x*vec3(cos(a.z)*R+sway,y,sin(a.z)*R)+vec3(.25*sin(uT*.17+k.x),.3*sin(uT*.21+k.x*2.)+.12*sin(t-1.),0.);
+    float deep=smoothstep(-13.,-2.5,position.z); done(p,pal(.82-low*.35)*k.y*mix(.22,.8,deep)*(.7+.5*sq),.022,${lo}); }`);
+}
+if (M.zone === 3) {
+  points(grid(GN, -13, 13, 5, -19), noise + `attribute float h; void main(){ vec3 p=position; vec2 q=p.xz; float w=q.x*.5+q.y*1.25+1.6*ns(q*.45), d=.5+.5*sin(w*2.1); p.y=-1.9+.13*d*d+.34*ns(q*.33)+.05*ns(q*2.); float ripple=pow(d,3.); done(p,pal(.12+.6*ripple+.12*h)*(.17+.75*ripple)*mix(.6,1.15,h)*${far},.028,${lo}); }`);      // sediment in long, low ripples
+  const P = []; for (let s = 0; s < 46; s++) { const x = mix(-9, 9, rnd()), z = mix(-12, 1.5, rnd()), r = mix(.07, .2, rnd()); for (let i = 0; i < 70; i++) { const a = rnd() * TAU, u = rnd(); P.push([x + Math.cos(a) * r * Math.sqrt(1 - u * u), -1.72 + u * r * .75, z + Math.sin(a) * r * Math.sqrt(1 - u * u), u]) } }
+  points(geo(P, [['position', 3], ['h', 1]]), `attribute float h; void main(){ vec3 p=position; done(p,pal(.3+.6*h)*(.2+.6*h)*smoothstep(-13.,-3.,p.z),.02,${lo}); }`);      // the metal nodules that lie on real abyssal plains
+}
+if (M.zone === 4) points(grid(phone ? 130 : 230, -8.5, 8.5, 5, -19), noise + `attribute float h; void main(){ vec3 p=position; float bend=.9*sin(p.z*.32+.6), x=abs(p.x-bend), wall=smoothstep(1.6,6.2,x);
+    float rock=ns(p.xz*vec2(.7,.5))*.9+ns(p.xz*1.7)*.45+ns(p.xz*4.)*.16; p.y=-2.35+wall*5.6*(.72+.4*rock)+.22*rock; p.y=mix(p.y,floor(p.y*2.6)/2.6,.38*wall);
+    float ledge=pow(fract(p.y*1.3+.2*rock),3.); done(p,pal(.1+.3*rock+.4*ledge)*(.12+.3*rock+.42*ledge)*mix(.55,1.15,h)*mix(1.,.55,wall)*${far},.026,${lo}); }`);      // trench walls, stepped where they broke
+
+// marine snow; more of it lower down
+{ const P = []; for (let i = 0; i < (phone ? 220 : 420) + M.zone * 70; i++) P.push([(rnd() - .5) * 20, rnd() * 10, mix(4, -14, rnd()), rnd()]);
+  points(geo(P, [['position', 3], ['h', 1]]), `attribute float h; void main(){ vec3 p=position; p.y=mod(p.y-uT*(.05+.07*h),10.)-5.; p.x+=.2*sin(uT*.3+h*30.); done(p,pal(.6)*.3*mix(.3,1.,h),mix(.02,.04,h),1.); }`) }
+// the water: a glow from above that dims with depth. The sunlit zone still gets rays
+sc.add(Object.assign(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uT: U.uT, a: { value: lin(M.bg) }, g: { value: lin(M.glow) }, uAsp: { value: 1 } }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,1.,1.); }',
+  fragmentShader: `varying vec2 v; uniform float uT,uAsp; uniform vec3 a,g; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+    void main(){ vec2 q=vec2((v.x-.62)*uAsp,v.y-1.12); float r=length(q), k=exp(-r*r*${[1.6, 1.9, 2.6, 3, 3.4][M.zone].toFixed(1)}), an=atan(q.x,-q.y); float ray=${M.zone < 2 ? `(.5+.5*sin(an*17.+uT*.12))*(.5+.5*sin(an*29.-uT*.17+1.))*smoothstep(1.5,.2,r)*${M.zone ? '.5' : '.9'}` : '0.'};
+    gl_FragColor=vec4(a+g*(k*.9+ray*.55)+(h(gl_FragCoord.xy)-.5)/255.,1.); }` })), { frustumCulled: false, renderOrder: -1 }));
+const water = sc.children.at(-1).material.uniforms;
+
+let w = 0, h = 0, mx = 0, my = 0, px = 0, py = 0, S = 0, turn = 0, tTurn = 0, last = 0, raf = 0, frames = 0; const v = new T.Vector3();
+function size() { const W = canvas.clientWidth, Hh = canvas.clientHeight; if (!W || W === w && Math.abs(Hh - h) < (phone ? 90 : 1)) return; w = W; h = Hh; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); cam.aspect = w / h }
+function frame(now) {
+  raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || .016), mo = still.matches ? 0 : 1; last = now; size(); if (!w) return;
+  const k = still.matches ? 1 : 1 - Math.exp(-dt * 5), wide = w > 800; S += (clamp(scrollY / h) - S) * k; px += (mx - px) * k; py += (my - py) * k; turn += (tTurn - turn) * k; if (mo) U.uT.value += dt;
+  const t = U.uT.value, dist = (wide ? 8.6 : 10.4) * (wide ? Math.max(1, 1.7 / cam.aspect) : 1); U.uAng.value = .62 + t * .07 * mo + turn + S * 1.2; U.uWide.value = +wide; U.uScroll.value = S; U.uProj.value = h * R.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)); water.uAsp.value = cam.aspect;
+  const e = [.2, .06, .1, .17, .16][M.zone] + py * -.06 + S * .12; cam.position.set(px * .7, Math.sin(e) * dist, Math.cos(e) * dist); cam.lookAt(0, 0, 0); cam.setViewOffset(w, h, wide ? -.2 * w : 0, wide ? 0 : .2 * h, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.render(sc, cam); frames++;
+  v.set(0, H / 2 + .1, 0).project(cam); const X = (v.x + 1) / 2 * w, Y = (1 - v.y) / 2 * h, o = tag.firstElementChild.offsetWidth; tag.style.opacity = 1 - clamp(S * 3); tag.style.transform = `translate(${clamp(X, o / 2 + 8, w - o / 2 - 8)}px,${Y}px)`;
+}
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth * 2 - 1; my = 1 - e.clientY / innerHeight * 2 } });
+let down = null; const hero = document.querySelector('.mhero'); hero.addEventListener('pointerdown', e => { if (!e.target.closest('a,button')) down = e.clientX }); addEventListener('pointermove', e => { if (down !== null) { tTurn += (e.clientX - down) * .008; down = e.clientX } }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => down = null);
+const run = () => { if (!document.hidden && !raf) { last = performance.now(); raf = requestAnimationFrame(frame) } if (document.hidden && raf) { cancelAnimationFrame(raf); raf = 0 } }; document.addEventListener('visibilitychange', run); run();
+window.__m = () => ({ frames, dots: nx * ny * nz, w, h });

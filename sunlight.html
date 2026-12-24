@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Viperfish Sunlight — Viperfish</title>
   <meta name="description" content="Viperfish Sunlight: an open weight language model from the Viperfish family. The lightest model in the family. Light, quick, and made to run anywhere.">
-  <meta name="theme-color" content="#0f4c81">
+  <meta name="theme-color" content="#080603">
   <link rel="canonical" href="https://viperfish.dev/sunlight">
   <script>/* addresses without .html */ if (/^http/.test(location.protocol) && /\.html$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/(index)?\.html$/, '') + location.search + location.hash);</script>
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
@@ -13,58 +13,68 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-  <link rel="stylesheet" href="style.css?v=3">
-  <script>document.documentElement.classList.add('js');</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="home.css?v=1223g">
+  <link rel="stylesheet" href="model.css?v=1">
 </head>
-<body>
-  <div class="sea" id="sea" aria-hidden="true"></div>
-  <canvas id="ocean" aria-hidden="true"></canvas>
-  <div class="rays" id="rays" aria-hidden="true"></div>
-  <canvas id="life" aria-hidden="true"></canvas>
-  <canvas id="fx" aria-hidden="true"></canvas>
-  <aside class="gauge" aria-hidden="true">
-    <div class="gauge-read"><span id="depth">0</span><small> m</small></div>
-    <div class="gauge-zone" id="zone">Sunlight zone</div>
-    <div class="gauge-press" id="press">1 atm</div>
-    <div class="gauge-track" id="track"><div class="gauge-fill" id="gfill"></div></div>
-  </aside>
-  <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Turn ambient sound on or off">Sound off</button>
-  <header class="top"><a href="/" class="wordmark">Viperfish</a></header>
-
+<body class="mp" data-m="sunlight" style="--a:#ffe08a;--bg:#080603">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="dot" aria-hidden="true"><em>1 dot = <b>1 million parameters</b></em></div>
+  <header class="nav">
+    <a href="/" class="wordmark">Viperfish</a>
+    <nav aria-label="Main">
+      <a href="/sunlight-article">Write-up</a>
+      <a href="/train">Train center</a>
+      <a href="https://github.com/viperdevAI/viperfish">GitHub</a>
+      <a class="pill" href="/#models">All models</a>
+    </nav>
+  </header>
   <main>
-    <section class="zone detail" style="--accent:#ffe08a" data-d0="0" data-d1="200" data-name="Sunlight zone">
-      <div class="inner reveal">
-        <p class="eyebrow">Sunlight zone · 0–200 m</p>
-        <h1 class="model-title">Viperfish <em>Sunlight</em></h1>
-        <p class="blurb">The lightest model in the family. Light, quick, and made to run anywhere.</p>
-        <dl class="specs">
-          <div><dt>Parameters</dt><dd>1.5B</dd></div>
-          <div><dt>Released</dt><dd>Nov 15, 2026</dd></div>
-          <div><dt>Depth</dt><dd>0–200 m</dd></div>
-        </dl>
-        <p class="links">
-          <a class="btn" href="https://huggingface.co/viperdevAI/Viperfish-Sunlight-1.5B">Hugging Face</a>
-          <a class="btn ghost" href="https://github.com/viperdevAI/viperfish">GitHub</a>
-        </p>
-        <h3>Quick start</h3>
-        <p class="note">Chat with it in one line, on an Apple silicon Mac with <a href="https://docs.astral.sh/uv/">uv</a>:</p>
-        <pre><code>uvx --from mlx-lm mlx_lm.chat --model viperdevAI/Viperfish-Sunlight-1.5B</code></pre>
-        <p class="note">Or ask for one answer:</p>
-        <pre><code>uvx --from mlx-lm mlx_lm.generate --model viperdevAI/Viperfish-Sunlight-1.5B --prompt "Write a SwiftUI view called CounterView with a button that counts taps."</code></pre>
-        <h3>More details</h3>
-        <p class="note">The full benchmarks and training notes are in the write-up; the model card is on the Hugging Face page.</p>
-        <p class="links"><a class="btn" href="/sunlight-article">Read the write-up and benchmarks →</a></p>
-        <p class="links pager">
-          <a class="btn ghost" href="/">← All models</a>
-          <a class="btn ghost" href="/twilight">Dive deeper: Twilight →</a>
-        </p>
+    <section class="mhero">
+      <p class="eyebrow">Sunlight zone · 0–200 m</p>
+      <h1>Sunlight</h1>
+      <p class="blurb">The lightest model in the family. Light, quick, and made to run anywhere.</p>
+      <dl class="mspecs">
+        <div><dt>Parameters</dt><dd>1.5B</dd></div>
+        <div><dt>Released</dt><dd>Nov 15, 2026</dd></div>
+        <div><dt>Depth</dt><dd>0–200 m</dd></div>
+      </dl>
+      <p class="actions">
+        <a class="btn" href="https://huggingface.co/viperdevAI/Viperfish-Sunlight-1.5B">Get it on Hugging Face</a>
+        <a class="btn ghost" href="https://github.com/viperdevAI/viperfish">GitHub</a>
+      </p>
+    </section>
+    <section class="msec">
+      <div class="cols">
+        <h2>Quick start</h2>
+        <p>Chat with it in one line, on an Apple silicon Mac with <a href="https://docs.astral.sh/uv/">uv</a>:</p>
+        <div class="cmd"><code id="c1">uvx --from mlx-lm mlx_lm.chat --model viperdevAI/Viperfish-Sunlight-1.5B</code><button type="button" class="copy" data-copy="c1">Copy</button></div>
+        <p>Or ask for one answer:</p>
+        <div class="cmd"><code id="c2">uvx --from mlx-lm mlx_lm.generate --model viperdevAI/Viperfish-Sunlight-1.5B --prompt "Write a SwiftUI view called CounterView with a button that counts taps."</code><button type="button" class="copy" data-copy="c2">Copy</button></div>
+        <h2>More details</h2>
+        <p>The full benchmarks and training notes are in the write-up. The model card is on the Hugging Face page.</p>
+        <p class="actions"><a class="btn ghost" href="/sunlight-article">Read the write-up and benchmarks</a></p>
       </div>
+      <nav aria-label="The family">
+        <ul class="fam">
+          <li><a href="/sunlight" style="--c:#ffe08a" aria-current="page">Sunlight<small>1.5B</small></a></li>
+          <li><a href="/twilight" style="--c:#8fd0ff">Twilight<small>4B</small></a></li>
+          <li><a href="/midnight" style="--c:#d276ff">Midnight<small>8B</small></a></li>
+          <li><a href="/abyssal" style="--c:#5b8cff">Abyssal<small>14B</small></a></li>
+          <li><a href="/hadal" style="--c:#46ffd6">Hadal<small>35B</small></a></li>
+        </ul>
+      </nav>
     </section>
   </main>
-  <script src="ocean.js"></script>
-  <script src="splash.js"></script>
-  <script src="audio.js"></script>
-  <script src="sub.js?v=5"></script>
-  <script src="script.js"></script>
+  <footer class="foot"><div class="wrap"><span class="wordmark">Viperfish</span><nav aria-label="Footer"><a href="/">Home</a><a href="/train">Train center</a><a href="/dive">The dive</a><a href="https://huggingface.co/viperdevAI">Hugging Face</a><a href="https://github.com/viperdevAI/viperfish">GitHub</a></nav></div></footer>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+  <script>
+    document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+      setTimeout(() => b.textContent = 'Copy', 1800);
+    }));
+  </script>
+  <script type="module" src="model.js?v=1"></script>
 </body>
 </html>

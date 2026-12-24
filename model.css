@@ -1,0 +1,24 @@
+/* Model pages: each in its own colour (--a) over a dark sea of dots (model.js). Uses home.css for type, nav and buttons. */
+body.mp { background: var(--bg); } .mp .nav { background: linear-gradient(var(--bg) 25%, transparent); }
+.mp .eyebrow { color: var(--a); } .mp main { position: relative; z-index: 2; } #gl { z-index: 0; }
+.mhero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 96px max(5vw, 16px) 72px; touch-action: pan-y; }
+.mhero > * { max-width: 560px; } .mhero .eyebrow { max-width: none; }
+.mp h1 { font-size: clamp(64px, 9vw, 140px); color: var(--ink); }
+.mhero .blurb { font-size: 19px; max-width: 34ch; }
+.mspecs { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 30px 0 0; } .mspecs dt { font-size: 14px; color: var(--dim); } .mspecs dd { margin: 2px 0 0; font-size: 24px; font-weight: 500; letter-spacing: -.03em; white-space: nowrap; }
+.mp .btn { background: var(--a); border-color: var(--a); color: #06080c; } .mp .btn:hover { background: color-mix(in srgb, var(--a) 80%, #fff); }
+.mp .btn.ghost { background: transparent; color: #fff; border-color: color-mix(in srgb, var(--a) 55%, transparent); } .mp .btn.ghost:hover { background: color-mix(in srgb, var(--a) 14%, transparent); }
+.mp .btn.soon { background: color-mix(in srgb, var(--a) 14%, var(--bg)); border-color: transparent; color: var(--a); }
+.flagship { color: var(--a); font-weight: 500; margin: 0 0 12px; }
+#dot { position: fixed; z-index: 1; left: 0; top: 0; pointer-events: none; opacity: 0; } #dot::before { content: ""; position: absolute; left: 0; bottom: 0; width: 1px; height: 42px; background: rgba(255,255,255,.55); }
+#dot em { position: absolute; bottom: 42px; transform: translateX(-50%); white-space: nowrap; font: 500 13px var(--mono); font-style: normal; color: #fff; background: color-mix(in srgb, var(--bg) 88%, transparent); border: 1px solid rgba(255,255,255,.22); border-radius: 99px; padding: 5px 12px; } #dot b { font-weight: 500; color: var(--a); }
+.msec { position: relative; padding: 40px max(5vw, 16px) 88px; background: linear-gradient(transparent, var(--bg) 120px); } .msec .cols { max-width: 720px; } .msec h2 { font-size: clamp(28px, 3.4vw, 44px); margin-top: 72px; }
+.msec p { max-width: 60ch; } .msec p a:not(.btn) { color: var(--ink); } .msec .cmd { margin-top: 14px; border-color: color-mix(in srgb, var(--a) 35%, transparent); background: color-mix(in srgb, var(--a) 4%, var(--bg)); }
+.fam { list-style: none; margin: 64px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); }
+.fam a { display: block; padding: 18px 8px 18px 0; min-height: 44px; text-decoration: none; color: var(--dim); font-size: 17px; border-top: 3px solid transparent; margin-top: -2px; } .fam a:hover { color: #fff; } .fam a::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 9px; }
+.fam small { display: block; font-size: 14px; margin-left: 18px; } .fam [aria-current] { color: #fff; border-color: var(--c); }
+.mp .foot .wrap { max-width: none; } .mp .foot { position: relative; z-index: 2; background: var(--bg); }
+@media (max-width: 800px) {
+  .mhero { justify-content: flex-end; padding: 0 16px 28px; } .mhero > * { position: relative; } .mp h1 { font-size: 62px; } .mhero .blurb { font-size: 17px; } .mspecs { gap: 12px 20px; margin-top: 20px; } .mspecs dd { font-size: 18px; } .mhero .btn { padding: 0 17px; font-size: 15px; } .mhero .actions { gap: 9px; }
+  .fam { grid-template-columns: 1fr; } .fam li { border-bottom: 1px solid var(--line); } .fam a { padding: 13px 0 13px 12px; display: flex; align-items: center; border-top: 0; border-left: 3px solid transparent; margin: 0; } .fam small { margin-left: auto; } #dot em { font-size: 12px; } .msec h2 { margin-top: 48px; }
+}
