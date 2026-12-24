@@ -88,6 +88,37 @@ if (M.zone === 2) {      // jellyfish: bell, rim, arms and tentacles. jc = middl
     vec3 p=position+a.x*vec3(cos(a.z)*R+sway,y,sin(a.z)*R)+vec3(.25*sin(uT*.17+k.x),.3*sin(uT*.21+k.x*2.)+.12*sin(t-1.),0.);
     float deep=smoothstep(-13.,-2.5,position.z); done(p,pal(.82-low*.35)*k.y*mix(.22,.8,deep)*(.7+.5*sq),.022,${lo}); }`);
 }
+if (M.zone === 2) {      // a few viperfish on a deep dive, circling among the jellies. Nose at x = -.5, tail at .5
+  const P = [], fish = phone ? [[.05, -.92, -1.1, .9, 1.02, 1.15, .98, .4], [-.1, -1.02, -4.8, 3.8, 1.5, 1.4, 1.15, .4]] : [[.5, -1.45, -1.1, .4, 1.9, 1.65, 1.75, .5], [1.5, 1.2, -4.1, 2.9, 2.2, 1.6, 1.7, .46], [-1.9, .1, -5.6, 5, 1.8, 1.7, 1.75, .42]];
+  const hh = x => x < -.26 ? mix(.052, .078, clamp((x + .44) / .18)) : mix(.078, .013, clamp((x + .26) / .7) ** .85), f = phone ? .6 : 1;
+  for (const F of fish) {
+    const put = (x, y, z, n, c, b, jaw = 0) => P.push([x, y, z, ...n, ...F, c, b, jaw]), O = [0, 0, 0];
+    const line = (n, a, b, c, l, bow = 0, jaw = 0) => { for (let i = 0; i < n; i++) { const u = i / (n - 1); put(mix(a[0], b[0], u), mix(a[1], b[1], u) + bow * Math.sin(u * Math.PI), mix(a[2], b[2], u), O, c, l, jaw) } };
+    const rows = Math.round(62 * f), per = Math.round(20 * Math.sqrt(f)); for (let r = 0; r < rows; r++) for (let i = 0; i < per; i++) { const x = mix(-.34, .43, r / (rows - 1)), a = (i + (r % 2) * .5) / per * TAU, q = hh(x), y = Math.sin(a), z = Math.cos(a); put(x, y * q, z * q * .55, [0, y * .55, z], .3 + .22 * y, .5) }      // rows of scales
+    for (let i = 0; i < 260 * f; i++) { const u = rnd(), a = rnd() * Math.PI, q = mix(.066, .026, u ** 1.4), y = Math.sin(a), z = Math.cos(a); put(-.34 - .16 * u, y * q + .006, z * mix(.04, .022, u), [0, y * .6, z], .5, .5) }      // top of the head
+    for (let i = 0; i < 170 * f; i++) { const u = rnd(), a = rnd() * Math.PI, w = mix(.036, .016, u); put(-.32 - .205 * u, -.03 - Math.sin(a) * mix(.034, .012, u), Math.cos(a) * w, [0, -.6 * Math.sin(a), Math.cos(a)], .5, .5, 1) }      // lower jaw
+    for (const z of [-1, 1]) {
+      line(16, [-.33, .004, z * .04], [-.5, .012, z * .02], .72, .8); line(18, [-.32, -.028, z * .037], [-.526, -.026, z * .014], .72, .8, 0, 1);                       // the edges of the mouth
+      [[-.495, .062, .018], [-.465, .046, .026], [-.43, .034, .032], [-.395, .022, .036]].forEach(([x, l, w]) => line(7, [x, .01, z * w], [x + .012, .01 - l, z * w * .9], .97, .85));
+      [[-.52, .085, .014], [-.485, .06, .022], [-.445, .04, .028], [-.405, .026, .033]].forEach(([x, l, w]) => line(8, [x, -.028, z * w], [x + .014, -.028 + l, z * w * .9], .97, .85, 0, 1));      // fangs
+      for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; put(-.415 + Math.cos(a) * .019, .036 + Math.sin(a) * .019, z * .04, O, .8, .8) } for (let i = 0; i < 10; i++) put(-.415 + (rnd() - .5) * .014, .036 + (rnd() - .5) * .014, z * .043, O, 1, 1.1);
+      for (const [n, k, l] of [[24, .93, 1.15], [22, .55, .8]]) for (let i = 0; i < n; i++) { const x = mix(-.31, .4, i / (n - 1)), q = hh(x), y = -Math.sqrt(1 - (1 - k) ** 2) * q * (k > .8 ? 1 : .8); put(x, y, z * q * .55 * (1.05 - k), O, .97, l) }      // two rows of lights
+      for (let r = 0; r < 5; r++) line(9, [-.27, -.045, z * .035], [-.17 + r * .012, -.1 - r * .014, z * (.1 - r * .008)], .55, .4);                                  // side fins
+    }
+    for (let r = 0; r < 6; r++) { line(9, [-.13 + r * .02, .07, 0], [-.08 + r * .034, .15 - r * .009, 0], .55, .45); line(8, [.27 + r * .017, -.03, 0], [.315 + r * .02, -.095 + r * .008, 0], .55, .45) }
+    for (let r = 0; r < 7; r++) for (const y of [-1, 1]) line(10, [.42, y * .01, 0], [.5 - r * .009, y * (.105 - r * .015), 0], .6, .5);
+    line(34, [-.23, .072, 0], [-.45, .23, 0], .75, .7, .07); for (let i = 0; i < 26; i++) { const a = rnd() * TAU, q = .012 * Math.sqrt(rnd()); put(-.45 + Math.cos(a) * q, .228 + Math.sin(a) * q, (rnd() - .5) * .016, O, 1, 1) }      // the lure
+  }
+  points(geo(P, [['position', 3], ['n', 3], ['e', 4], ['g', 4], ['k', 3]]), `attribute vec3 n,k; attribute vec4 e,g;      // e = middle of its loop and phase, g = half width and depth of the loop, length, speed
+    vec3 loop(float a){ return e.xyz+vec3(g.x*cos(a),.16*sin(a*2.+e.w)+.1*sin(a*3.-e.w),g.y*sin(a)); }
+    void main(){ float a0=e.w-uT*g.w*.62, gape=.34+.26*pow(.5+.5*sin(uT*.8+e.w*3.),3.); vec3 q=position;
+      if(k.z>.5){ vec2 h=vec2(-.31,-.02), d=q.xy-h; float c=cos(gape), s=sin(gape); q.xy=h+vec2(d.x*c-d.y*s,d.x*s+d.y*c); }                    // the jaw turns on its hinge
+      float rate=length(vec2(g.x*sin(a0),g.y*cos(a0))), a=a0+q.x*g.z/rate; vec3 o=loop(a), f=normalize(loop(a-.03)-o), sd=normalize(cross(f,vec3(0.,1.,0.))), up=cross(sd,f);      // the spine lies along the path, so the body bends round corners
+      float sway=.055*smoothstep(-.35,.5,q.x)*sin(uT*3.2*g.w*2.-q.x*9.+e.w*5.);
+      vec3 p=o+(up*q.y+sd*(q.z+sway))*g.z, N=up*n.y+sd*n.z, vd=normalize(cameraPosition-p); float has=step(.01,dot(n,n)), face=dot(normalize(N+1e-5),vd);
+      float rim=mix(1.,(.3+1.1*pow(1.-abs(face),2.))*smoothstep(-.75,.1,face)+.12*max(0.,N.y),has);                                               // see-through skin with a bright outline
+      done(p,pal(k.x)*k.y*rim*mix(.45,1.,smoothstep(-7.,-1.,p.z)),k.x>.99?.02:k.x>.96?${phone ? '.0095' : '.0125'}:${phone ? '.0125' : '.0155'},${lo}); }`);
+}
 if (M.zone === 3) {
   points(grid(GN, -13, 13, 5, -19), noise + `attribute float h; void main(){ vec3 p=position; vec2 q=p.xz; float w=q.x*.5+q.y*1.25+1.6*ns(q*.45), d=.5+.5*sin(w*2.1); p.y=-1.9+.13*d*d+.34*ns(q*.33)+.05*ns(q*2.); float ripple=pow(d,3.); done(p,pal(.12+.6*ripple+.12*h)*(.17+.75*ripple)*mix(.6,1.15,h)*${far},.028,${lo}); }`);      // sediment in long, low ripples
   const P = []; for (let s = 0; s < 46; s++) { const x = mix(-9, 9, rnd()), z = mix(-12, 1.5, rnd()), r = mix(.07, .2, rnd()); for (let i = 0; i < 70; i++) { const a = rnd() * TAU, u = rnd(); P.push([x + Math.cos(a) * r * Math.sqrt(1 - u * u), -1.72 + u * r * .75, z + Math.sin(a) * r * Math.sqrt(1 - u * u), u]) } }
