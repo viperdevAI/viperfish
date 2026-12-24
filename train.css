@@ -51,3 +51,4 @@
   .vcus button { padding: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .bar b { transition: none; } }
+.fine { font-size: 13px; line-height: 1.5; max-width: 72ch; margin-top: 28px; color: #8793a1; }

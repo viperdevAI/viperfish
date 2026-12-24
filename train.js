@@ -70,4 +70,4 @@ document.querySelectorAll('.zoom button').forEach(b => b.onclick = () => focus(+
 
 load(); setInterval(() => document.hidden || load(), 90000); setInterval(() => document.hidden || draw(), 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load() }); addEventListener('resize', () => S && draw());
-import('./datacenter.js?v=2').then(m => { dc = m.create($('dc'), { onPick: i => focus(sel === i ? -1 : i), onZoom: zoomed, tags: pins }); window.__dc = dc; if (S) draw() }).catch(e => { console.error(e); document.querySelector('.rack').hidden = true });      // no WebGL: the numbers still work
+import('./datacenter.js?v=3').then(m => { dc = m.create($('dc'), { onPick: i => focus(sel === i ? -1 : i), onZoom: zoomed, tags: pins }); window.__dc = dc; if (S) draw() }).catch(e => { console.error(e); document.querySelector('.rack').hidden = true });      // no WebGL: the numbers still work
