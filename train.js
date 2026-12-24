@@ -25,7 +25,7 @@ function draw() {
   $('doing').textContent = r.state === 'finished' ? 'Training is finished.' : [r.doing, r.stage !== r.doing && r.stage].filter(Boolean).join(' · ').replace(' · Train', '') || 'Waiting to start.';
   $('prog').hidden = !r.of; if (r.of) {
     const p = Math.min(100, r.n / r.of * 100); $('bar').firstChild.style.width = p + '%'; $('bar').setAttribute('aria-valuenow', Math.round(p));
-    $('count').textContent = `${N(r.n)} of ${N(r.of)}${r.training && r.stage === 'Train' ? ' steps' : ''}`;
+    $('count').textContent = `${N(r.n)} of ${N(r.of)}${r.unit ? ' ' + r.unit : r.training && r.stage === 'Train' ? ' steps' : ''}`;
     const left = r.eta && r.eta - age; $('eta').textContent = off || !r.eta ? '' : left > 0 ? `${dur(left)} left in this step` : 'almost done with this step';
   }
   $('note').hidden = !(r.note && !off); $('note').textContent = r.note || '';

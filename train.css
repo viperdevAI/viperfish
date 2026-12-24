@@ -16,7 +16,7 @@
 .bar { height: 12px; border-radius: 6px; background: #ffffff17; overflow: hidden; }
 .bar b { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--tw); transition: width .8s; }
 .note { border: 1px solid color-mix(in srgb, var(--bad) 50%, transparent); border-radius: 14px; padding: 14px 16px; color: var(--ink); max-width: 60ch; }
-.stages { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.stages { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .stages li { border-top: 3px solid #ffffff1f; padding-top: 10px; font-size: 14px; line-height: 1.3; color: var(--dim); }
 .stages li small { display: block; font-size: 13px; margin-top: 2px; }
 .stages .done { border-color: color-mix(in srgb, var(--tw) 55%, #02060c); } .stages .now { border-color: var(--hadal); color: var(--ink); padding-bottom: 0; }
@@ -46,7 +46,7 @@
 .log { list-style: none; margin: 0; padding: 0; } .log li { display: flex; gap: 20px; padding: 13px 0; border-top: 1px solid var(--line); } .log time { flex: 0 0 92px; color: var(--dim); font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) {
   .tc main { padding-top: 88px; } .tc main > section { padding-bottom: 56px; }
-  .stages { grid-template-columns: 1fr; gap: 0; } .stages li { border-top: 0; border-left: 3px solid #ffffff1f; padding: 7px 0 7px 14px; display: flex; justify-content: space-between; font-size: 16px; } .stages .now { padding-bottom: 7px; }
+  .stages { grid-auto-flow: row; gap: 0; } .stages li { border-top: 0; border-left: 3px solid #ffffff1f; padding: 7px 0 7px 14px; display: flex; justify-content: space-between; font-size: 16px; } .stages .now { padding-bottom: 7px; }
   .rack canvas { height: 92vw; } .tags em { font-size: 12px; padding: 3px 9px; } .tags em:nth-child(-n+4) b { display: none; } .vcus, .totals { grid-template-columns: 1fr 1fr; }
   .vcus button { padding: 14px; }
 }
