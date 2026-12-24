@@ -28,15 +28,15 @@
   var cracksC = sub.querySelector(".sub-cracks"), crackSet = [], shardSet = [], crackP = 0, crackStep = -1, crackDpr = 1;
   // quick travel: one button per model. On the main page they glide there (script.js); on a model page they are plain links.
   (function () {
-    var onMain = !!document.getElementById("intro"), here = location.pathname.split("/").pop() || "index.html";
+    var onMain = !!document.getElementById("intro"), here = location.pathname.split("/").pop().replace(/\.html$/, "");
     var models = [["sunlight", "Sunlight", "#ffe08a"], ["twilight", "Twilight", "#8fd0ff"], ["midnight", "Midnight", "#d276ff"], ["abyssal", "Abyssal", "#5b8cff"], ["hadal", "Hadal", "#46ffd6"]];
     var nav = document.createElement("nav");
     nav.className = "sub-travel"; nav.setAttribute("aria-label", "Quick travel to a model");
     models.forEach(function (m) {
       var a = document.createElement("a");
-      a.href = onMain ? "#" + m[0] : m[0] + ".html"; a.dataset.go = m[0]; a.style.setProperty("--dot", m[2]);
+      a.href = onMain ? "#" + m[0] : "/" + m[0]; a.dataset.go = m[0]; a.style.setProperty("--dot", m[2]);
       a.title = "Go to " + m[1]; a.innerHTML = "<i></i><span>" + m[1] + "</span>";
-      if (!onMain && here === m[0] + ".html") a.classList.add("on");
+      if (!onMain && here === m[0]) a.classList.add("on");
       nav.appendChild(a);
     });
     sub.querySelector(".sub-right").appendChild(nav);

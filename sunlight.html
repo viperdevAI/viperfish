@@ -6,6 +6,8 @@
   <title>Viperfish Sunlight — Viperfish</title>
   <meta name="description" content="Viperfish Sunlight: an open weight language model from the Viperfish family. The lightest model in the family. Light, quick, and made to run anywhere.">
   <meta name="theme-color" content="#0f4c81">
+  <link rel="canonical" href="https://viperfish.dev/sunlight">
+  <script>/* addresses without .html */ if (/^http/.test(location.protocol) && /\.html$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/(index)?\.html$/, '') + location.search + location.hash);</script>
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2">
@@ -27,7 +29,7 @@
     <div class="gauge-track" id="track"><div class="gauge-fill" id="gfill"></div></div>
   </aside>
   <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Turn ambient sound on or off">Sound off</button>
-  <header class="top"><a href="index.html" class="wordmark">Viperfish</a></header>
+  <header class="top"><a href="/" class="wordmark">Viperfish</a></header>
 
   <main>
     <section class="zone detail" style="--accent:#ffe08a" data-d0="0" data-d1="200" data-name="Sunlight zone">
@@ -51,10 +53,10 @@
         <pre><code>uvx --from mlx-lm mlx_lm.generate --model viperdevAI/Viperfish-Sunlight-1.5B --prompt "Write a SwiftUI view called CounterView with a button that counts taps."</code></pre>
         <h3>More details</h3>
         <p class="note">The full benchmarks and training notes are in the write-up; the model card is on the Hugging Face page.</p>
-        <p class="links"><a class="btn" href="sunlight-article.html">Read the write-up and benchmarks →</a></p>
+        <p class="links"><a class="btn" href="/sunlight-article">Read the write-up and benchmarks →</a></p>
         <p class="links pager">
-          <a class="btn ghost" href="index.html">← All models</a>
-          <a class="btn ghost" href="twilight.html">Dive deeper: Twilight →</a>
+          <a class="btn ghost" href="/">← All models</a>
+          <a class="btn ghost" href="/twilight">Dive deeper: Twilight →</a>
         </p>
       </div>
     </section>
@@ -62,7 +64,7 @@
   <script src="ocean.js"></script>
   <script src="splash.js"></script>
   <script src="audio.js"></script>
-  <script src="sub.js?v=4"></script>
+  <script src="sub.js?v=5"></script>
   <script src="script.js"></script>
 </body>
 </html>

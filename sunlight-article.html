@@ -6,6 +6,8 @@
   <title>Viperfish Sunlight 1.5B: SwiftUI benchmarks and write-up — Viperfish</title>
   <meta name="description" content="How Viperfish Sunlight 1.5B learned SwiftUI: the training, the benchmarks, and the trade-offs. Compiles 31 of 60 SwiftUI tasks, up from 16 for its base model.">
   <meta name="theme-color" content="#0f4c81">
+  <link rel="canonical" href="https://viperfish.dev/sunlight-article">
+  <script>/* addresses without .html */ if (/^http/.test(location.protocol) && /\.html$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/(index)?\.html$/, '') + location.search + location.hash);</script>
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2">
@@ -27,12 +29,12 @@
     <div class="gauge-track" id="track"><div class="gauge-fill" id="gfill"></div></div>
   </aside>
   <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Turn ambient sound on or off">Sound off</button>
-  <header class="top"><a href="index.html" class="wordmark">Viperfish</a></header>
+  <header class="top"><a href="/" class="wordmark">Viperfish</a></header>
 
   <main>
     <section class="zone detail article-page" style="--accent:#ffe08a" data-d0="0" data-d1="200" data-name="Sunlight zone">
       <article class="inner article">
-<p class="backlink"><a href="sunlight.html">← Sunlight</a><span>·</span><a href="index.html">All models</a></p>
+<p class="backlink"><a href="/sunlight">← Sunlight</a><span>·</span><a href="/">All models</a></p>
 <p class="eyebrow">Sunlight zone · 1.5B · Technical write-up</p>
 <h1 class="model-title">Small enough to carry, good enough to <em>compile</em></h1>
 <p class="dek">How Viperfish Sunlight 1.5B learned SwiftUI, what the benchmarks say, and where it still falls short.</p>
@@ -259,9 +261,9 @@ print(generate(model, tokenizer, prompt=prompt, max_tokens=512))</code></pre>
 <p class="note">The model is on Hugging Face. We would like to hear what you build with it, and where it fails, since the failures are what the next model will be trained to fix.</p>
 
         <p class="links pager">
-          <a class="btn ghost" href="sunlight.html">← Sunlight</a>
-          <a class="btn ghost" href="index.html">All models</a>
-          <a class="btn ghost" href="twilight.html">Dive deeper: Twilight →</a>
+          <a class="btn ghost" href="/sunlight">← Sunlight</a>
+          <a class="btn ghost" href="/">All models</a>
+          <a class="btn ghost" href="/twilight">Dive deeper: Twilight →</a>
         </p>
       </article>
     </section>
