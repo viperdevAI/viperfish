@@ -43,7 +43,7 @@
 <div class="glance">
   <h2>At a glance</h2>
   <ul>
-    <li><strong>SwiftUI: 31 of 60 tasks compile</strong>, up from 16 of 60 for the base model. That is almost double, and it is statistically solid (p ≈ 0.006).</li>
+    <li><strong>SwiftUI: 31 of 60 tasks compile</strong>, up from 16 of 60 for the base model.</li>
     <li><strong>The biggest jump is on everyday work.</strong> Medium-difficulty SwiftUI tasks went from 6 of 24 to 15 of 24.</li>
     <li><strong>Plain Swift is level:</strong> 14 of 33 against 13 of 33. Across all 93 Swift tasks, the score went from 29 to 45.</li>
     <li><strong>It is a specialist.</strong> The price of the focus is general coding: on the Python HumanEval benchmark it scores 56.1% against the base model's 67.7%. The details are in the section on Python, below.</li>
@@ -112,7 +112,7 @@
   <div class="bar-row"><span class="bar-label">Qwen2.5-Coder-1.5B-Instruct</span><span class="bar"><i style="width:26.7%"></i></span><span class="bar-val">16 / 60</span></div>
   <div class="bar-row sun"><span class="bar-label">Viperfish Sunlight 1.5B</span><span class="bar"><i style="width:51.7%"></i></span><span class="bar-val">31 / 60</span></div>
 </div>
-<p>In percentage terms, the pass rate went from 26.7% to 51.7%. That is a gain of 25 percentage points, and the model nearly doubled its success rate on the task type it was trained for.</p>
+<p>In percentage terms, the pass rate went from 26.7% to 51.7%. That is a gain of 25 percentage points on the task type it was trained for.</p>
 <h3>Is this real or noise?</h3>
 <p>With 60 tasks, it is a fair question. The cleanest way to answer it is to look at how individual tasks changed. Of the 60, 10 tasks compiled for both models. Twenty-one tasks compiled for Sunlight but not for the base model. Only 6 tasks went the other way, compiling for the base model but not for Sunlight. The remaining 23 failed for both.</p>
 <p>Twenty-one gains against 6 losses is a lopsided split. If the fine-tune had made no real difference, and the differences between the two models were just random flips, we would expect gains and losses to be roughly equal. A standard test for paired results of this kind, an exact test on the 27 tasks that changed, gives p ≈ 0.006. In plain language, a result this one-sided would be unlikely to appear by chance, and we are confident that the improvement is real.</p>
@@ -257,7 +257,7 @@ print(generate(model, tokenizer, prompt=prompt, max_tokens=512))</code></pre>
 
 <h2>What comes next</h2>
 <p>Sunlight is the first model in the Viperfish family, and the family is named for the depth zones of the ocean for a reason: each model goes deeper than the last. Twilight (around 4 billion parameters) is coming on December 31, 2026. Midnight (the 8 billion parameter flagship) and Abyssal (14 billion) are coming in 2027, with Hadal, the largest at a planned 35 billion, to follow in 2027–28. The lessons from Sunlight carry forward. The most important one is that the balance between specialization and breadth is set by how the training mix is built, and the larger models will give us more room to work on that.</p>
-<p>In the meantime, the one-line summary of this release is short. If you write SwiftUI on a Mac and want a model that fits on it, Sunlight compiles about twice as many of our SwiftUI tasks as its base model, it is honest about what it gives up to do that, and it is free to use.</p>
+<p>In the meantime, the one-line summary of this release is short. If you write SwiftUI on a Mac and want a model that fits on it, Sunlight compiles more of our SwiftUI tasks than its base model, it is honest about what it gives up to do that, and it is free to use.</p>
 <p class="note">The model is on Hugging Face. We would like to hear what you build with it, and where it fails, since the failures are what the next model will be trained to fix.</p>
 
         <p class="links pager">
