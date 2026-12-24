@@ -117,13 +117,19 @@ export function create(canvas, { onPick, onZoom, tags }) {
   let touched = false; function go(i) { sel = i; if (i >= 0) look = i; tZ = i === -2 ? 0 : i === -1 ? 1 : 2; if (i === -2) sel = -1; tYaw = tPit = 0; onZoom(i) }
   // drag to look around, pinch to zoom, tap a VCU to open it
   const ptr = new Map(); let moved = 0, pin0 = 0, z0 = 0; const gap = () => { const [a, b] = [...ptr.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }, snap = () => { const n = Math.round(clamp(tZ, 0, 2)); go(n === 0 ? -2 : n === 1 ? -1 : sel >= 0 ? sel : near()) };
-  const near = () => { let b = 0, m = 1e9; BAY.forEach(([x, z], i) => { v.set(x, LIFT, z).project(cam); const q = Math.hypot(v.x, v.y); if (q < m) { m = q; b = i } }); return b };
+  const near = (X = 0, Y = 0) => { let b = 0, m = 1e9; BAY.forEach(([x, z], i) => { v.set(x, LIFT, z).project(cam); const q = Math.hypot(v.x - X, v.y - Y); if (q < m) { m = q; b = i } }); return b };
   canvas.addEventListener('pointerdown', e => { ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptr.size === 1) moved = 0; if (ptr.size === 2) { pin0 = gap(); z0 = tZ; moved = 99; touched = true } });
   addEventListener('pointermove', e => { const q = ptr.get(e.pointerId); if (!q) { if (e.pointerType === 'mouse' && w) { const b = canvas.getBoundingClientRect(); mxp = e.clientY > b.top && e.clientY < b.bottom ? clamp((e.clientX - b.left) / w * 2 - 1, -1, 1) : 0 } return }
     const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY; if (ptr.size === 2) { tZ = clamp(z0 + Math.log2(gap() / pin0) * 1.1, 0, 2); if (tZ > 1.05 && sel < 0) sel = look = near(); return } moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) { touched = true; const lim = tZ < .5 ? 1e9 : 55; tYaw = clamp(tYaw - dx * .35, -lim, lim); if (e.pointerType === 'mouse') tPit = clamp(tPit + dy * .2, -40, 30) } });
   const up = e => { if (!ptr.delete(e.pointerId)) return; if (ptr.size === 1 && moved >= 99) snap(); else if (!ptr.size && moved < 6 && e.type === 'pointerup') { touched = true; if (Z < .5) return go(-1); const b = canvas.getBoundingClientRect(), X = (e.clientX - b.left) / w * 2 - 1, Y = 1 - (e.clientY - b.top) / h * 2; let hit = -1; BAY.forEach(([x, z], i) => { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const q of [-1, 1]) for (const f of [-.5 * CH, .5 * CH + .5]) { v.set(x + q * CW / 2 * SC, LIFT, z + f * SC).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y) } if (X > x0 && X < x1 && Y > y0 && Y < y1) hit = i }); if (hit >= 0) onPick(hit) } };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  let wheel = 0; canvas.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); touched = true; tZ = clamp(tZ - e.deltaY * .012, 0, 2); if (tZ > 1.05 && sel < 0) sel = look = near(); clearTimeout(wheel); wheel = setTimeout(snap, 260) }, { passive: false });      // trackpad pinch
+  // scroll with the mouse over the window: down zooms in, up zooms out, and the page stays put. A trackpad pinch works too.
+  // A scroll that began on the page and only passes over the window keeps scrolling the page
+  let wheel = 0, paged = -1e9, dir = 0; addEventListener('scroll', () => paged = performance.now(), { passive: true });
+  canvas.parentElement.addEventListener('wheel', e => { const pinch = e.ctrlKey; if (!pinch && !wheel && performance.now() - paged < 160) return; e.preventDefault(); touched = true;
+    const dz = pinch ? -e.deltaY * .012 : e.deltaY * (e.deltaMode ? 33 : 1) * .0025; if (dz) dir = Math.sign(dz); tZ = clamp(tZ + dz, 0, 2);
+    if (tZ > 1.05 && sel < 0) { const b = canvas.getBoundingClientRect(); sel = look = near((e.clientX - b.left) / w * 2 - 1, 1 - (e.clientY - b.top) / h * 2) }      // towards the VCU under the mouse
+    clearTimeout(wheel); wheel = setTimeout(() => { wheel = 0; if (!pinch) tZ = dir > 0 ? Math.ceil(tZ - .04) : Math.floor(tZ + .04); snap() }, 260) }, { passive: false });
   canvas.addEventListener('gesturestart', e => e.preventDefault());
   return { set(x) { d = x }, view(i) { touched = true; go(i) }, debug: () => ({ w, h, Z, sel, rpm: Math.round(rpm), turn: ang, frames, dots: dots.geometry.attributes.position.count }) };
 }
