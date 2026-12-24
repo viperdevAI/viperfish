@@ -25,15 +25,15 @@ const points = (g, vs) => { const o = new T.Points(g, new T.ShaderMaterial({ uni
 const GAP = phone ? .051 : .082,      // the same on every page, so the five blocks are to scale
    [nx, ny, nz] = M.n, H = ny * GAP; let block;
 { const P = []; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) P.push([(x - (nx - 1) / 2) * GAP, (y - (ny - 1) / 2) * GAP, (z - (nz - 1) / 2) * GAP, y / (ny - 1), rnd(), +(x === 0 || x === nx - 1 || z === 0 || z === nz - 1 || y === ny - 1)]);
-  block = points(geo(P, [['position', 3], ['a', 3]]), /* glsl */`attribute vec3 a; uniform float uAng;
+  block = points(geo(P, [['position', 3], ['a', 3]]), /* glsl */`attribute vec3 a; uniform mat3 uRot;
     void main(){ vec3 p=position; float l=a.x*${(ny - 1).toFixed(1)};
-      p.y+=${phone ? '.02' : '.03'}*sin(p.x*2.6+uT*.9+l*.35)*cos(p.z*2.3-uT*.7+l*.2)+.05*sin(uT*.5);                                   // the layers ripple like sheets of water
-      float s=sin(uAng), c=cos(uAng); p.xz=vec2(p.x*c+p.z*s,p.z*c-p.x*s);
+      p.y+=${phone ? '.02' : '.03'}*sin(p.x*2.6+uT*.9+l*.35)*cos(p.z*2.3-uT*.7+l*.2);                                   // the layers ripple like sheets of water
+      p=uRot*p; p.y+=.05*sin(uT*.5);
       float tide=.55+.45*sin(dot(position,vec3(1.9,1.5,2.4)*${phone ? '1.6' : '1.'})-uT*.8), b=mix(${{ sunlight: '.75', twilight: '.62', midnight: '.55', abyssal: '.46', hadal: '.36' }[document.body.dataset.m]},1.,a.z)*mix(.45,1.25,a.y)*mix(.6,1.1,tide);
       vec3 col=pal(.18+.72*a.x);
       ${M.state === 2 ? 'float w=exp(-pow((1.-a.x-fract(uT*.22)*1.4+.2)*6.,2.)); col=mix(col,uP[3],w*.8); b*=1.+1.3*w;                  // still training: light sweeps down through the layers' : ''}
       done(p,col*b*${ny > 16 ? '.5' : '.6'},${phone ? '.022' : '.034'},${phone ? '1.8' : '1.5'}); }`) }
-U.uAng = { value: 0 }; block.material.uniforms.uAng = U.uAng;
+U.uRot = { value: new T.Matrix3() };
 
 // ----- its zone
 const grid = (n, x0, x1, z0, z1) => { const P = []; for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) { const v = k / (n - 1); P.push([mix(x0, x1, (i + .5 * (k % 2)) / (n - 1)), 0, mix(z0, z1, v ** 1.5), rnd()]) } return geo(P, [['position', 3], ['h', 1]]) };
@@ -90,16 +90,25 @@ sc.add(Object.assign(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial(
     gl_FragColor=vec4(a+g*(k*.9+ray*.55)+(h(gl_FragCoord.xy)-.5)/255.,1.); }` })), { frustumCulled: false, renderOrder: -1 }));
 const water = sc.children.at(-1).material.uniforms;
 
-let w = 0, h = 0, mx = 0, my = 0, px = 0, py = 0, S = 0, turn = 0, tTurn = 0, last = 0, raf = 0, frames = 0; const v = new T.Vector3();
-function size() { const W = canvas.clientWidth, Hh = canvas.clientHeight; if (!W || W === w && Math.abs(Hh - h) < (phone ? 90 : 1)) return; w = W; h = Hh; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); cam.aspect = w / h }
+let w = 0, h = 0, mx = 0, my = 0, px = 0, py = 0, S = 0, vx = 0, vy = 0, down = null, last = 0, raf = 0, frames = 0; const v = new T.Vector3(), half = [nx, ny, nz].map(n => (n - 1) / 2 * GAP), rad = Math.hypot(...half);
+// dragging turns the block about the screen's own axes, so it always follows the pointer. Q = where it is, G = where the drag wants it
+const Q = new T.Quaternion(), G = new T.Quaternion(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), m4 = new T.Matrix4(), AX = new T.Vector3(1, 0, 0), AY = new T.Vector3(0, 1, 0);
+const spin = (dx, dy) => { G.premultiply(q1.setFromAxisAngle(AY, dx * .008)).premultiply(q1.setFromAxisAngle(AX, dy * .008)).normalize() };
+const hero = document.querySelector('.mhero'), grab = document.createElement('div'); grab.className = 'grab'; hero.prepend(grab);      // the part of the screen where a finger turns the block; elsewhere it scrolls
+function size() { const W = canvas.clientWidth, Hh = canvas.clientHeight; if (!W || W === w && Math.abs(Hh - h) < (phone ? 90 : 1)) return; w = W; h = Hh; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); cam.aspect = w / h;
+  const wide = w > 800, g = Math.max(70, rad * .9 * h / (2 * Math.tan(cam.fov * Math.PI / 360)) / far0()); grab.style.cssText = `width:${2 * g}px;height:${2 * g}px;left:${w * (wide ? .7 : .5) - g}px;top:${h * (wide ? .5 : .3) - g}px` }
+const far0 = () => w > 800 ? 8.6 * Math.max(1, 1.7 / cam.aspect) : 10.4;
 function frame(now) {
   raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || .016), mo = still.matches ? 0 : 1; last = now; size(); if (!w) return;
-  const k = still.matches ? 1 : 1 - Math.exp(-dt * 5), wide = w > 800; S += (clamp(scrollY / h) - S) * k; px += (mx - px) * k; py += (my - py) * k; turn += (tTurn - turn) * k; if (mo) U.uT.value += dt;
-  const t = U.uT.value, dist = (wide ? 8.6 : 10.4) * (wide ? Math.max(1, 1.7 / cam.aspect) : 1); U.uAng.value = .62 + t * .07 * mo + turn + S * 1.2; U.uWide.value = +wide; U.uScroll.value = S; U.uProj.value = h * R.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)); water.uAsp.value = cam.aspect;
+  const k = still.matches ? 1 : 1 - Math.exp(-dt * 5), wide = w > 800; S += (clamp(scrollY / h) - S) * k; px += (mx - px) * k; py += (my - py) * k; if (!down && mo && (vx || vy)) { spin(vx * dt, vy * dt); const f = Math.exp(-dt * 2.6); vx *= f; vy *= f; if (Math.hypot(vx, vy) < 4) vx = vy = 0 } Q.slerp(G, still.matches ? 1 : 1 - Math.exp(-dt * 14)); if (mo) U.uT.value += dt;
+  const t = U.uT.value, dist = far0(); U.uRot.value.setFromMatrix4(m4.makeRotationFromQuaternion(q2.copy(Q).multiply(q1.setFromAxisAngle(AY, .62 + t * .07 * mo + S * 1.2)))); U.uWide.value = +wide; U.uScroll.value = S; U.uProj.value = h * R.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)); water.uAsp.value = cam.aspect;
   const e = [-.05, .08, .1, .17, .16][M.zone] + py * -.06 + S * .12; cam.position.set(px * .7, Math.sin(e) * dist, Math.cos(e) * dist); cam.lookAt(0, 0, 0); cam.setViewOffset(w, h, wide ? -.2 * w : 0, wide ? 0 : .2 * h, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.render(sc, cam); frames++;
-  v.set(0, H / 2 + .1, 0).project(cam); const X = (v.x + 1) / 2 * w, Y = (1 - v.y) / 2 * h, o = tag.firstElementChild.offsetWidth; tag.style.opacity = 1 - clamp(S * 3); tag.style.transform = `translate(${clamp(X, o / 2 + 8, w - o / 2 - 8)}px,${Y}px)`;
+  const E = U.uRot.value.elements; v.set(0, Math.min(...half.map((a, i) => a / Math.max(1e-4, Math.abs(E[i * 3 + 1])))) + .1, 0).project(cam);      // the label's line meets the block wherever its top is now
+  const X = (v.x + 1) / 2 * w, Y = Math.max(132, (1 - v.y) / 2 * h), o = tag.firstElementChild.offsetWidth; tag.style.opacity = 1 - clamp(S * 3); tag.style.transform = `translate(${clamp(X, o / 2 + 8, w - o / 2 - 8)}px,${Y}px)`;
 }
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth * 2 - 1; my = 1 - e.clientY / innerHeight * 2 } });
-let down = null; const hero = document.querySelector('.mhero'); hero.addEventListener('pointerdown', e => { if (!e.target.closest('a,button')) down = e.clientX }); addEventListener('pointermove', e => { if (down !== null) { tTurn += (e.clientX - down) * .008; down = e.clientX } }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => down = null);
+hero.addEventListener('pointerdown', e => { if (down || e.button || e.target !== hero && e.target !== grab) return; down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp }; vx = vy = 0; document.body.classList.add('turning') });
+addEventListener('pointermove', e => { if (!down || e.pointerId !== down.id) return; const dx = e.clientX - down.x, dy = e.clientY - down.y, dt = Math.max(.004, (e.timeStamp - down.t) / 1000); spin(dx, dy); vx = mix(vx, dx / dt, .4); vy = mix(vy, dy / dt, .4); down.x = e.clientX; down.y = e.clientY; down.t = e.timeStamp });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (!down || e.pointerId !== down.id) return; if (n === 'pointercancel' || e.timeStamp - down.t > 80) vx = vy = 0; const f = Math.min(1, 1600 / (Math.hypot(vx, vy) || 1)); vx *= f; vy *= f; down = null; document.body.classList.remove('turning') });
 const run = () => { if (!document.hidden && !raf) { last = performance.now(); raf = requestAnimationFrame(frame) } if (document.hidden && raf) { cancelAnimationFrame(raf); raf = 0 } }; document.addEventListener('visibilitychange', run); run();
-window.__m = () => ({ frames, dots: nx * ny * nz, w, h });
+window.__m = () => ({ frames, dots: nx * ny * nz, w, h, rot: [...U.uRot.value.elements], q: Q.toArray() });

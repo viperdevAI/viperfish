@@ -1,8 +1,9 @@
 /* Model pages: each in its own colour (--a) over a dark sea of dots (model.js). Uses home.css for type, nav and buttons. */
 body.mp { background: var(--bg); } .mp .nav { background: linear-gradient(var(--bg) 25%, transparent); }
 .mp .eyebrow { color: var(--a); } .mp main { position: relative; z-index: 2; } #gl { z-index: 0; }
-.mhero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 96px max(5vw, 16px) 72px; touch-action: pan-y; }
-.mhero > * { max-width: 560px; } .mhero .eyebrow { max-width: none; }
+.mhero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 96px max(5vw, 16px) 72px; touch-action: pan-y; position: relative; }
+.grab { position: absolute; border-radius: 50%; touch-action: none; cursor: grab; max-width: none; } .turning, .turning .grab { cursor: grabbing; user-select: none; -webkit-user-select: none; } .mhero > :not(.grab) { position: relative; }
+.mhero > :not(.grab) { max-width: 560px; } .mhero .eyebrow { max-width: none; }
 .mp h1 { font-size: clamp(64px, 9vw, 140px); color: var(--ink); }
 .mhero .blurb { font-size: 19px; max-width: 34ch; }
 .mspecs { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 30px 0 0; } .mspecs dt { font-size: 14px; color: var(--dim); } .mspecs dd { margin: 2px 0 0; font-size: 24px; font-weight: 500; letter-spacing: -.03em; white-space: nowrap; }
@@ -19,6 +20,6 @@ body.mp { background: var(--bg); } .mp .nav { background: linear-gradient(var(--
 .fam small { display: block; font-size: 14px; margin-left: 18px; } .fam [aria-current] { color: #fff; border-color: var(--c); }
 .mp .foot .wrap { max-width: none; } .mp .foot { position: relative; z-index: 2; background: var(--bg); }
 @media (max-width: 800px) {
-  .mhero { justify-content: flex-end; padding: 0 16px 28px; } .mhero > * { position: relative; } .mp h1 { font-size: 62px; } .mhero .blurb { font-size: 17px; } .mspecs { gap: 12px 20px; margin-top: 20px; } .mspecs dd { font-size: 18px; } .mhero .btn { padding: 0 17px; font-size: 15px; } .mhero .actions { gap: 9px; }
+  .mhero { justify-content: flex-end; padding: 0 16px 28px; } .mp h1 { font-size: 62px; } .mhero .blurb { font-size: 17px; } .mspecs { gap: 12px 20px; margin-top: 20px; } .mspecs dd { font-size: 18px; } .mhero .btn { padding: 0 17px; font-size: 15px; } .mhero .actions { gap: 9px; }
   .fam { grid-template-columns: 1fr; } .fam li { border-bottom: 1px solid var(--line); } .fam a { padding: 13px 0 13px 12px; display: flex; align-items: center; border-top: 0; border-left: 3px solid transparent; margin: 0; } .fam small { margin-left: auto; } #dot em { font-size: 12px; } .msec h2 { margin-top: 48px; }
 }
