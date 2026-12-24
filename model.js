@@ -110,14 +110,18 @@ if (M.zone === 2) {      // a few viperfish on a deep dive, circling among the j
     line(34, [-.23, .072, 0], [-.45, .23, 0], .75, .7, .07); for (let i = 0; i < 26; i++) { const a = rnd() * TAU, q = .012 * Math.sqrt(rnd()); put(-.45 + Math.cos(a) * q, .228 + Math.sin(a) * q, (rnd() - .5) * .016, O, 1, 1) }      // the lure
   }
   points(geo(P, [['position', 3], ['n', 3], ['e', 4], ['g', 4], ['k', 3]]), `attribute vec3 n,k; attribute vec4 e,g;      // e = middle of its loop and phase, g = half width and depth of the loop, length, speed
-    vec3 loop(float a){ return e.xyz+vec3(g.x*cos(a),.16*sin(a*2.+e.w)+.1*sin(a*3.-e.w),g.y*sin(a)); }
+    uniform mat3 uRot; const vec3 BOX=vec3(${[nx, ny, nz].map(n => ((n - 1) / 2 * GAP + .03).toFixed(3)).join()}); const float CLEAR=${(phone ? 1.17 : 1.87).toFixed(2)};
+    // they steer around the block: nobody comes closer to its middle than CLEAR, which leaves room for its corners however it is turned
+    vec3 loop(float a){ vec3 p=e.xyz+vec3(g.x*cos(a),.16*sin(a*2.+e.w)+.1*sin(a*3.-e.w),g.y*sin(a)); float d=length(p), k=d-CLEAR; return p/d*(CLEAR+.5*(k+sqrt(k*k+.06))); }
+    // is the block between this dot and the eye?
+    float hidden(vec3 p){ vec3 o=cameraPosition*uRot, d=p*uRot-o, a=(-BOX-o)/d, b=(BOX-o)/d, lo=min(a,b), hi=max(a,b); float n=max(lo.x,max(lo.y,lo.z)), f=min(hi.x,min(hi.y,hi.z)); return step(n,f)*step(n,1.); }
     void main(){ float a0=e.w-uT*g.w*.62, gape=.34+.26*pow(.5+.5*sin(uT*.8+e.w*3.),3.); vec3 q=position;
       if(k.z>.5){ vec2 h=vec2(-.31,-.02), d=q.xy-h; float c=cos(gape), s=sin(gape); q.xy=h+vec2(d.x*c-d.y*s,d.x*s+d.y*c); }                    // the jaw turns on its hinge
       float rate=length(vec2(g.x*sin(a0),g.y*cos(a0))), a=a0+q.x*g.z/rate; vec3 o=loop(a), f=normalize(loop(a-.03)-o), sd=normalize(cross(f,vec3(0.,1.,0.))), up=cross(sd,f);      // the spine lies along the path, so the body bends round corners
       float sway=.055*smoothstep(-.35,.5,q.x)*sin(uT*3.2*g.w*2.-q.x*9.+e.w*5.);
       vec3 p=o+(up*q.y+sd*(q.z+sway))*g.z, N=up*n.y+sd*n.z, vd=normalize(cameraPosition-p); float has=step(.01,dot(n,n)), face=dot(normalize(N+1e-5),vd);
       float rim=mix(1.,(.3+1.1*pow(1.-abs(face),2.))*smoothstep(-.75,.1,face)+.12*max(0.,N.y),has);                                               // see-through skin with a bright outline
-      done(p,pal(k.x)*k.y*rim*mix(.45,1.,smoothstep(-7.,-1.,p.z)),k.x>.99?.02:k.x>.96?${phone ? '.0095' : '.0125'}:${phone ? '.0125' : '.0155'},${lo}); }`);
+      done(p,pal(k.x)*k.y*rim*(1.-hidden(p))*mix(.45,1.,smoothstep(-7.,-1.,p.z)),k.x>.99?.02:k.x>.96?${phone ? '.0095' : '.0125'}:${phone ? '.0125' : '.0155'},${lo}); }`);
 }
 if (M.zone === 3) {
   points(grid(GN, -13, 13, 5, -19), noise + `attribute float h; void main(){ vec3 p=position; vec2 q=p.xz; float w=q.x*.5+q.y*1.25+1.6*ns(q*.45), d=.5+.5*sin(w*2.1); p.y=-1.9+.13*d*d+.34*ns(q*.33)+.05*ns(q*2.); float ripple=pow(d,3.); done(p,pal(.12+.6*ripple+.12*h)*(.17+.75*ripple)*mix(.6,1.15,h)*${far},.028,${lo}); }`);      // sediment in long, low ripples
@@ -176,12 +180,12 @@ let w = 0, h = 0, mx = 0, my = 0, px = 0, py = 0, S = 0, vx = 0, vy = 0, down = 
 // dragging turns the block about the screen's own axes, so it always follows the pointer. Q = where it is, G = where the drag wants it
 const Q = new T.Quaternion(), G = new T.Quaternion(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), m4 = new T.Matrix4(), AX = new T.Vector3(1, 0, 0), AY = new T.Vector3(0, 1, 0);
 const spin = (dx, dy) => { G.premultiply(q1.setFromAxisAngle(AY, dx * .008)).premultiply(q1.setFromAxisAngle(AX, dy * .008)).normalize() };
-const hero = document.querySelector('.mhero'), grab = document.createElement('div'); grab.className = 'grab'; hero.prepend(grab);      // the part of the screen where a finger turns the block; elsewhere it scrolls
+const hero = document.querySelector('.mhero'), zoneLine = hero.querySelector('.eyebrow'), grab = document.createElement('div'); grab.className = 'grab'; hero.prepend(grab);      // the part of the screen where a finger turns the block; elsewhere it scrolls
 function size() { const W = canvas.clientWidth, Hh = canvas.clientHeight; if (!W || W === w && Math.abs(Hh - h) < (phone ? 90 : 1)) return; w = W; h = Hh; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); cam.aspect = w / h;
   const wide = w > 800, g = Math.max(70, rad * .9 * h / (2 * Math.tan(cam.fov * Math.PI / 360)) / far0()); grab.style.cssText = `width:${2 * g}px;height:${2 * g}px;left:${w * (wide ? .7 : .5) - g}px;top:${h * mid() - g}px` }
-const mid = () => (w > 800 ? .5 : .3) + (M.zone === 3 ? w > 800 ? .09 : .065 : 0);      // how far down the screen the block is. Abyssal leaves room for the wreck above it, so its label hangs below
+const mid = () => (w > 800 ? .5 : .3) + (M.zone === 3 ? w > 800 ? .09 : .02 : 0);      // how far down the screen the block is. Abyssal leaves room for the wreck above it, so its label hangs below
 const low = M.zone === 3 ? -1 : 1; tag.classList.toggle('below', low < 0);
-const far0 = () => (w > 800 ? 8.6 * Math.max(1, 1.7 / cam.aspect) : 10.4) * (M.zone === 1 ? .68 : 1);      // Twilight is seen from closer up, in front of its school
+const far0 = () => (w > 800 ? 8.6 * Math.max(1, 1.7 / cam.aspect) : 10.4) * (M.zone === 1 ? .68 : M.zone === 3 && w <= 800 ? 1.18 : 1);      // Twilight is seen from closer up, in front of its school
 function frame(now) {
   raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || .016), mo = still.matches ? 0 : 1; last = now; size(); if (!w) return;
   const k = still.matches ? 1 : 1 - Math.exp(-dt * 5), wide = w > 800; S += (clamp(scrollY / h) - S) * k; px += (mx - px) * k; py += (my - py) * k; if (!down && mo && (vx || vy)) { spin(vx * dt, vy * dt); const f = Math.exp(-dt * 2.6); vx *= f; vy *= f; if (Math.hypot(vx, vy) < 4) vx = vy = 0 } Q.slerp(G, still.matches ? 1 : 1 - Math.exp(-dt * 14)); if (mo) U.uT.value += dt;
@@ -189,7 +193,7 @@ function frame(now) {
   const e = [-.05, .13, .1, .42, .16][M.zone] + py * -.06 + S * .12; cam.position.set(px * .7, Math.sin(e) * dist, Math.cos(e) * dist); cam.lookAt(0, 0, 0); cam.setViewOffset(w, h, wide ? -.2 * w : 0, (.5 - mid()) * h, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.render(sc, cam); frames++;
   const E = U.uRot.value.elements; v.set(0, low * (Math.min(...half.map((a, i) => a / Math.max(1e-4, Math.abs(E[i * 3 + 1])))) + .1), 0).project(cam);      // the label's line meets the block wherever its top is now
   const X = (v.x + 1) / 2 * w; let Y = Math.max(132, (1 - v.y) / 2 * h);
-  if (low < 0) { Y = 0; for (let i = 0; i < 8; i++) { v.set(i & 1 ? half[0] : -half[0], i & 2 ? half[1] : -half[1], i & 4 ? half[2] : -half[2]).applyMatrix3(U.uRot.value).project(cam); Y = Math.max(Y, (1 - v.y) / 2 * h + 8) } Y = Math.min(Y, wide ? h - 70 : h * .53) }      // under the lowest corner
+  if (low < 0) { Y = 0; for (let i = 0; i < 8; i++) { v.set(i & 1 ? half[0] : -half[0], i & 2 ? half[1] : -half[1], i & 4 ? half[2] : -half[2]).applyMatrix3(U.uRot.value).project(cam); Y = Math.max(Y, (1 - v.y) / 2 * h + 8) } Y = Math.min(Y, wide ? h - 70 : zoneLine.offsetTop - 52) }      // and never over the words      // under the lowest corner
   const o = tag.firstElementChild.offsetWidth; tag.style.opacity = 1 - clamp(S * 3); tag.style.transform = `translate(${clamp(X, o / 2 + 8, w - o / 2 - 8)}px,${Y}px)`;
 }
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth * 2 - 1; my = 1 - e.clientY / innerHeight * 2 } });
