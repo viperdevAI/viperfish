@@ -23,3 +23,5 @@ body.mp { background: var(--bg); } .mp .nav { background: linear-gradient(var(--
   .mhero { justify-content: flex-end; padding: 0 16px 28px; } .mp h1 { font-size: 62px; } .mhero .blurb { font-size: 17px; } .mspecs { gap: 12px 20px; margin-top: 20px; } .mspecs dd { font-size: 18px; } .mhero .btn { padding: 0 17px; font-size: 15px; } .mhero .actions { gap: 9px; }
   .fam { grid-template-columns: 1fr; } .fam li { border-bottom: 1px solid var(--line); } .fam a { padding: 13px 0 13px 12px; display: flex; align-items: center; border-top: 0; border-left: 3px solid transparent; margin: 0; } .fam small { margin-left: auto; } #dot em { font-size: 12px; } .msec h2 { margin-top: 48px; }
 }
+#dot.below::before { bottom: auto; top: 0; height: 30px; } #dot.below em { bottom: auto; top: 30px; }
+@media (max-width: 800px) { #dot.below::before { height: 14px; } #dot.below em { top: 14px; } }
