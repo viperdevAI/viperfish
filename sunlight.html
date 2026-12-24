@@ -75,7 +75,7 @@
       const el = document.getElementById('count'), b = el.firstChild, still = matchMedia('(prefers-reduced-motion: reduce)').matches; let shown = 0, run = 0;
       const roll = n => { const from = shown, t0 = performance.now(), id = ++run, set = v => b.textContent = Math.round(v).toLocaleString('en-US'); shown = n;
         if (still || document.hidden) return set(n);
-        const step = t => { if (id !== run) return; const k = Math.min(1, Math.max(0, (t - t0) / 1400)); set(from + (n - from) * (1 - (1 - k) ** 4)); if (k < 1) requestAnimationFrame(step) }; requestAnimationFrame(step) };
+        const step = t => { if (id !== run) return; const k = Math.min(1, Math.max(0, (t - t0) / 2800)); set(from + (n - from) * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step) }; requestAnimationFrame(step) };
       const look = async () => { try {
         const r = await fetch('https://huggingface.co/api/models?author=viperdevAI&search=Sunlight&expand[]=downloadsAllTime'); if (!r.ok) return;
         const n = (await r.json()).filter(m => /^viperdevAI\/Viperfish-Sunlight/.test(m.id)).reduce((a, m) => a + (m.downloadsAllTime || 0), 0);
