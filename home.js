@@ -26,7 +26,7 @@ const S = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 200);
 // ---------- the model: L layers of G x G weights
 const L = 28, phone = matchMedia('(max-width: 800px)').matches, G = phone ? 24 : 32, N = L * G * G, W = 1.25;
 const ADAPT0 = L - 16;                      // LoRA on the last 16 layers, rank 8
-const PALC = ['#ffe08a', '#8fd0ff', '#9aa7ff', '#46ffd6'];                                                  // the four colours of the sea and the block
+const PALC = ['#ffe08a', '#8fd0ff', '#d276ff', '#9aa7ff', '#46ffd6'];                                       // the five colours of the sea and the block, one per zone
 const FAM = [1.5, 4, 8, 14, 35], FAMC = ['#ffe08a', '#8fd0ff', '#d276ff', '#5b8cff', '#46ffd6'], FAMN = ['Sunlight', 'Twilight', 'Midnight', 'Abyssal', 'Hadal'];
 // The family inside the drive, to scale by download size. In Sunlight's 844 MB: 1, then 2.9, 4.7, 8.2 and 20.4 GB (4-bit sizes of the same class of model; estimates until each
 // one is out). All start at the top of the drive and each reaches deeper: 1 to 4.6 of the 5 layers of slots. famBox = width, depth. famPos is filled in once the drive is placed
@@ -83,7 +83,7 @@ const CM = 3 / 30.41, MINI = { x: 2.72, z: -.32, y: -.825 }, DUO = -.92;        
 const APPLE = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701';
 (() => {
   const col = h => { const c = new T.Color().setStyle(h, T.LinearSRGBColorSpace); return [c.r, c.g, c.b] };
-  const SILVER = col('#a9c4e6'), KEY = col('#5f86c8'), ICE = col('#eef7ff'), SUN = col('#ffe08a'), SKY = col('#8fd0ff'), TEAL = col('#46ffd6'), VIO = col('#9aa7ff');
+  const SILVER = col('#a9c4e6'), KEY = col('#5f86c8'), ICE = col('#eef7ff'), SUN = col('#ffe08a'), SKY = col('#8fd0ff'), TEAL = col('#46ffd6'), VIO = col('#d276ff');
   const KZ = .987;                                                                                              // the traced model is 1.3% too deep; Apple says 30.41 x 21.5 x 1.13 cm
   const Y0 = -.74, HZ = -1.053, A = rad(109), sA = Math.sin(A), cA = Math.cos(A), z0 = MAC.scr[0][1], zh = 1.0238 - z0;
   const within = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c };
@@ -140,9 +140,9 @@ const APPLE = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4
   }
   let s = .7, pts = build(s); while (pts.length > N) pts = build(s *= 1.012);                                  // the finest spacing this many dots can fill
   for (let i = 0, n = pts.length; pts.length < N; i++) { const q = pts[i * 7 % n]; pts.push([...q.slice(0, 7), 0, q[8]]) }           // spares sit unlit on top of others
-  // the body wears the block's colours in the block's order: teal at the front edge, deep blue, light blue, yellow along the top of the lid. Code and lights keep their own
-  const PAL = ['#2fe6c4', '#3f6cff', '#7cc4ff', '#ffdc7a'].map(col), body = new Set([SILVER, KEY, SKY].map(String));
-  for (const q of pts) if (body.has(String(q.slice(4, 7)))) { const up = q[8] ? (q[1] - MINI.y) / CM / 5 : q[1] - Y0, k = clamp(q[8] ? (up > .995 ? .6 + .4 * (.5 - (q[2] - MINI.z) / CM / 12.7) : .6 * up) : up > .05 ? .46 + .54 * up / 2.02 : .46 * (1.074 - q[2]) / 2.148) * 2.999, i = Math.floor(k); for (let j = 0; j < 3; j++) q[4 + j] = mix(PAL[i][j], PAL[i + 1][j], k - i) }
+  // the body wears the block's colours in the block's order: teal at the front edge, deep blue, purple, light blue, yellow along the top of the lid. Code and lights keep their own
+  const PAL = ['#2fe6c4', '#3f6cff', '#b45cff', '#7cc4ff', '#ffdc7a'].map(col), body = new Set([SILVER, KEY, SKY].map(String));
+  for (const q of pts) if (body.has(String(q.slice(4, 7)))) { const up = q[8] ? (q[1] - MINI.y) / CM / 5 : q[1] - Y0, k = clamp(q[8] ? (up > .995 ? .6 + .4 * (.5 - (q[2] - MINI.z) / CM / 12.7) : .6 * up) : up > .05 ? .46 + .54 * up / 2.02 : .46 * (1.074 - q[2]) / 2.148) * 3.999, i = Math.floor(k); for (let j = 0; j < 3; j++) q[4 + j] = mix(PAL[i][j], PAL[i + 1][j], k - i) }
   for (const q of pts) q[0] += DUO;
   pts.sort((a, b) => a[1] - b[1]);                                                                             // bottom layers build the base, top layers the screen
   const m = new Float32Array(N * 4), c = new Float32Array(N * 4); pts.forEach((q, i) => { m.set(q.slice(0, 4), i * 4); c.set(q.slice(4, 8), i * 4) });
@@ -154,7 +154,7 @@ const APPLE = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4
 (() => {
   const pts = [], dens = N / 28672, TAU = Math.PI * 2, MY = -.05, col = h => { const c = new T.Color().setStyle(h, T.LinearSRGBColorSpace); return [c.r, c.g, c.b] };
   const blend = (a, b, t) => a.map((x, i) => mix(x, b[i], clamp(t)));
-  const DEEP = col('#3f6fd8'), BLUE = col('#8fd0ff'), TEAL = col('#46ffd6'), SUN = col('#ffe08a'), ICE = col('#eef7ff'), VIO = col('#7d86ff');
+  const DEEP = col('#3f6fd8'), BLUE = col('#8fd0ff'), TEAL = col('#46ffd6'), SUN = col('#ffe08a'), ICE = col('#eef7ff'), VIO = col('#b45cff');
   const put = (x, y, z, jaw, nx, ny, nz, kind, c, al) => pts.push([x, y, z, jaw, nx, ny, nz, kind, ...c, al]);
   const many = (n, f) => { n = Math.max(1, Math.round(n * dens)); for (let i = 0; i < n; i++) f(i / n, i) };
   const LEN = 4.3, tip = t => Math.sqrt(Math.max(0, 1 - t ** 5));
@@ -195,7 +195,7 @@ const APPLE = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4
   // whatever is left becomes scales, laid out in staggered rows
   const left = N - pts.length, rows = Math.round(Math.sqrt(left * 2.6)), per = Math.floor(left / rows);
   for (let i = 0; i < left; i++) { const r = Math.min(rows - 1, Math.floor(i / per)), extra = i >= rows * per, s = extra ? rnd() * LEN : (r + .5) / rows * LEN, a = extra ? rnd() * TAU : (i % per + (r % 2) * .5) / per * TAU, w = bodyW(s), h = bodyH(s), back = Math.sin(a);
-    const loose = clamp(1 - s / .7) * .05; put(Math.cos(a) * w, Math.sin(a) * h, -s + (rnd() - .5) * loose, 0, Math.cos(a) / w, Math.sin(a) / h, 0, 0, blend(blend(BLUE, DEEP, .3 + back * .6), VIO, s / LEN - .2), .62) }
+    const loose = clamp(1 - s / .7) * .05; put(Math.cos(a) * w, Math.sin(a) * h, -s + (rnd() - .5) * loose, 0, Math.cos(a) / w, Math.sin(a) / h, 0, 0, blend(blend(BLUE, DEEP, .3 + back * .6), VIO, .15 + 1.1 * s / LEN), .62) }
   // tail to nose in the same order as the layers, so the block stretches into the fish instead of exploding
   pts.length = N; pts.forEach(q => q.k = q[2] + (rnd() - .5) * .9); pts.sort((a, b) => a.k - b.k);
   const f = new Float32Array(N * 4), n = new Float32Array(N * 4), c = new Float32Array(N * 4);
@@ -221,9 +221,9 @@ const seaFn = /* glsl */`
     // the sea: Gerstner waves running mostly with the wind. Crests are sharp and troughs are flat, and where the surface
     // starts to fold over itself (small J) a real wave breaks, so that is where the foam goes
     vec3 sN; float sJ;
-    // the block's colours by height: teal in the troughs, deep blue, light blue, yellow on the crests
-    vec3 seaCol(float h){ vec3 t=vec3(.1,.82,.68), d=vec3(.13,.27,.86), l=vec3(.5,.8,1.), y=vec3(1.,.84,.42);
-      return h<-.02?mix(t,d,smoothstep(-.3,-.02,h)):h<.2?mix(d,l,smoothstep(-.02,.2,h)):mix(l,y,smoothstep(.2,.36,h)); }
+    // the block's colours by height: teal in the troughs, deep blue, Midnight's purple, light blue, yellow on the crests
+    vec3 seaCol(float h){ vec3 t=vec3(.1,.82,.68), d=vec3(.13,.27,.86), v=vec3(.68,.3,1.), l=vec3(.5,.8,1.), y=vec3(1.,.84,.42);
+      return h<-.1?mix(t,d,smoothstep(-.3,-.1,h)):h<.05?mix(d,v,smoothstep(-.1,.05,h)):h<.2?mix(v,l,smoothstep(.07,.2,h)):mix(l,y,smoothstep(.2,.36,h)); }
     const vec3 FOAM=vec3(1.,.93,.7);
     vec3 swell(vec2 p,float t){
       vec3 o=vec3(p.x,0.,p.y); float xx=1.,zz=1.,xz=0.; vec2 sl=vec2(0.);
@@ -276,10 +276,10 @@ const seaMove = /* glsl */`
     vec3 P=vec3(cos(wA)*r,y,sin(wA)*r); P.xz+=(w.xz-c)*amp;
     float t=(1.-wF)*1.4, ct=cos(t), st=sin(t); return mix(P,vec3(seat.x*ct+seat.z*st,seat.y,seat.z*ct-seat.x*st),wF);     // each layer turns into place
   }
-  // colour of the turning water: the same four colours as the waves and the block, sorted into rings. Teal at the eye, then deep blue, light blue and yellow at
+  // colour of the turning water: the same five colours as the waves and the block, sorted into rings. Teal at the eye, then deep blue, purple, light blue and yellow at
   // the rim. Ridges only change how bright it is, and foam is a brighter shade of the same colour
-  vec3 ring(){ vec3 t=vec3(.08,.86,.7), d=vec3(.1,.27,.95), l=vec3(.36,.74,1.), y=vec3(1.,.8,.34); float x=wX+cH*.12;
-    return x<.42?mix(t,d,smoothstep(.2,.42,x)):x<.66?mix(d,l,smoothstep(.46,.66,x)):mix(l,y,smoothstep(.7,.86,x)); }
+  vec3 ring(){ vec3 t=vec3(.08,.86,.7), d=vec3(.1,.27,.95), v=vec3(.66,.27,1.), l=vec3(.36,.74,1.), y=vec3(1.,.8,.34); float x=wX+cH*.12;
+    return x<.36?mix(t,d,smoothstep(.2,.36,x)):x<.52?mix(d,v,smoothstep(.38,.52,x)):x<.68?mix(v,l,smoothstep(.55,.68,x)):mix(l,y,smoothstep(.7,.86,x)); }
   float sorted(){ return smoothstep(.04,.24,uW); }
   vec3 brine(vec3 c,vec3 own){ return mix(c,own*(.3+.85*clamp(.42+cH*1.6+cL*1.7,0.,1.)),sorted()); }
   vec3 froth(vec3 own){ return mix(FOAM,mix(own,vec3(1.),.2)*1.15,sorted()); }
@@ -293,9 +293,9 @@ const seaMove = /* glsl */`
 const mat = new T.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   vertexShader: common + /* glsl */`
-    uniform vec3 uFC[5]; uniform vec2 uFS[5]; uniform vec3 uCol[4],uFCol[5];
+    uniform vec3 uFC[5]; uniform vec2 uFS[5]; uniform vec3 uCol[5],uFCol[5];
     uniform mat4 uFM; uniform float uWide,uBase,uDim; uniform vec3 uEye,uTint; uniform float uFish,uJaw,uMaw,uMax,uSea,uMac; attribute vec3 sw,fp; uniform vec3 uOff,uMO; uniform float uMS,uMA; attribute vec4 fs,a,b,m,mc,ff,fn,fc; varying vec3 vC; varying float vA; varying float vS;
-    vec3 depthCol(float z){ z=clamp(z,0.,1.)*3.; return z<1.?mix(uCol[3],uCol[2],z):z<2.?mix(uCol[2],uCol[1],z-1.):mix(uCol[1],uCol[0],z-2.); }
+    vec3 depthCol(float z){ z=clamp(z,0.,1.)*4.; return z<1.?mix(uCol[4],uCol[3],z):z<2.?mix(uCol[3],uCol[2],z-1.):z<3.?mix(uCol[2],uCol[1],z-2.):mix(uCol[1],uCol[0],z-3.); }
     ${seaFn}${seaMove}
     void main(){
       float ln=a.z/(L-1.), adapted=step(${ADAPT0}.,a.z);
@@ -334,7 +334,7 @@ const mat = new T.ShaderMaterial({
         vec3 q=fs.xyz; q.y+=.05*sin(q.x*8.-uT*mix(1.6,4.2,lit)+sd*40.)*(q.x+.5)*(q.x+.6);
         q=vec3(q.x*cos(tip)-q.y*sin(tip),q.x*sin(tip)+q.y*cos(tip),q.z); q=vec3(q.x*cos(yaw)+q.z*sin(yaw),q.y,q.z*cos(yaw)-q.x*sin(yaw));
         vec3 gp=q*.5+vec3(fp.xy*(1.+.13*lost),(fract(sd*13.)-.5)*.5)+vec3(.035*sin(uT*.5+sd*20.),.03*sin(uT*.9+sd*31.),0.);
-        vec3 gc=lit*(rk<uBase-.5?vec3(.36,.74,1.):uTint)+lost*mix(vec3(.12,.24,.62),uTint*.55,uDim);
+        vec3 gc=lit*(rk<uBase-.5?vec3(.36,.74,1.):uTint)+lost*mix(mix(vec3(.12,.24,.62),vec3(.5,.2,.86),smoothstep(.2,.7,fract(sd*17.))),uTint*.55,uDim);
         p=mix(p,gp,g); c=mix(c,gc,g); al=mix(al,fs.w*mix(.2,.62+.35*lost,lit),g);
       }
       // family: five blocks sized by parameter count
@@ -428,8 +428,8 @@ ord.sort((a, b) => dist[a] - dist[b]); ord.forEach((i, k) => { const u = (k + .5
 const dgeo = new T.BufferGeometry(); dgeo.setAttribute('position', new T.BufferAttribute(wd, 3)); dgeo.setAttribute('seat', new T.BufferAttribute(wq, 4));
 const dots = new T.Points(dgeo, new T.ShaderMaterial({
   uniforms: seaU, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-  vertexShader: common + /* glsl */`attribute vec4 seat; uniform vec3 uCol[4]; ${seaFade} ${seaFn}${seaMove} varying vec3 vC;
-    vec3 depthCol(float z){ z=clamp(z,0.,1.)*3.; return z<1.?mix(uCol[3],uCol[2],z):z<2.?mix(uCol[2],uCol[1],z-1.):mix(uCol[1],uCol[0],z-2.); } varying float vS;
+  vertexShader: common + /* glsl */`attribute vec4 seat; uniform vec3 uCol[5]; ${seaFade} ${seaFn}${seaMove} varying vec3 vC;
+    vec3 depthCol(float z){ z=clamp(z,0.,1.)*4.; return z<1.?mix(uCol[4],uCol[3],z):z<2.?mix(uCol[3],uCol[2],z-1.):z<3.?mix(uCol[2],uCol[1],z-2.):mix(uCol[1],uCol[0],z-3.); } varying float vS;
     void main(){
       float h=position.z, l=seat.z; vec2 q=drift(position.xy,seat.w,h);
       if(wF>=1.){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; return; }
@@ -502,8 +502,8 @@ const usb = (() => {
   const o = new T.Points(ug, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
     vertexShader: common + /* glsl */`uniform vec3 uDO; uniform float uDS,uUsb,uFlee; uniform vec3 uFCol[5]; ${seaFade} attribute vec4 inf; attribute vec3 tg,nn; varying vec3 vC; varying float vS;
     void main(){
-      float h=inf.z, kd=inf.y, z=(position.x+${(-UX).toFixed(3)})/${(UL + UC).toFixed(2)}*3.;
-      vec3 t=vec3(.08,.86,.7), d=vec3(.16,.36,1.), l=vec3(.42,.76,1.), y=vec3(1.,.8,.34), c=z<1.?mix(t,d,z):z<2.?mix(d,l,z-1.):mix(l,y,min(1.,z-2.));
+      float h=inf.z, kd=inf.y, z=(position.x+${(-UX).toFixed(3)})/${(UL + UC).toFixed(2)}*4.;
+      vec3 t=vec3(.08,.86,.7), d=vec3(.16,.36,1.), m=vec3(.68,.3,1.), l=vec3(.42,.76,1.), y=vec3(1.,.8,.34), c=z<1.?mix(t,d,z):z<2.?mix(d,m,z-1.):z<3.?mix(m,l,z-2.):mix(l,y,min(1.,z-3.));
       // leaving: the drive's dots fly off to build the last block
       float f=ease(uFlee*1.3-h*.3); vec3 p=position*uDS+uDO;
       vec3 vd=normalize(cameraPosition-p); p=mix(p,tg,f);
@@ -521,9 +521,9 @@ const usb = (() => {
       vC=c*inf.x*mix(.45,1.4,pow(h,1.3))*mix(.75,1.2,tide)*hush*lit;
       float full=smoothstep(0.,.14,uQ-.06-.2*length(position)), sun=step(3.5,kd)*step(kd,4.5), edge=step(4.5,kd), ghost=step(1.5,kd)*step(kd,2.5);               // the copies spread out from the real block
       if(edge>.5) vC=uFCol[int((kd-5.)*10.+.5)]*inf.x*.85*smoothstep(.75,1.,uFam)*uDS;
-      else if(sun>.5){ float v=clamp(position.y/.112+.5,0.,1.)*3.; vC=(v<1.?mix(t,d*1.3,v):v<2.?mix(d*1.3,l,v-1.):mix(l,y,v-2.))*mix(.35,1.,h)*mix(1.5,${phone ? '1.25' : '.36'},smoothstep(.2,.8,uDS))*smoothstep(.2,.55,uDS)*(1.-ease(uFam*3.)); }   // unseen on the Mac slide, lights up during the dive
+      else if(sun>.5){ float v=clamp(position.y/.112+.5,0.,1.)*4.; vC=(v<1.?mix(t,d*1.3,v):v<2.?mix(d*1.3,m,v-1.):v<3.?mix(m,l,v-2.):mix(l,y,v-3.))*mix(.35,1.,h)*mix(1.5,${phone ? '1.25' : '.36'},smoothstep(.2,.8,uDS))*smoothstep(.2,.55,uDS)*(1.-ease(uFam*3.)); }   // unseen on the Mac slide, lights up during the dive
       else if(ghost>.5){
-        vC=mix(vec3(.3,.55,1.),vec3(.5,.8,1.),h)*inf.x*mix(.75,1.15,tide)*full*hush*lit*(1.-.72*uFam); }
+        vC=mix(vec3(.6,.3,1.),vec3(.5,.8,1.),h)*inf.x*mix(.75,1.15,tide)*full*hush*lit*(1.-.72*uFam); }
       else if(kd>2.5) vC*=1.-.8*full;                                                                                           // the drive's own skin clears to show them
       // far away, in the side of the Mac, only a few of its dots are drawn
       vC*=uUsb*(1.-smoothstep(.7,1.,f))*step(fract(h*91.7),max(sun,mix(.13,1.,smoothstep(.15,.8,uDS))))*mix(1.9,1.,smoothstep(.15,.6,uDS));
@@ -560,6 +560,7 @@ const back = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
       float rays=pow(.5+.5*sin(a*23.+uT*.11)*sin(a*9.-uT*.07+1.3),3.)*smoothstep(-.1,1.,vU.y)*(1.-deep);
       c+=vec3(.25,.55,.8)*rays*.11;
       vec2 q=vU-at; q.x*=asp; c+=glow*.16*exp(-dot(q,q)*5.);
+      c+=vec3(.36,.12,.62)*.15*smoothstep(.8,.05,vU.y)*(.7+.3*sin(vU.x*3.+uT*.09));                    // Midnight's purple rises from below
       c+=(fract(sin(dot(vU,vec2(12.9898,78.233)))*43758.5453)-.5)*.012;
       gl_FragColor=vec4(mix(vec3(.0078,.0235,.047),c,uI),1.);
     }`,
@@ -698,7 +699,7 @@ function frame(now) {
   cam.setViewOffset(vw, vh, -sx * vw, sy * vh, vw, vh);
   back.material.uniforms.at.value.set(.5 + sx, .5 + sy);
   // glow colour follows the chapter: sunlight for training and compiling, the family's deeper blue later
-  glowA.set(s.fam > .5 ? '#3a5fd0' : '#2a86c4'); glowB.set('#ffb860');
+  glowA.set(s.fam > .5 ? '#7a45e0' : '#6a5ad0'); glowB.set('#ffb860');
   back.material.uniforms.glow.value.copy(glowA).lerp(glowB, Math.max(s.train * .5, s.lora * .25));
   U.uI.value = 1; U.uFish.value = 0;
   if (gOn) { back.material.uniforms.deep.value = mix(s.deep, .75, gIn); swallow(G0, t, mo); }
