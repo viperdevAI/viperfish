@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="home.css?v=1223g">
-  <link rel="stylesheet" href="train.css?v=4">
+  <link rel="stylesheet" href="train.css?v=5">
 </head>
 <body class="tc">
   <header class="nav">
@@ -33,6 +33,12 @@
       </div>
       <p class="note" id="note" hidden></p>
       <ol class="stages" id="stages"></ol>
+    </section>
+
+    <section id="lesson" hidden>
+      <div class="head"><h2>Latest lesson</h2><p>Qwen 4 thinks up a request and writes an answer. The Mac mini then runs it, and only answers that work become lessons for Twilight.</p></div>
+      <div class="newest" id="newest"></div>
+      <ol class="log" id="older"></ol>
     </section>
 
     <section id="datacenter">
@@ -56,6 +62,6 @@
   </main>
   <footer class="foot"><div class="wrap"><span class="wordmark">Viperfish</span><nav aria-label="Footer"><a href="/">Home</a><a href="/twilight">Twilight</a><a href="https://github.com/viperdevAI/viperfish">GitHub</a></nav></div></footer>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
-  <script type="module" src="train.js?v=9"></script>
+  <script type="module" src="train.js?v=10"></script>
 </body>
 </html>

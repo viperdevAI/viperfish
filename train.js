@@ -31,6 +31,8 @@ function draw() {
   $('note').hidden = !(r.note && !off); $('note').textContent = r.note || '';
   $('stages').replaceChildren(...r.stages.map(([n, s]) => { const li = el('li', s, n, el('small', '', { done: 'Done', now: r.state === 'running' ? 'Now' : 'Here', next: 'Next', skipped: 'Skipped' }[s])); if (s === 'now') li.setAttribute('aria-current', 'step'); return li }));
 
+  lessons(off ? [] : r.latest || []);
+
   const g = S.gpu, mem = Math.min(24, g.mem || 0), load = off ? 0 : g.load || 0, on = load >= 5;
   if (!$('vcus').children.length) for (let i = 0; i < 4; i++) { const b = el('button'); b.type = 'button'; b.onclick = () => focus(sel === i ? -1 : i); $('vcus').append(b) }
   [...$('vcus').children].forEach((b, i) => {
@@ -47,6 +49,15 @@ function draw() {
   const L = q.lessons, last = t?.val.at(-1);
   list($('facts'), [['Steps', t && `${N(t.step)} of ${N(t.total)}`], ['Latest validation loss', last && N(last[1], 3)], ['Speed', t?.tok_s && `${N(t.tok_s)} tokens/s`], ['Working SwiftUI lessons', L?.ui != null && N(L.ui)], ['New Swift functions', L?.fn != null && N(L.fn)]]);
   $('log').replaceChildren(...r.events.map(([t, x]) => { const d = new Date(t * 1000), tm = el('time', '', d.toLocaleString('en-US', d.toDateString() === new Date().toDateString() ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric' })); tm.dateTime = d.toISOString(); return el('li', '', tm, el('span', '', x)) }));
+}
+
+const how = x => el('span', 'how', el('i'), x.result === 'works' ? x.fixes ? `Works after ${x.fixes === 1 ? 'one repair' : x.fixes + ' repairs'}` : 'Works on the first try' : x.result === 'repairing' ? 'Being repaired' : 'Left out, it didn’t work');
+const about = x => el('span', 'uses', ...(x.uses.length ? x.uses.flatMap((u, i) => [...(i ? [' and '] : []), el('code', '', u)]) : ['Plain Swift']));
+let newest = '';
+function lessons(a) {
+  $('lesson').hidden = !a.length; if (!a.length) return;
+  const key = JSON.stringify(a[0]); if (key !== newest) { newest = key; const h = el('h3', '', a[0].name), w = how(a[0]); w.dataset.r = a[0].result; $('newest').replaceChildren(h, about(a[0]), w) }
+  $('older').replaceChildren(...a.slice(1).map(x => { const w = how(x); w.dataset.r = x.result; return el('li', '', el('b', '', x.name), about(x), w) }));
 }
 
 let shown = '';
