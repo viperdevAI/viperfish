@@ -14,7 +14,7 @@ async function load() {
 const dur = s => s < 90 ? 'about a minute' : s < 5400 ? `about ${Math.round(s / 60)} min` : `about ${N(s / 3600, 1)} hours`;
 const ago = s => s < 90 ? 'just now' : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} hours ago` : `${Math.round(s / 86400)} days ago`;
 const WORD = { running: 'Running', paused: 'Paused', finished: 'Finished', failed: 'Stopped by a problem', stopped: 'Not running', offline: 'Mac mini offline' };
-const list = (dl, rows) => dl.replaceChildren(...rows.filter(r => r[1] != null).map(([k, v]) => el('div', '', el('dt', '', k), el('dd', '', v))));
+const list = (dl, rows) => dl.replaceChildren(...rows.filter(r => r[1] != null && r[1] !== false).map(([k, v]) => el('div', '', el('dt', '', k), el('dd', '', v))));
 
 function draw() {
   const now = Date.now() / 1000;
@@ -45,7 +45,7 @@ function draw() {
   $('runs').replaceChildren(...S.runs.map(x => { const b = el('button', '', x.id); b.type = 'button'; b.setAttribute('aria-pressed', x.id === pick); b.onclick = () => { pick = x.id; draw() }; return b }));
   const q = S.runs.find(x => x.id === pick) || r, t = q.training; chart(q);
   const L = q.lessons, last = t?.val.at(-1);
-  list($('facts'), [['Steps', t && `${N(t.step)} of ${N(t.total)}`], ['Latest validation loss', last && N(last[1], 3)], ['Speed', t?.tok_s && `${N(t.tok_s)} tokens/s`], ['Working SwiftUI lessons', L && N(L.ui)], ['New Swift functions', L && N(L.fn)]]);
+  list($('facts'), [['Steps', t && `${N(t.step)} of ${N(t.total)}`], ['Latest validation loss', last && N(last[1], 3)], ['Speed', t?.tok_s && `${N(t.tok_s)} tokens/s`], ['Working SwiftUI lessons', L?.ui != null && N(L.ui)], ['New Swift functions', L?.fn != null && N(L.fn)]]);
   $('log').replaceChildren(...r.events.map(([t, x]) => { const d = new Date(t * 1000), tm = el('time', '', d.toLocaleString('en-US', d.toDateString() === new Date().toDateString() ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric' })); tm.dateTime = d.toISOString(); return el('li', '', tm, el('span', '', x)) }));
 }
 
@@ -70,4 +70,4 @@ document.querySelectorAll('.zoom button').forEach(b => b.onclick = () => focus(+
 
 load(); setInterval(() => document.hidden || load(), 90000); setInterval(() => document.hidden || draw(), 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load() }); addEventListener('resize', () => S && draw());
-import('./datacenter.js?v=7').then(m => { dc = m.create($('dc'), { onPick: i => focus(sel === i ? -1 : i), onZoom: zoomed, tags: pins }); window.__dc = dc; if (S) draw() }).catch(e => { console.error(e); document.querySelector('.rack').hidden = true });      // no WebGL: the numbers still work
+import('./datacenter.js?v=8').then(m => { dc = m.create($('dc'), { onPick: i => focus(sel === i ? -1 : i), onZoom: zoomed, tags: pins }); window.__dc = dc; if (S) setTimeout(draw) }).catch(e => { console.error(e); document.querySelector('.rack').hidden = true });      // no WebGL: the numbers still work

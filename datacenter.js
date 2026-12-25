@@ -123,11 +123,11 @@ export function create(canvas, { onPick, onZoom, tags }) {
     const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY; if (ptr.size === 2) { tZ = clamp(z0 + Math.log2(gap() / pin0) * 1.1, 0, 2); if (tZ > 1.05 && sel < 0) sel = look = near(); return } moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) { touched = true; const lim = tZ < .5 ? 1e9 : 55; tYaw = clamp(tYaw - dx * .35, -lim, lim); if (e.pointerType === 'mouse') tPit = clamp(tPit + dy * .2, -40, 30) } });
   const up = e => { if (!ptr.delete(e.pointerId)) return; if (ptr.size === 1 && moved >= 99) snap(); else if (!ptr.size && moved < 6 && e.type === 'pointerup') { touched = true; if (Z < .5) return go(-1); const b = canvas.getBoundingClientRect(), X = (e.clientX - b.left) / w * 2 - 1, Y = 1 - (e.clientY - b.top) / h * 2; let hit = -1; BAY.forEach(([x, z], i) => { let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const q of [-1, 1]) for (const f of [-.5 * CH, .5 * CH + .5]) { v.set(x + q * CW / 2 * SC, LIFT, z + f * SC).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y) } if (X > x0 && X < x1 && Y > y0 && Y < y1) hit = i }); if (hit >= 0) onPick(hit) } };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  // scroll with the mouse over the window: down zooms in, up zooms out, and the page stays put. A trackpad pinch works too.
+  // scroll with the mouse over the window: up zooms in, down zooms out, as in 3D apps, and the page stays put. A trackpad pinch works too.
   // A scroll that began on the page and only passes over the window keeps scrolling the page
   let wheel = 0, paged = -1e9, dir = 0; addEventListener('scroll', () => paged = performance.now(), { passive: true });
   canvas.parentElement.addEventListener('wheel', e => { const pinch = e.ctrlKey; if (!pinch && !wheel && performance.now() - paged < 160) return; e.preventDefault(); touched = true;
-    const dz = pinch ? -e.deltaY * .012 : e.deltaY * (e.deltaMode ? 33 : 1) * .0025; if (dz) dir = Math.sign(dz); tZ = clamp(tZ + dz, 0, 2);
+    const dz = pinch ? -e.deltaY * .012 : -e.deltaY * (e.deltaMode ? 33 : 1) * .0025; if (dz) dir = Math.sign(dz); tZ = clamp(tZ + dz, 0, 2);
     if (tZ > 1.05 && sel < 0) { const b = canvas.getBoundingClientRect(); sel = look = near((e.clientX - b.left) / w * 2 - 1, 1 - (e.clientY - b.top) / h * 2) }      // towards the VCU under the mouse
     clearTimeout(wheel); wheel = setTimeout(() => { wheel = 0; if (!pinch) tZ = dir > 0 ? Math.ceil(tZ - .04) : Math.floor(tZ + .04); snap() }, 260) }, { passive: false });
   canvas.addEventListener('gesturestart', e => e.preventDefault());
