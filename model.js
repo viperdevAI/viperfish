@@ -249,8 +249,8 @@ const spin = (dx, dy) => { G.premultiply(q1.setFromAxisAngle(AY, dx * .008)).pre
 const hero = document.querySelector('.mhero'), zoneLine = hero.querySelector('.eyebrow'), grab = document.createElement('div'); grab.className = 'grab'; hero.prepend(grab);      // the part of the screen where a finger turns the block; elsewhere it scrolls
 function size() { const W = canvas.clientWidth, Hh = canvas.clientHeight; if (!W || W === w && Math.abs(Hh - h) < (phone ? 90 : 1)) return; w = W; h = Hh; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); cam.aspect = w / h;
   const wide = w > 800, g = Math.max(70, rad * .9 * h / (2 * Math.tan(cam.fov * Math.PI / 360)) / far0()); grab.style.cssText = `width:${2 * g}px;height:${2 * g}px;left:${w * (wide ? .7 : .5) - g}px;top:${h * mid() - g}px` }
-const mid = () => (w > 800 ? .5 : .3) + (M.zone === 3 ? w > 800 ? .09 : .02 : dark && w <= 800 ? .035 : 0);      // how far down the screen the block is. Abyssal and Hadal need the room above it, so their label hangs below
-const low = M.zone >= 3 ? -1 : 1; tag.classList.toggle('below', low < 0);
+const mid = () => (w > 800 ? .5 : .3) + (M.zone === 3 ? w > 800 ? .09 : .02 : dark && w <= 800 ? .035 : 0);      // how far down the screen the block is. Abyssal and Hadal need the room above it; in Hadal the label hangs below
+const low = M.zone > 3 ? -1 : 1; tag.classList.toggle('below', low < 0);
 const far0 = () => (w > 800 ? 8.6 * Math.max(1, 1.7 / cam.aspect) : 10.4) * (M.zone === 1 ? .68 : M.zone === 3 && w <= 800 ? 1.18 : dark ? w > 800 ? 1.36 : 1.2 : 1);      // Twilight is seen from closer up, in front of its school
 // how big the block looks right now, with room for a fish's lure and fins
 const clear = (k, dist) => { let x = 0, y = 0; for (let i = 0; i < 8; i++) { v.set(i & 1 ? half[0] : -half[0], i & 2 ? half[1] : -half[1], i & 4 ? half[2] : -half[2]).applyMatrix3(U.uRot.value).applyMatrix4(cam.matrixWorldInverse); x = Math.max(x, Math.abs(v.x / v.z) * dist); y = Math.max(y, Math.abs(v.y / v.z) * dist) }
