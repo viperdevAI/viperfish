@@ -1,6 +1,6 @@
 /* Model pages: each in its own colour (--a) over a dark sea of dots (model.js). Uses home.css for type, nav and buttons. */
 body.mp { background: var(--bg); } .mp .nav { background: linear-gradient(var(--bg) 25%, transparent); }
-.mp .eyebrow { color: var(--a); } .mp main { position: relative; z-index: 2; } #gl { z-index: 0; }
+.mp .eyebrow { color: var(--a); } .mp main { position: relative; z-index: 2; } #gl { z-index: 0; opacity: 0; transition: opacity .6s; } #gl.on { opacity: 1; }
 .mhero { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 96px max(5vw, 16px) 72px; touch-action: pan-y; position: relative; }
 .grab { position: absolute; border-radius: 50%; touch-action: none; cursor: grab; max-width: none; } .turning, .turning .grab { cursor: grabbing; user-select: none; -webkit-user-select: none; } .mhero > :not(.grab) { position: relative; }
 .mhero > :not(.grab) { max-width: 560px; } .mhero .eyebrow { max-width: none; }
