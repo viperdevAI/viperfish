@@ -27,7 +27,7 @@ body.mp { background: var(--bg); } .mp .nav { background: linear-gradient(var(--
 @media (max-width: 800px) { #dot.below::before { height: 14px; } #dot.below em { top: 14px; } }
 
 /* live download counter (Sunlight): the number to show off */
-.mhero .count { margin-top: 26px; max-width: none; visibility: hidden; } .mhero .count.on { visibility: visible; } .mhero .count.off { display: none; }
+.mhero .count { margin-top: 26px; width: fit-content; max-width: 100%; visibility: hidden; } .mhero .count.on { visibility: visible; } .mhero .count.off { display: none; }
 .count b { display: block; width: max-content; font-size: clamp(88px, 9.5vw, 148px); font-weight: 600; line-height: .92; letter-spacing: -.055em; font-variant-numeric: tabular-nums; padding-right: .06em;
   color: var(--a); background: linear-gradient(176deg, #fffbe9 12%, #ffe08a 46%, #ff9a2e 96%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 26px #ffae3a73); }
 .count span { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 19px; font-weight: 500; color: var(--ink); }
