@@ -149,7 +149,8 @@ p strong { color: var(--ink); font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .live #swallow { height: 150vh; height: 150svh; } }
 /* every model, linked at the top of the home page */
 .picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; pointer-events: auto; }
-.picks a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: rgba(2,6,12,.55); color: #fff; font: 500 14px var(--sans); text-decoration: none; transition: background .2s; }
-.picks a::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); } .picks a:hover { background: color-mix(in srgb, var(--c) 18%, #02060c); }
-.picks small { font-size: 13px; color: var(--dim); } .picks .later { color: #c7d0da; border: 1.5px dotted color-mix(in srgb, var(--c) 75%, transparent); }
+.picks a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 24%, #02060c); color: #fff; font: 500 14px var(--sans); text-decoration: none; transition: background .2s; }
+.picks a::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); } .picks a:hover { background: color-mix(in srgb, var(--c) 38%, #02060c); }
+.picks small { font-size: 13px; color: #d5dbe3; } .picks .later { color: #98a3b0; background: rgba(2,6,12,.6); border: 3px dotted color-mix(in srgb, var(--c) 60%, transparent); } .picks .later small { color: inherit; }
+.picks .later::before { background: none; box-shadow: inset 0 0 0 1.5px var(--c); } .picks .later:hover { color: #fff; background: color-mix(in srgb, var(--c) 14%, #02060c); }
 @media (min-width: 1000px) { .picks { flex-wrap: nowrap; width: max-content; } }
