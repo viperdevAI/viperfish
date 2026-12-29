@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="home.css?v=1225a">
+  <link rel="stylesheet" href="home.css?v=1228b">
   <script src="sink.js?v=1"></script>
 </head>
 <body>
@@ -43,9 +43,16 @@
         <h1>Viperfish</h1>
         <p>Small open weight language models, named for the depths of the ocean. Built to run on the Mac you already own.</p>
         <p class="actions">
-          <a class="btn" href="https://huggingface.co/viperdevAI/Viperfish-Sunlight-1.5B">Get Sunlight 1.5B</a>
+          <a class="btn" href="https://huggingface.co/collections/viperdevAI/viperfish-twilight-4b-6b3314449d325d939c0db389">Get Twilight 4B</a>
           <a class="btn ghost" href="/dive"><span class="play" aria-hidden="true"></span>Watch the dive</a>
         </p>
+        <nav class="picks" aria-label="All models">
+          <a href="/sunlight" style="--c:#ffe08a">Sunlight <small>1.5B</small></a>
+          <a href="/twilight" style="--c:#8fd0ff">Twilight <small>4B</small></a>
+          <a href="/midnight" style="--c:#d276ff" class="later">Midnight <small>2027</small></a>
+          <a href="/abyssal" style="--c:#5b8cff" class="later">Abyssal <small>2027</small></a>
+          <a href="/hadal" style="--c:#46ffd6" class="later">Hadal <small>2027</small></a>
+        </nav>
         <p class="cue" aria-hidden="true">Scroll to look inside</p>
       </div></div></section>
 
@@ -92,22 +99,22 @@
         <h2>Small enough to carry. Good enough to compile.</h2>
         <p>Pick the smallest model that does the job, and keep your code on your Mac.</p>
         <p class="actions">
-          <a class="btn" href="https://huggingface.co/viperdevAI/Viperfish-Sunlight-1.5B">Get Sunlight 1.5B</a>
           <a class="btn" href="https://huggingface.co/collections/viperdevAI/viperfish-twilight-4b-6b3314449d325d939c0db389">Get Twilight 4B</a>
+          <a class="btn ghost" href="https://huggingface.co/viperdevAI/Viperfish-Sunlight-1.5B">Get Sunlight 1.5B</a>
           <a class="btn ghost" href="/twilight-article">Read the write-up</a>
         </p>
         <div class="run">
           <div class="runhead">
-            <p class="eyebrow">Try it in one line</p>
+            <p class="eyebrow">Try Twilight in one line</p>
             <div class="tabs" role="tablist" aria-label="Run with">
               <button type="button" role="tab" aria-selected="true" data-run="mlx">MLX</button>
               <button type="button" role="tab" aria-selected="false" data-run="ollama">Ollama</button>
             </div>
           </div>
-          <div class="cmd"><code id="cmd">uvx --from mlx-lm mlx_lm.chat --model viperdevAI/Viperfish-Sunlight-1.5B</code><button type="button" class="copy" data-copy="cmd">Copy</button></div>
-          <p class="note" id="cmdnote">Paste into Terminal on an Apple silicon Mac with <a href="https://docs.astral.sh/uv/">uv</a>. It downloads 844 MB once, then you can chat.</p>
-          <template id="run-mlx"><code>uvx --from mlx-lm mlx_lm.chat --model viperdevAI/Viperfish-Sunlight-1.5B</code><span>Paste into Terminal on an Apple silicon Mac with <a href="https://docs.astral.sh/uv/">uv</a>. It downloads 844 MB once, then you can chat.</span></template>
-          <template id="run-ollama"><code>ollama run hf.co/viperdevAI/Viperfish-Sunlight-1.5B-GGUF:Q4_K_M</code><span>Works anywhere <a href="https://ollama.com/download">Ollama</a> runs: Mac, Windows or Linux. It downloads about 1 GB once.</span></template>
+          <div class="cmd"><code id="cmd">uvx --from mlx-lm mlx_lm.chat --model viperdevAI/Viperfish-Twilight-4B-8bit</code><button type="button" class="copy" data-copy="cmd">Copy</button></div>
+          <p class="note" id="cmdnote">Paste into Terminal on an Apple silicon Mac with <a href="https://docs.astral.sh/uv/">uv</a>. It downloads 4.5 GB once, then you can chat. With 8 GB of memory, leave out <code>-8bit</code>.</p>
+          <template id="run-mlx"><code>uvx --from mlx-lm mlx_lm.chat --model viperdevAI/Viperfish-Twilight-4B-8bit</code><span>Paste into Terminal on an Apple silicon Mac with <a href="https://docs.astral.sh/uv/">uv</a>. It downloads 4.5 GB once, then you can chat. With 8 GB of memory, leave out <code>-8bit</code>.</span></template>
+          <template id="run-ollama"><code>ollama run hf.co/viperdevAI/Viperfish-Twilight-4B-GGUF:Q8_0</code><span>Works anywhere <a href="https://ollama.com/download">Ollama</a> runs: Mac, Windows or Linux. It downloads 4.5 GB once. With 8 GB of memory, use <code>:Q4_K_M</code>.</span></template>
         </div>
       </div></div></section>
     </div>
