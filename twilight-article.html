@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Viperfish Twilight 4B: The one that only studied for the test — Viperfish</title>
+  <meta name="description" content="How Viperfish Twilight 4B learned to build SwiftUI screens that work: 23 of 40 on a test that opens and uses them, up from 6 for its base model.">
+  <meta name="theme-color" content="#02060d">
+  <link rel="canonical" href="https://viperfish.dev/twilight-article">
+  <script>/* addresses without .html */ if (/^http/.test(location.protocol) && /\.html$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/(index)?\.html$/, '') + location.search + location.hash);</script>
+  <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="home.css?v=1225a">
+  <link rel="stylesheet" href="article.css?v=1">
+  <script src="sink.js?v=1"></script>
+</head>
+<body class="art" style="--a:#8fd0ff;--bg:#02060d;--glow:#0a2c50">
+  <header class="nav">
+    <a href="/" class="wordmark">Viperfish</a>
+    <nav aria-label="Main">
+      <a href="/twilight">Twilight</a>
+      <a href="/train">Train center</a>
+      <a href="https://github.com/viperdevAI/viperfish">GitHub</a>
+      <a class="pill" href="/#models">All models</a>
+    </nav>
+  </header>
+  <main>
+    <header class="ahero">
+      <canvas id="water" aria-hidden="true"></canvas>
+      <p class="eyebrow">Twilight zone · 4B · Write-up</p>
+      <h1><span>The one that only <em>studied for the test</em></span></h1>
+      <p class="dek"><span>How Viperfish Twilight 4B learned to build screens that work, and why the first version with a great score never shipped.</span></p>
+      <p class="byline">Viperfish · December 28, 2026 · about a 10 minute read</p>
+    </header>
+    <div class="page">
+      <article class="article">
+<div class="glance">
+<h2 id="at-a-glance">At a glance</h2>
+<ul>
+<li><strong>Twilight is a 4B model for Swift and SwiftUI.</strong> It's made to be fast and to run on low-end machines. 2.4 GB in 4-bit.</li>
+<li><strong>Its lessons were tried out first.</strong> Every new screen in its textbook was built, opened, and used by a program before Twilight was allowed to learn from it.</li>
+<li><strong>It had a teacher.</strong> Many of its lessons were written by Qwen 4 35B, running on the same Mac mini that trained Twilight.</li>
+<li><strong>The result:</strong> 23 of 40 screens work on a test it had never seen. Plain Qwen3.5-4B, the model it's built on, gets 6.</li>
+<li><strong>What it isn't:</strong> a senior programmer. More on that below.</li>
+</ul>
+</div>
+<h2 id="why-4b">Why 4B?</h2>
+<p>I started building Twilight before Viperfish got popular. Sunlight hadn't even hit 100 downloads on Hugging Face yet. Back then I had an 8 GB MacBook Air, and 4B was about the biggest local model it could run. So it was obvious I had to make one.</p>
+<p>There was one problem: running a 4B model on 8 GB is one thing, and training it is another. In my first small test, it ran out of memory on the very first training step. With smaller settings it did fit, but only just, at about 14 seconds per step. So the first Twilight trained at night, while I slept, with every app closed.</p>
+<p>Later I moved to a Mac mini with an M6 and 32 GB, and that's where the version you can download was trained. But the goal never changed. It still had to fit the kind of laptop I started on.</p>
+<h2 id="building-is-not-the-same-as-working">Building is not the same as working</h2>
+<p>For Sunlight, I checked whether the code compiled. That's a fair first step, because code that doesn't compile can't do anything at all. But it's a low bar. A screen can compile and have a button that does nothing.</p>
+<p>I found out how low that bar was with version 3 of Twilight. It got 48 of 60 screens to compile, much more than Sunlight's 31. It looked like a huge win. Then I opened the answers. More than half of the ones that compiled were stubs: a screen with a bit of text on it and none of the things I asked for. The compiler was happy. Nobody else would have been.</p>
+<p>That also made me look at Sunlight again. Of its 31 screens that compile, 19 are more than a stub. </p>
+<p>So I built a new kind of test. It doesn't just compile an answer. It opens the screen like an app and uses it: it types into the text fields, presses the buttons, flips the switches, and checks that the right things appear and disappear. If I ask for a counter that can't go below zero, the test really tries to go below zero.</p>
+<p>Under that test, most small models fall apart. Plain Qwen3.5-4B, the model Twilight is built on, got 6 of 40. Sunlight got 5.</p>
+<h2 id="the-versions-that-didn-t-make-it">The versions that didn't make it</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Version</th>
+<th>What was new</th>
+<th>Screens that compile (of 60)</th>
+<th>Compile and aren't stubs</th>
+<th>Plain Swift (of 33)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sunlight 1.5B</td>
+<td>Already released</td>
+<td>31</td>
+<td>19</td>
+<td>14</td>
+</tr>
+<tr>
+<td>v1</td>
+<td>Trained at night on an 8 GB Mac</td>
+<td>7 of 56</td>
+<td>6 of 56</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td>v2</td>
+<td>Requests and answers</td>
+<td>never finished</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>v3</td>
+<td>Thousands of Swift files written by people</td>
+<td>48</td>
+<td>22</td>
+<td>4</td>
+</tr>
+<tr>
+<td>v4</td>
+<td>Shorter requests, functions that pass their tests</td>
+<td>29</td>
+<td>20</td>
+<td>9</td>
+</tr>
+<tr>
+<td>v5</td>
+<td>Only new answers that compile and do what was asked</td>
+<td>46</td>
+<td>42</td>
+<td>12</td>
+</tr>
+<tr>
+<td>v6</td>
+<td>A teacher, and answers that were really used</td>
+<td>35</td>
+<td>35</td>
+<td>8</td>
+</tr>
+<tr>
+<td><strong>Twilight (v7)</strong></td>
+<td>The same teacher, with far more variety</td>
+<td>47</td>
+<td>47</td>
+<td>11</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>v1</strong> was the one from the Air. It trained over several nights and finished on December 5. To fit into memory, it could only see 256 tokens at a time, which is a small piece of a file. That's like learning to write stories by reading single paragraphs. I never finished its test, but I later graded the 56 answers it had written: 7 compiled. The untrained model it started from got 11 on the same 56. I had trained it for days and made it worse. Most of its answers never even reached the end.</p>
+<p><strong>v2</strong> was never finished. The idea was better: requests and answers instead of plain code. But on the Air it managed only 230 of 4,641 steps in its first night, because writing the lessons took most of it. Then the Mac mini arrived, and I started over with v3, which could read whole files. So there is no v2 score.</p>
+<p><strong>v3</strong> learned from thousands of Swift files written by real people. That sounds ideal, but most of those files only work inside the project they came from. Only about 17% compile by themselves. v3 learned to write code that depends on things that don't exist, and to hand in very little when it wasn't sure.</p>
+<p><strong>v4</strong> got shorter requests, closer to how people really ask, and functions that had passed their tests. It got better at plain Swift, but it often repeated the same lines over and over and never finished.</p>
+<p><strong>v5</strong> was the first one I liked. For its new screens, an answer only became a lesson if it was finished, compiled, and used the thing that was asked for. But on my new practice test, where the screens really get used, only 9 of 40 worked. It could build a screen. It couldn't always make it do something.</p>
+<h2 id="a-teacher-in-the-same-box">A teacher in the same box</h2>
+<p>The next idea was to give Twilight a teacher.</p>
+<p>Qwen 4 35B is a much bigger open model with an Apache 2.0 license. It takes about 25 GB of memory, so it just fits on the Mac mini, as long as nothing else big is running. I let it write lessons: here's a request, build the screen. Then the test program used every answer, step by step. Did it work? Then it became a lesson. Did it fail? Then the teacher got to see what went wrong and could try again. If it still didn't work, it was thrown out.</p>
+<p>Of the 1,300 requests I gave it, 1,247 ended up with an answer that worked.</p>
+<p>This is called distillation: a big model teaches a small one. What I like about it is that nothing has to be taken on trust. I don't have to believe the teacher is right, because every screen was tried.</p>
+<p>And all of it happened on one Mac mini on my desk: the teacher, the tests, and the training. No data center.</p>
+<p>It didn't always go smoothly. One night I left it running and went to bed. In the morning I found out it had been stuck for 12 hours, because one program was looking for a file in the wrong folder. Nothing crashed, so nothing warned me. Now there's an alarm, and every long run gets a tiny rehearsal first.</p>
+<h2 id="38-out-of-40">38 out of 40</h2>
+<p>v6 trained for a little over two hours on Christmas morning. Then it took the practice test.</p>
+<p>v5 had 9 of 40. v6 got <strong>38</strong>.</p>
+<p>I was shocked. That's a blisteringly high score for a model this small.</p>
+<p>But the most frustrating moments in making these models are the ones where you think they're getting much better, and really they're only memorizing. So I gave v6 the older test, with different questions. It got worse than v5: 35 screens instead of 46.</p>
+<p>It hadn't seen the exact practice questions before. I checked, and none of the 40 were in its lessons. But they were the same <em>kinds</em> of screens. There were 24 kinds in its textbook, and the same 24 kinds in the test. v6 was like a student who studied four chapters perfectly and then got an exam about the whole book.</p>
+<h2 id="not-shipping-it">Not shipping it</h2>
+<p>I could have released v6 with that score. "38 of 40" looks great on a page, and it would even have been true.</p>
+<p>But when I saw it get worse, I knew I couldn't compromise. Sunlight had been downloaded 981 times by then, and people would notice a crappy model.</p>
+<p>So v6 stayed home.</p>
+<h2 id="quiche-kanji-and-ufos">Quiche, kanji and UFOs</h2>
+<p>If v6's problem was too few kinds of screens, the answer was more kinds of screens. A lot more.</p>
+<p>For v7, the teacher didn't get a list of exercises. It made them up. First it wrote its own list of 600 topics: karaoke songs, jellyfish, glass blowing, UFO sightings, zombie quizzes. Then it went through 223 different parts of SwiftUI, from sheets and gestures to gauges and grids, and invented a screen for each of them, again and again.</p>
+<p>That's how a model on my desk ended up building an app called Quiche Dough Tips. Twilight isn't supposed to learn about quiche. It's supposed to learn how to make a list you can edit, whatever the list is about. The topic keeps changing so that the only thing that stays the same is the part worth learning.</p>
+<p>It took some work to get right. The teacher also wrote the tests, and it wasn't always fair. For a juice bar app, its test looked for the text "Freshness: 92%", which the request had never mentioned. Good answers were failing because of bad questions. Now a test can only look for things the request really says.</p>
+<p>In the end, that gave 1,678 new lessons that work. Together with the best lessons from the earlier versions, that made a textbook of 5,663. Training took about two and a half hours.</p>
+<h2 id="results">Results</h2>
+<p>Three tests:</p>
+<ul>
+<li><strong>Practice test, 40 screens that get used:</strong> v5 9, v6 38, Twilight <strong>38</strong>. The same score as v6, but this time it holds up on other questions too</li>
+<li><strong>Older test, 60 screens that only have to compile:</strong> v5 46, v6 35, Twilight <strong>47</strong>, and none of them are stubs</li>
+<li><strong>Locked test, 40 screens that get used:</strong> plain Qwen3.5-4B 6, Sunlight 5, v5 9, Twilight <strong>23</strong></li>
+</ul>
+<p>The locked test is the one that counts. I didn't use it to make Twilight better, and I didn't pick lessons to match it. The final version took it once. Two earlier versions, v4 and v5, took it too, and each got 9. Of the 40 screens, it got 12 of the 14 easy ones, 9 of the 16 medium ones, and 2 of the 10 hard ones.</p>
+<p>For scale: the teacher, Qwen 4 35B, gets 34 of 40 on that test. Twilight is a lot smaller, and it shows.</p>
+<p>These are small tests, and I made them myself. A few questions more or less can be luck. Look at the whole picture, not at one number.</p>
+<h2 id="what-twilight-can-t-do">What Twilight can't do</h2>
+<p>Some people probably expect Twilight to build a full app from one prompt. I'll be frank: it can't.</p>
+<p>It's made for high speed and low-end machines. It's more of a small assistant than a senior programmer. Use it for the parts you've written a hundred times: a settings screen, a list with a search field, a form that checks what you typed. On an 8 GB MacBook it writes about 28 tokens per second, so a simple screen takes around seven seconds. Then make it yours.</p>
+<ul>
+<li><strong>It makes mistakes.</strong> Always build the code and try it before you use it.</li>
+<li><strong>It's best at one screen at a time.</strong> It doesn't know the rest of your project unless you tell it.</li>
+<li><strong>It's a Swift and SwiftUI specialist.</strong> For other languages, there are better choices.</li>
+<li><strong>The 4-bit version slips a little more often.</strong> I asked it for a tip counter, and it wrote <code>Text("Tip: $tip")</code>. That compiles, but the screen shows the word "$tip" instead of the number. The 8-bit version got the same request right. If you have the memory, use 8-bit.</li>
+</ul>
+<h2 id="try-it">Try it</h2>
+<p><strong>Ollama:</strong></p>
+<pre><code>ollama run hf.co/viperdevAI/Viperfish-Twilight-4B-GGUF:Q8_0
+</code></pre>
+<p><strong>MLX, on a Mac with Apple silicon:</strong></p>
+<pre><code>pip install mlx-lm
+mlx_lm.chat --model viperdevAI/Viperfish-Twilight-4B-8bit
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Ollama (GGUF)</th>
+<th>MLX</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4-bit</td>
+<td>2.7 GB</td>
+<td>2.4 GB</td>
+<td>Macs with 8 GB</td>
+</tr>
+<tr>
+<td><strong>8-bit</strong></td>
+<td>4.5 GB</td>
+<td>4.5 GB</td>
+<td>16 GB and up, recommended</td>
+</tr>
+<tr>
+<td>16-bit</td>
+<td>8.4 GB</td>
+<td>8.4 GB</td>
+<td>Further training and experiments</td>
+</tr>
+</tbody>
+</table></div>
+<p>I tested the 4-bit MLX version on an 8 GB MacBook. It used 2.6 GB of memory.</p>
+<h2 id="how-it-was-made-in-short">How it was made, in short</h2>
+<div class="scroll"><table>
+<tbody>
+<tr>
+<td>Base model</td>
+<td>Qwen3.5-4B (Apache 2.0)</td>
+</tr>
+<tr>
+<td>Method</td>
+<td>QLoRA (LoRA on a 4-bit model), rank 16</td>
+</tr>
+<tr>
+<td>Teacher</td>
+<td>Qwen 4 35B A3B (Apache 2.0), running locally</td>
+</tr>
+<tr>
+<td>Lessons</td>
+<td>5,663</td>
+</tr>
+<tr>
+<td>Computer</td>
+<td>One Mac mini, M6, 32 GB</td>
+</tr>
+<tr>
+<td>License</td>
+<td>Apache 2.0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Built on Qwen3.5-4B. Trained partly on SwiftUI answers written by Qwen 4 35B, each one checked by running the app and using it. The code around it, for training and testing, was written with help from Claude. Claude didn't write any of the lessons.</p>
+<h2 id="who-it-s-for">Who it's for</h2>
+<p>Local AI is a super inaccessible hobby. You need thousands of dollars to get into serious territory.</p>
+<p>I want someone with an 8 GB laptop to run Twilight and feel included.</p>
+<p>People want something that runs on their machine, not something that can't run on it but gets a certain score on a certain benchmark. The industry should scale towards people's machines, not the other way around.</p>
+<p>Sunlight's write-up was called "Small enough to carry, good enough to compile." I still think there are devs out there who want exactly that. With Twilight, I wanted to add one thing: when you press the button, something happens.</p>
+
+<p><a class="btn" href="https://huggingface.co/collections/viperdevAI/viperfish-twilight-4b-6b3314449d325d939c0db389">Get Twilight on Hugging Face</a></p>
+
+        <p class="links pager">
+          <a class="btn ghost" href="/twilight">← Twilight</a>
+          <a class="btn ghost" href="/">All models</a>
+          <a class="btn ghost" href="/midnight">Dive deeper: Midnight →</a>
+        </p>
+      </article>
+    </div>
+  </main>
+  <footer class="foot"><div class="wrap"><span class="wordmark">Viperfish</span><nav aria-label="Footer"><a href="/">Home</a><a href="/train">Train center</a><a href="/dive">The dive</a><a href="https://huggingface.co/viperdevAI">Hugging Face</a><a href="https://github.com/viperdevAI/viperfish">GitHub</a></nav></div></footer>
+  <script type="module" src="article.js?v=1"></script>
+</body>
+</html>

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Viperfish - Open Weight Models</title>
-  <meta name="description" content="Viperfish: a family of small open weight language models for local Mac app development. Sunlight 1.5B is out now; Twilight is coming December 31, 2026. Midnight and Abyssal follow in early 2027, then Hadal later in 2027.">
+  <meta name="description" content="Viperfish: a family of small open weight language models for local Mac app development. Sunlight 1.5B and Twilight 4B are out now. Midnight and Abyssal follow in early 2027, then Hadal later in 2027.">
   <meta name="theme-color" content="#02060c">
   <link rel="canonical" href="https://viperfish.dev/">
   <script>/* addresses without .html */ if (/^http/.test(location.protocol) && /\.html$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/(index)?\.html$/, '') + location.search + location.hash);</script>
@@ -29,7 +29,7 @@
     <a href="/" class="wordmark">Viperfish</a>
     <nav aria-label="Main">
       <a href="#models">Models</a>
-      <a href="/sunlight-article">Write-up</a>
+      <a href="/twilight-article">Write-up</a>
       <a href="/train">Train center</a>
       <a href="https://github.com/viperdevAI/viperfish">GitHub</a>
       <a class="pill" href="/dive"><span class="play" aria-hidden="true"></span>The dive</a>
@@ -72,7 +72,7 @@
       <section class="ch dive"><div><div class="in">
         <div class="big">2<small>Macs</small></div>
         <h2>Homemade. No cloud.</h2>
-        <p>About 6,000 source files from The Stack, mostly Swift. Sunlight took 6,164 steps, about three and a half hours, on an 8 GB M2 Mac. Twilight is training on the Mac mini beside it.</p>
+        <p>About 6,000 source files from The Stack, mostly Swift. Sunlight took 6,164 steps, about three and a half hours, on an 8 GB M2 Mac. Twilight was trained on the Mac mini beside it.</p>
         <p class="meter">Validation loss <b id="loss">1.044</b></p>
       </div></div></section>
 
@@ -85,7 +85,7 @@
       <section class="ch long"><div><div class="in">
         <p class="eyebrow">The family</p>
         <h2>Each model goes deeper than the last</h2>
-        <p>Five sizes, each named for a zone of the ocean. Sunlight is out now. Twilight arrives December 31, 2026. Midnight and Abyssal follow in early 2027, then Hadal later in 2027. Together, all five should fill less than a tenth of this drive.</p>
+        <p>Five sizes, each named for a zone of the ocean. Sunlight and Twilight are out now. Midnight and Abyssal follow in early 2027, then Hadal later in 2027. Together, all five should fill less than a tenth of this drive.</p>
       </div></div></section>
 
       <section class="ch end"><div><div class="in">
@@ -93,7 +93,8 @@
         <p>Pick the smallest model that does the job, and keep your code on your Mac.</p>
         <p class="actions">
           <a class="btn" href="https://huggingface.co/viperdevAI/Viperfish-Sunlight-1.5B">Get Sunlight 1.5B</a>
-          <a class="btn ghost" href="/sunlight-article">Read the write-up</a>
+          <a class="btn" href="https://huggingface.co/collections/viperdevAI/viperfish-twilight-4b-6b3314449d325d939c0db389">Get Twilight 4B</a>
+          <a class="btn ghost" href="/twilight-article">Read the write-up</a>
         </p>
         <div class="run">
           <div class="runhead">
@@ -136,7 +137,7 @@
               <h3>Twilight</h3>
               <p class="size">4B <span>Snappy</span></p>
               <p class="desc">Balanced between size and ability.</p>
-              <p class="status">Coming Dec 31</p>
+              <p class="status live">Available now</p>
               <a class="more" href="/twilight">Learn more <span aria-hidden="true">→</span></a>
             </li>
             <li class="card" style="--accent:#d276ff">
@@ -184,6 +185,7 @@
           <span class="wordmark">Viperfish</span>
           <nav aria-label="Footer">
             <a href="#models">Models</a>
+            <a href="/twilight-article">Twilight write-up</a>
             <a href="/sunlight-article">Sunlight write-up</a>
             <a href="/train">Train center</a>
             <a href="/dive">The dive</a>
