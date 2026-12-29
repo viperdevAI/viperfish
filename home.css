@@ -154,3 +154,9 @@ p strong { color: var(--ink); font-weight: 500; }
 .picks small { font-size: 13px; color: #d5dbe3; } .picks .later { color: #98a3b0; background: rgba(2,6,12,.6); border: 3px dotted color-mix(in srgb, var(--c) 60%, transparent); } .picks .later small { color: inherit; }
 .picks .later::before { background: none; box-shadow: inset 0 0 0 1.5px var(--c); } .picks .later:hover { color: #fff; background: color-mix(in srgb, var(--c) 14%, #02060c); }
 @media (min-width: 1000px) { .picks { flex-wrap: nowrap; width: max-content; } }
+/* the story with two models */
+.sky { color: #8fd0ff; } .big.two { display: flex; flex-wrap: wrap; gap: 0 .45em; font-size: clamp(50px, 6.2vw, 96px); } .big.two span:first-child { color: var(--sun); }
+.who h2 { margin-top: 0; }
+.steps { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 12px; } .steps li { position: relative; padding-left: 26px; font-size: 17px; line-height: 1.5; color: var(--dim); }
+.steps b { color: var(--ink); font-weight: 600; } .steps li::before { content: ""; position: absolute; left: 0; top: .42em; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #8fd0ff; transition: background .4s, box-shadow .4s; } .steps li.on::before { background: #8fd0ff; box-shadow: 0 0 14px #8fd0ff; }
+@media (max-width: 800px) { .steps { margin-top: 14px; gap: 7px; } .steps li { font-size: 16px; } }
