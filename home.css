@@ -151,5 +151,5 @@ p strong { color: var(--ink); font-weight: 500; }
 .picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; pointer-events: auto; }
 .picks a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: rgba(2,6,12,.55); color: #fff; font: 500 14px var(--sans); text-decoration: none; transition: background .2s; }
 .picks a::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); } .picks a:hover { background: color-mix(in srgb, var(--c) 18%, #02060c); }
-.picks small { font-size: 13px; color: var(--dim); } .picks .later { color: #c7d0da; border-color: rgba(255,255,255,.16); }
+.picks small { font-size: 13px; color: var(--dim); } .picks .later { color: #c7d0da; border: 1.5px dotted color-mix(in srgb, var(--c) 75%, transparent); }
 @media (min-width: 1000px) { .picks { flex-wrap: nowrap; width: max-content; } }
