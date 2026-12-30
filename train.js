@@ -18,6 +18,7 @@ const list = (dl, rows) => dl.replaceChildren(...rows.filter(r => r[1] != null &
 
 function draw() {
   const now = Date.now() / 1000;
+  if (S) krill(now);
   if (!S) { if (failed) { $('state').dataset.s = 'offline'; $('state').lastChild.textContent = 'No data'; $('doing').textContent = 'Could not reach the training data. Trying again in a moment.' } return }
   const age = now - S.t, off = age > 1500 && (got - S.t > 1500 || misses > 5), r = S.runs[0], st = off ? 'offline' : r.state;
   $('state').dataset.s = st; $('state').lastChild.textContent = `${WORD[st]} · updated ${ago(age)}`;
@@ -49,6 +50,17 @@ function draw() {
   const L = q.lessons, last = t?.val.at(-1);
   list($('facts'), [['Steps', t && `${N(t.step)} of ${N(t.total)}`], ['Latest validation loss', last && N(last[1], 3)], ['Speed', t?.tok_s && `${N(t.tok_s)} tokens/s`], ['Working SwiftUI lessons', L?.ui != null && N(L.ui)], ['New Swift functions', L?.fn != null && N(L.fn)]]);
   $('log').replaceChildren(...r.events.map(([t, x]) => { const d = new Date(t * 1000), tm = el('time', '', d.toLocaleString('en-US', d.toDateString() === new Date().toDateString() ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric' })); tm.dateTime = d.toISOString(); return el('li', '', tm, el('span', '', x)) }));
+}
+
+function krill(now) {
+  const k = S.krill; $('krill').hidden = !k; if (!k) return;
+  const off = now - S.t > 1500, run = k.state === 'running', p = Math.max(0, Math.min(100, ((run ? now : S.t) - k.start) / (k.end - k.start) * 100));
+  $('kstate').dataset.s = off ? 'offline' : run ? 'running' : k.state === 'finished' ? 'finished' : 'stopped';
+  $('kstate').lastChild.textContent = `${off ? 'Mac mini offline' : run ? 'Running' : k.state === 'finished' ? 'Finished' : 'Not running'} · updated ${ago(now - S.t)}`;
+  $('kbar').firstChild.style.width = (k.state === 'finished' ? 100 : p) + '%'; $('kbar').setAttribute('aria-valuenow', Math.round(p));
+  $('kleft').textContent = run && !off ? `${dur(Math.max(0, k.end - now))} left` : ''; $('know').textContent = run && !off ? `Training now: ${k.now}` : '';
+  const pc = v => v == null ? '–' : `${v}%`;
+  $('krows').replaceChildren(...k.rows.map(r => el('tr', '', el('th', '', r.name), el('td', '', N(r.steps)), el('td', '', r.chain == null ? '–' : String(r.chain)), el('td', '', pc(r.c4)), el('td', '', pc(r.c8)), el('td', '', pc(r.c20)))));
 }
 
 const how = x => el('span', 'how', el('i'), x.result === 'works' ? x.fixes ? `Works after ${x.fixes === 1 ? 'one repair' : x.fixes + ' repairs'}` : 'Works on the first try' : x.result === 'repairing' ? 'Being repaired' : 'Left out, it didn’t work');

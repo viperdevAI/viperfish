@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="home.css?v=1223g">
-  <link rel="stylesheet" href="train.css?v=5">
+  <link rel="stylesheet" href="train.css?v=6">
 </head>
 <body class="tc">
   <header class="nav">
@@ -23,6 +23,14 @@
     <nav aria-label="Main"><a class="pill" href="#datacenter">Data center</a></nav>
   </header>
   <main class="wrap">
+    <section id="krill" hidden>
+      <div class="head"><h2>Krill 0.3: the clone contest</h2><p>Tiny models trained from scratch to solve multi-step puzzles. Each clone holds only 4 clues. They practise in small groups, then face 8 and 20 clones without any retraining.</p></div>
+      <p class="state" id="kstate"><i></i><span></span></p>
+      <div class="prog"><div class="bar" role="progressbar" aria-label="Time used" aria-valuemin="0" aria-valuemax="100" id="kbar"><b></b></div><p><strong id="kleft"></strong><span id="know"></span></p></div>
+      <div class="scroll"><table class="ktable"><thead><tr><th>Setup</th><th>Steps</th><th>Chain</th><th>4</th><th>8</th><th>20</th></tr></thead><tbody id="krows"></tbody></table></div>
+      <p class="fine">The columns 4, 8 and 20 are the number of clones. Each score is the percent of puzzles solved, averaged over chains of 1, 2, 3, 5 and 8 steps. A dash means not tested yet. “Chain” is the longest chain it is practising.</p>
+    </section>
+
     <section class="now" aria-live="polite">
       <p class="state" id="state" data-s="wait"><i></i><span>Connecting</span></p>
       <h1 id="title">Train center</h1>
@@ -62,6 +70,6 @@
   </main>
   <footer class="foot"><div class="wrap"><span class="wordmark">Viperfish</span><nav aria-label="Footer"><a href="/">Home</a><a href="/twilight">Twilight</a><a href="https://github.com/viperdevAI/viperfish">GitHub</a></nav></div></footer>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
-  <script type="module" src="train.js?v=10"></script>
+  <script type="module" src="train.js?v=11"></script>
 </body>
 </html>

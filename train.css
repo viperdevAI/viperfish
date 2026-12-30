@@ -61,3 +61,11 @@
 }
 @media (prefers-reduced-motion: reduce) { .newest { animation: none; } .bar b { transition: none; } }
 .fine { font-size: 13px; line-height: 1.5; max-width: 72ch; margin-top: 28px; color: #8793a1; }
+
+/* Krill contest table */
+#krill .scroll { overflow-x: auto; margin-top: 18px; }
+.ktable { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+.ktable th, .ktable td { padding: 10px 8px; text-align: right; border-bottom: 1px solid #ffffff14; font-weight: 400; }
+.ktable thead th { font-size: 13px; opacity: .65; }
+.ktable th:first-child { text-align: left; padding-left: 0; }
+@media (max-width: 600px) { .ktable { font-size: 13px; } .ktable th, .ktable td { padding: 9px 4px; } }
