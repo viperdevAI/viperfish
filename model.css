@@ -37,3 +37,10 @@ body.mp { background: var(--bg); } .mp .nav { background: linear-gradient(var(--
 @media (max-width: 800px) { .count small { margin-top: 5px; font-size: 13.5px; } .mhero .count { margin-top: 14px; } .count b { font-size: 76px; } .count span { margin-top: 6px; font-size: 16px; gap: 10px; } }
 @media (max-width: 800px) and (max-height: 700px) { .count b { font-size: 60px; } .count small { display: none; } }
 @media (prefers-reduced-motion: reduce) { .count span::before { animation: none; } }
+
+/* Krill: each step's words stay in place while you scroll past them, and fade in and out (model.js) */
+.kstep { height: 180vh; height: 180svh; padding: 0 max(5vw, 16px); }
+.kstep > div { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; max-width: 360px; opacity: 0; will-change: opacity, transform; }
+.kstep h2 { font-size: clamp(32px, 4vw, 56px); text-wrap: balance; } .kstep p { color: var(--dim); font-size: 18px; }
+@media (max-width: 800px) { .kstep > div { justify-content: flex-end; padding-bottom: 9vh; } .kstep p { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .kstep > div { opacity: 1 !important; transform: none !important; } }

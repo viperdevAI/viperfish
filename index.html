@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="home.css?v=1228t">
+  <link rel="stylesheet" href="home.css?v=1224m">
   <script src="sink.js?v=1"></script>
 </head>
 <body>
@@ -27,6 +27,10 @@
 
   <header class="nav">
     <a href="/" class="wordmark">Viperfish Labs</a>
+    <div class="sides" role="navigation" aria-label="Which family">
+      <a href="/" aria-current="page">SwiftUI models</a>
+      <a href="/krill" style="--s:#ff4d5e">Krill</a>
+    </div>
     <nav aria-label="Main">
       <a href="#models">Models</a>
       <a href="/twilight-article">Write-up</a>
@@ -46,13 +50,16 @@
           <a class="btn" href="https://huggingface.co/collections/viperdevAI/viperfish-twilight-4b-6b3314449d325d939c0db389">Get Twilight 4B</a>
           <a class="btn ghost" href="/dive"><span class="play" aria-hidden="true"></span>Watch the dive</a>
         </p>
-        <nav class="picks" aria-label="All models">
-          <a href="/sunlight" style="--c:#ffe08a">Sunlight <small>1.5B</small></a>
-          <a href="/twilight" style="--c:#8fd0ff">Twilight <small>4B</small></a>
-          <a href="/midnight" style="--c:#d276ff" class="later" title="Coming in 2027">Midnight <small>8B</small></a>
-          <a href="/abyssal" style="--c:#5b8cff" class="later" title="Coming in 2027">Abyssal <small>14B</small></a>
-          <a href="/hadal" style="--c:#46ffd6" class="later" title="Coming in 2027">Hadal <small>35B</small></a>
-        </nav>
+        <details class="allm">
+          <summary>All models <span class="chev" aria-hidden="true"></span></summary>
+          <nav class="picks" aria-label="The Viperfish Labs dive models">
+            <a href="/sunlight" style="--c:#ffe08a">Sunlight <small>1.5B</small></a>
+            <a href="/twilight" style="--c:#8fd0ff">Twilight <small>4B</small></a>
+            <a href="/midnight" style="--c:#d276ff" class="later" title="Coming in 2027">Midnight <small>8B</small></a>
+            <a href="/abyssal" style="--c:#5b8cff" class="later" title="Coming in 2027">Abyssal <small>14B</small></a>
+            <a href="/hadal" style="--c:#46ffd6" class="later" title="Coming in 2027">Hadal <small>35B</small></a>
+          </nav>
+        </details>
         <p class="cue" aria-hidden="true">Scroll to look inside</p>
       </div></div></section>
 
@@ -152,7 +159,7 @@
               <p class="size">1.5B <span>Serene</span></p>
               <p class="desc">Light, quick, and made to run anywhere.</p>
               <p class="status live">Available now</p>
-              <a class="more" href="/sunlight">Learn more <span aria-hidden="true">→</span></a>
+              <a class="allm" href="/sunlight">Learn more <span aria-hidden="true">→</span></a>
             </li>
             <li class="card" style="--accent:#8fd0ff">
               <p class="zone">Twilight zone<span>200–1,000 m</span></p>
@@ -160,7 +167,7 @@
               <p class="size">4B <span>Snappy</span></p>
               <p class="desc">Balanced between size and ability.</p>
               <p class="status live">Available now</p>
-              <a class="more" href="/twilight">Learn more <span aria-hidden="true">→</span></a>
+              <a class="allm" href="/twilight">Learn more <span aria-hidden="true">→</span></a>
             </li>
             <li class="card" style="--accent:#d276ff">
               <p class="zone">Midnight zone<span>1,000–4,000 m</span></p>
@@ -168,7 +175,7 @@
               <p class="size">8B <span>Luminous</span></p>
               <p class="desc">Built for harder questions.</p>
               <p class="status">Coming early 2027</p>
-              <a class="more" href="/midnight">Learn more <span aria-hidden="true">→</span></a>
+              <a class="allm" href="/midnight">Learn more <span aria-hidden="true">→</span></a>
             </li>
             <li class="card" style="--accent:#5b8cff">
               <p class="zone">Abyssal zone<span>4,000–6,000 m</span></p>
@@ -176,7 +183,7 @@
               <p class="size">14B <span>Detailed</span></p>
               <p class="desc">Made for big projects with lots of files.</p>
               <p class="status">Coming early 2027</p>
-              <a class="more" href="/abyssal">Learn more <span aria-hidden="true">→</span></a>
+              <a class="allm" href="/abyssal">Learn more <span aria-hidden="true">→</span></a>
             </li>
             <li class="card" style="--accent:#46ffd6">
               <p class="zone">Hadal zone<span>6,000–11,000 m</span></p>
@@ -184,7 +191,7 @@
               <p class="size">35B <span>Deep</span></p>
               <p class="desc">The most powerful, for heavy work and deep reasoning.</p>
               <p class="status">Coming 2027</p>
-              <a class="more" href="/hadal">Learn more <span aria-hidden="true">→</span></a>
+              <a class="allm" href="/hadal">Learn more <span aria-hidden="true">→</span></a>
             </li>
           </ol>
         </div>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Viperfish Labs Krill — Viperfish Labs</title>
+  <meta name="description" content="Viperfish Labs Krill: a small model that runs as a swarm of clones that think together. An experiment, coming in 2027.">
+  <meta name="theme-color" content="#0c0304">
+  <link rel="canonical" href="https://viperfish.dev/krill">
+  <script>/* addresses without .html */ if (/^http/.test(location.protocol) && /\.html$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/(index)?\.html$/, '') + location.search + location.hash);</script>
+  <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="home.css?v=1224m">
+  <link rel="stylesheet" href="model.css?v=10">
+  <script src="sink.js?v=1"></script>
+</head>
+<body class="mp" data-m="krill" style="--a:#ff4d5e;--bg:#0c0304">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="dot" aria-hidden="true"><em>1 dot = <b>1 million parameters</b></em></div>
+  <header class="nav">
+    <a href="/" class="wordmark">Viperfish Labs</a>
+    <div class="sides" role="navigation" aria-label="Which family">
+      <a href="/">SwiftUI models</a>
+      <a href="/krill" aria-current="page" style="--s:#ff4d5e">Krill</a>
+    </div>
+    <nav aria-label="Main">
+      <a href="/train">Train center</a>
+      <a href="https://github.com/viperdevAI/viperfish">GitHub</a>
+    </nav>
+  </header>
+  <main>
+    <section class="mhero">
+      <p class="eyebrow">A new kind of model</p>
+      <h1>Krill</h1>
+      <p class="blurb">One krill is tiny. Our idea: a small model that runs as a swarm of clones that think together.</p>
+      <dl class="mspecs">
+        <div><dt>Parameters</dt><dd>100M</dd></div>
+        <div><dt>Releasing</dt><dd>2027</dd></div>
+        <div><dt>Runs as</dt><dd>A swarm</dd></div>
+      </dl>
+      <p class="actions">
+        <span class="btn soon">Coming 2027</span>
+        <a class="btn ghost" href="https://github.com/viperdevAI/viperfish">GitHub</a>
+      </p>
+    </section>
+    <section class="kstep"><div>
+      <h2>This is one Krill</h2>
+      <p>Small on purpose: about 100 million parameters.</p>
+    </div></section>
+    <section class="kstep"><div>
+      <h2>It clones itself</h2>
+      <p>Every clone is the same model. Each gets its own part of the problem, and none of them sees all of it.</p>
+    </div></section>
+    <section class="kstep"><div>
+      <h2>A krill made of krill</h2>
+      <p>While they think, the clones share what they’ve found. Then they agree on one answer.</p>
+    </div></section>
+    <section class="msec">
+      <div class="cols">
+        <h2>Where it stands</h2>
+        <p>Krill is an experiment and hasn’t been released. Small early versions solve puzzles as a team, though big teams still slip on very long ones. The 100M language model hasn’t been trained yet.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="foot"><div class="wrap"><span class="wordmark">Viperfish Labs</span><nav aria-label="Footer"><a href="/">Home</a><a href="/train">Train center</a><a href="/dive">The dive</a><a href="https://huggingface.co/viperdevAI">Hugging Face</a><a href="https://github.com/viperdevAI/viperfish">GitHub</a></nav></div></footer>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+  <script type="module" src="model.js?v=29"></script>
+</body>
+</html>

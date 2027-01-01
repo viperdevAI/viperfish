@@ -2,6 +2,7 @@
 // data-m on <body> picks the model. Without WebGL the page is plain text on a dark background.
 import * as T from 'three';
 const M = {   // n = dots along x, y, z (their product is the parameter count in millions)   pal = dark to bright   glow, bg = the water   state: 1 out now, 2 training now, 3 to come
+  krill: { n: [5, 4, 5], pal: ['#a3101f', '#ff2f43', '#ff6b78', '#ffe3e6'], glow: '#4a0a12', bg: '#0c0304', zone: 0, state: 3 },
   sunlight: { n: [15, 10, 10], pal: ['#b8480f', '#ff9a2e', '#ffe08a', '#fff8e0'], glow: '#6b480c', bg: '#080603', zone: 0, state: 1 },
   twilight: { n: [20, 10, 20], pal: ['#2250d8', '#4596ff', '#8fd0ff', '#eaf7ff'], glow: '#0a2c50', bg: '#02060d', zone: 1, state: 2 },
   midnight: { n: [25, 16, 20], pal: ['#5226c9', '#9a4dff', '#d276ff', '#ffe0ff'], glow: '#34104f', bg: '#06030c', zone: 2, state: 3 },
@@ -24,19 +25,66 @@ const LAMP = `uniform vec3 uSub,uBeam; float lamp(vec3 p){ vec3 v=p-uSub; float 
 const points = (g, vs) => { const o = new T.Points(g, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, vertexShader: head + vs, fragmentShader: frag })); o.frustumCulled = false; sc.add(o); return o };
 
 // ----- the model
-const GAP = phone ? .051 : .082,      // the same on every page
+const small = document.body.dataset.m === 'krill', GAP = (phone ? .051 : .082) * (small ? 2.4 : 1),      // the same on every page, except that Krill's 100 dots are spread out to be seen
    [nx, ny, nz] = M.n, H = ny * GAP; let block;
 { const P = []; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) P.push([(x - (nx - 1) / 2) * GAP, (y - (ny - 1) / 2) * GAP, (z - (nz - 1) / 2) * GAP, y / (ny - 1), rnd(), +(x === 0 || x === nx - 1 || z === 0 || z === nz - 1 || y === ny - 1)]);
   block = points(geo(P, [['position', 3], ['a', 3]]), /* glsl */`${dark ? LAMP : ''} attribute vec3 a; uniform mat3 uRot;
     void main(){ vec3 p=position; float l=a.x*${(ny - 1).toFixed(1)};
       p.y+=${phone ? '.02' : '.03'}*sin(p.x*2.6+uT*.9+l*.35)*cos(p.z*2.3-uT*.7+l*.2);                                   // the layers ripple like sheets of water
       p=uRot*p; p.y+=.05*sin(uT*.5);
-      float tide=.55+.45*sin(dot(position,vec3(1.9,1.5,2.4)*${phone ? '1.6' : '1.'})-uT*.8), b=mix(${{ sunlight: '.75', twilight: '.36', midnight: '.55', abyssal: '.46', hadal: '.36' }[document.body.dataset.m]},1.,a.z)*mix(.45,1.25,a.y)*mix(.6,1.1,tide);
+      float tide=.55+.45*sin(dot(position,vec3(1.9,1.5,2.4)*${phone ? '1.6' : '1.'})-uT*.8), b=mix(${{ krill: '.75', sunlight: '.75', twilight: '.36', midnight: '.55', abyssal: '.46', hadal: '.36' }[document.body.dataset.m]},1.,a.z)*mix(.45,1.25,a.y)*mix(.6,1.1,tide);
       vec3 col=pal(.18+.72*a.x);
       ${M.state === 2 ? 'float w=exp(-pow((1.-a.x-fract(uT*.22)*1.4+.2)*6.,2.)); col=mix(col,uP[3],w*.8); b*=1.+1.3*w;                  // still training: light sweeps down through the layers' : ''}
       ${dark ? 'b*=.27+1.05*lamp(p);' : ''}
-      done(p,col*b*${ny > 16 ? '.5' : '.6'},${phone ? '.022' : '.034'},${phone ? '1.8' : '1.5'}); }`) }
+      done(p,col*b*${small ? '1.6' : ny > 16 ? '.5' : '.6'},${small ? (phone ? '.06' : '.1') : phone ? '.022' : '.034'},${phone ? '1.8' : '1.5'}); }`) }
 U.uRot = { value: new T.Matrix3() };
+// ----- Krill only: as you scroll, the 100 dots swim into the shape of a krill, then it clones itself into one big krill made of krill
+let swarm = null;
+if (small) {
+  block.visible = false;
+  // a krill seen from the side, facing left: lines to spread the dots along, and an eye
+  const lines = [
+    [[-.30, .07], [-.18, .15], [-.02, .15], [.12, .10], [.24, .02], [.34, -.08]],            // back
+    [[-.31, -.03], [-.17, -.07], [0, -.05], [.12, -.08], [.24, -.11], [.34, -.12]],          // belly
+    [[-.30, .07], [-.37, .03], [-.31, -.03]],                                               // head
+    [[-.06, .14], [-.09, -.05]], [[.04, .13], [.01, -.06]], [[.13, .09], [.10, -.08]], [[.22, .03], [.19, -.10]],   // shell segments
+    [[.34, -.09], [.50, -.05]], [[.34, -.11], [.49, -.15]], [[.34, -.12], [.42, -.22]],      // tail fan
+    [[-.34, .08], [-.42, .19], [-.36, .29], [-.22, .32]], [[-.36, .04], [-.50, .09], [-.62, .03]],   // feelers
+    ...[-.26, -.17, -.08, .01].map(x => [[x, -.06], [x - .04, -.15], [x + .01, -.23]]),     // legs
+    ...[.07, .14, .21].map(x => [[x, -.09], [x + .04, -.17]]),                              // swimmerets
+  ];
+  const shape = (n, eye) => {
+    const segs = [];
+    let total = 0;
+    for (const l of lines) for (let i = 1; i < l.length; i++) { const d = Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); segs.push([l[i - 1], l[i], total, d]); total += d }
+    const P = [];
+    for (let i = 0, j = 0; i < n - eye; i++) { const at = (i + .5) / (n - eye) * total; while (at > segs[j][2] + segs[j][3]) j++; const [a, b, s, d] = segs[j], u = (at - s) / d; P.push([mix(a[0], b[0], u) + .06, mix(a[1], b[1], u) - .03, 0]) }
+    for (let i = 0; i < eye; i++) { const a = i / Math.max(1, eye - 1) * TAU, r = i === eye - 1 ? 0 : .04; P.push([-.29 + r * Math.cos(a) + .06, .045 + r * Math.sin(a) - .03, 1]) }
+    return P;
+  };
+  const DOTS = nx * ny * nz, body = shape(DOTS, 5), P = [];
+  const cube = []; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) cube.push([(x - (nx - 1) / 2) * GAP, (y - (ny - 1) / 2) * GAP, (z - (nz - 1) / 2) * GAP]);
+  // the big krill is the same krill with every dot a krill. We start zoomed in on one of them (copy `me`, on the body) and zoom out to show the rest
+  const me = body.reduce((best, p, i) => Math.hypot(p[0] - .02, p[1] + .02) < Math.hypot(body[best][0] - .02, body[best][1] + .02) ? i : best, 0);
+  body.forEach((c, i) => body.forEach((s, m) => P.push([...cube[m], s[0], s[1], s[2], c[0], c[1], rnd(), rnd(), +(i === me)])));
+  const [one, big, dot] = phone ? [1.85, 2.15, .6] : [2.2, 3.6, 1], tiny = big * .05;
+  U.uForm = { value: 0 }; U.uClone = { value: 0 };
+  swarm = points(geo(P, [['position', 3], ['s', 3], ['c', 2], ['k', 3]]), /* glsl */`attribute vec3 s, k; attribute vec2 c; uniform mat3 uRot; uniform float uForm, uClone;
+    float ease(float x){ x=clamp(x,0.,1.); return x*x*(3.-2.*x); }
+    void main(){
+      bool mine=k.z>.5;
+      float f=ease(uForm*1.5-k.y*.5), u=ease(uClone), j=k.x*55.;
+      vec2 q=s.xy; q.y+=.012*sin(uT*2.2+s.x*9.+j)*smoothstep(-.1,.4,abs(s.x));
+      vec2 at=c*${big.toFixed(2)}+q*${tiny.toFixed(3)};                         // where this dot sits in the big krill
+      vec2 me=vec2(${body[me][0].toFixed(4)},${body[me][1].toFixed(4)});
+      float zoom=exp(mix(log(${(one / tiny).toFixed(3)}),0.,u));                  // the camera pulls back evenly
+      vec3 p=vec3((at-me*${big.toFixed(2)}*(1.-u))*zoom,0.);
+      if(mine) p=mix(uRot*position, p, f);
+      float seen=mine ? 1. : smoothstep(.0,.12,u);
+      float size=mix(${(.085 * dot).toFixed(3)}, ${(.016 * dot).toFixed(3)}, u); if(mine) size=mix(.1,size,f);
+      vec3 col=s.z>.5 ? uP[3] : pal(.2+.5*k.y+.2*(1.-f));
+      vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=vS=clamp(size*uProj/-mv.z, 1.6, 14.); vC=col*seen*mix(1.,quiet(gl_Position),smoothstep(0.,.3,u)*smoothstep(1.,.75,u)); }`);      // dimmer behind the words while it zooms
+}
 
 // ----- its zone
 const grid = (n, x0, x1, z0, z1) => { const P = []; for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) { const v = k / (n - 1); P.push([mix(x0, x1, (i + .5 * (k % 2)) / (n - 1)), 0, mix(z0, z1, v ** 1.5), rnd()]) } return geo(P, [['position', 3], ['h', 1]]) };
@@ -62,6 +110,7 @@ if (M.zone === 0) {      // just under the surface: the waves from below, close 
       vec2 sway(float y,float ph){ float h=max(0.,y+${(4.6 * Z).toFixed(1)}); return vec2(.034*h*h*sin(uT*.55+ph*.35-y*.45)+.03*h*sin(uT*1.1+ph-y*1.1),.05*h*sin(uT*.47+ph*1.7-y*.6))*${Z.toFixed(2)}; }
       void main(){ vec3 p=position; vec2 w=sway(p.y,a.y); p.xz+=w; float u=a.x; p+=d; float t=uT*1.5+a.y+position.y*3.1; p.y+=u*u*${(.16 * Z).toFixed(3)}*sin(t-u*2.6)-.05*u*u; p.xz+=u*${(.09 * Z).toFixed(3)}*vec2(sin(t*.7-u*2.),cos(t*.8-u*2.)); p.x+=u*w.x*.25;
         float top=1.-smoothstep(${sea.toFixed(2)},${(sea + .25).toFixed(2)},p.y); done(p,pal(a.z+.12*sun(p))*a.w*sun(p)*top*mix(.3,.95,smoothstep(-7.,0.,p.z)),.0165,${lo}); }`) }
+  if (!small) {      // Krill's page keeps the kelp but has no animals
   // two schools of small silver fish that turn together
   { const P = [], N = phone ? 170 : 420; for (let f = 0; f < N; f++) { const c = [f % 2, rnd() * 3.4, .5 * Math.sqrt(rnd()) * Z, rnd() * TAU, rnd()], size = mix(.15, .22, rnd()) * (phone ? .75 : 1), put = (x, y, z, b) => P.push([x * size, y * size, z * size, ...c, b]);
       for (let i = 0; i < 14; i++) { const x = mix(-.5, .3, (i >> 1) / 6), h = .15 * Math.sqrt(Math.max(0, 1 - ((x + .1) / .42) ** 2)) + .012; put(x, (i % 2 ? 1 : -1) * h, 0, .75) } for (let i = 0; i < 5; i++) put(-.35 + i * .13, .01, 0, .6); for (let i = 0; i < 6; i++) { const u = ((i >> 1) + 1) / 3; put(.3 + u * .2, (i % 2 ? 1 : -1) * u * .16, 0, .65) } put(-.38, .035, 0, 1.4) }
@@ -92,6 +141,7 @@ if (M.zone === 0) {      // just under the surface: the waves from below, close 
         vec3 p=k.z>.5?o-f*q.x*g.z+(up*q.y+sd*q.z)*g.z+up*.03*sin(beat-1.2):o+(up*q.y+sd*(q.z+.06*smoothstep(-.3,.5,q.x)*sin(uT*4.5-q.x*7.+e.w*5.)))*g.z;
         vec3 N=up*n.y+sd*n.z-f*n.x, vd=normalize(cameraPosition-p); float has=step(.01,dot(n,n)), face=dot(normalize(N+1e-5),vd), rim=mix(1.,(.4+.9*pow(1.-abs(face),2.))*smoothstep(-.6,.15,face)+.25*max(0.,N.y),has);
         done(p,pal(k.x)*k.y*rim*1.25*sun(p)*mix(.45,1.,smoothstep(-6.,-.8,p.z)),k.x>.99?.02:${phone ? '.0115' : '.0145'},${lo}); }`) }
+  }
   // bubbles on their way up
   { const P = []; for (let i = 0; i < (phone ? 60 : 130); i++) { const c = i % 6; P.push([[-3.4, -1.7, 1.5, 2.4, -2.5, 3.3][c] * (phone ? .55 : 1) + (rnd() - .5) * .35, rnd() * 6, -[1, 2.2, .6, 2.8, 4, 1.8][c], rnd()]) }
     points(geo(P, [['position', 3], ['h', 1]]), `attribute float h; void main(){ vec3 p=position; float y=mod(p.y+uT*(.32+.3*h),6.); p.y=y-6.+${sea.toFixed(2)}; p.x+=.07*sin(uT*2.+h*40.+y*2.); p.z+=.05*cos(uT*1.7+h*30.); done(p,pal(.85)*.7*smoothstep(0.,.8,y)*smoothstep(6.,5.7,y),mix(.014,.04,h*h),1.2); }`) }
@@ -263,6 +313,10 @@ function frame(now) {
   const k = still.matches ? 1 : 1 - Math.exp(-dt * 5), wide = w > 800; S += (clamp(scrollY / h) - S) * k; px += (mx - px) * k; py += (my - py) * k; if (!down && mo && (vx || vy)) { spin(vx * dt, vy * dt); const f = Math.exp(-dt * 2.6); vx *= f; vy *= f; if (Math.hypot(vx, vy) < 4) vx = vy = 0 } Q.slerp(G, still.matches ? 1 : 1 - Math.exp(-dt * 14)); if (mo) U.uT.value += dt;
   const t = U.uT.value, dist = far0(); U.uRot.value.setFromMatrix4(m4.makeRotationFromQuaternion(q2.copy(Q).multiply(q1.setFromAxisAngle(AY, .62 + t * .07 * mo + S * 1.2)))); U.uWide.value = +wide; U.uScroll.value = S; U.uProj.value = h * R.getPixelRatio() / (2 * Math.tan(cam.fov * Math.PI / 360)); water.uAsp.value = cam.aspect;
   const e = [-.05, .13, .1, .42, .16][M.zone] + py * -.06 + S * .12; cam.position.set(px * .7, Math.sin(e) * dist, Math.cos(e) * dist); cam.lookAt(0, 0, 0); cam.setViewOffset(w, h, wide ? -.2 * w : 0, (.5 - mid()) * h, w, h); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); if (dark) dive(t); if (M.zone === 0 || M.zone === 2) clear(k, dist); R.render(sc, cam); if (!frames++) canvas.classList.add('on');
+  if (swarm) {      // how far the krill has formed, and how far it has cloned
+    const ks = document.querySelectorAll('.kstep'), a = clamp((scrollY - ks[0].offsetTop + .8 * h) / (1.1 * h)), b = clamp((scrollY - ks[1].offsetTop + .3 * h) / (ks[1].offsetHeight - .2 * h));
+    ks.forEach(el => { const r = el.getBoundingClientRect(), f = -r.top / (r.height - h), o = clamp((f + .25) / .25) * clamp((1.05 - f) / .25); el.firstElementChild.style.opacity = o; el.firstElementChild.style.transform = `translateY(${(1 - o) * (f < .5 ? 24 : -24)}px)` });      // the words stay put and fade, as on the home page
+    U.uForm.value += (a - U.uForm.value) * k; U.uClone.value += (b - U.uClone.value) * k }
   const E = U.uRot.value.elements; v.set(0, low * (Math.min(...half.map((a, i) => a / Math.max(1e-4, Math.abs(E[i * 3 + 1])))) + .1), 0).project(cam);      // the label's line meets the block wherever its top is now
   const X = (v.x + 1) / 2 * w; let Y = Math.max(132, (1 - v.y) / 2 * h);
   if (low < 0) { Y = 0; for (let i = 0; i < 8; i++) { v.set(i & 1 ? half[0] : -half[0], i & 2 ? half[1] : -half[1], i & 4 ? half[2] : -half[2]).applyMatrix3(U.uRot.value).project(cam); Y = Math.max(Y, (1 - v.y) / 2 * h + 8) } Y = Math.min(Y, wide ? h - 70 : zoneLine.offsetTop - 52) }      // and never over the words      // under the lowest corner
