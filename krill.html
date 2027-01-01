@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="home.css?v=1224m">
-  <link rel="stylesheet" href="model.css?v=10">
+  <link rel="stylesheet" href="model.css?v=11">
   <script src="sink.js?v=1"></script>
 </head>
 <body class="mp" data-m="krill" style="--a:#ff4d5e;--bg:#0c0304">
@@ -48,7 +48,7 @@
         <a class="btn ghost" href="https://github.com/viperdevAI/viperfish">GitHub</a>
       </p>
     </section>
-    <section class="kstep"><div>
+    <section class="kstep" id="swarm"><div>
       <h2>This is one Krill</h2>
       <p>Small on purpose: about 100 million parameters.</p>
     </div></section>
@@ -67,6 +67,8 @@
       </div>
     </section>
   </main>
+  <a class="down" href="#swarm" aria-label="Scroll down to see the swarm"><span>Scroll</span><i aria-hidden="true"></i></a>
+  <script>{ const d = document.querySelector('.down'), f = () => d.classList.toggle('gone', scrollY > 60); addEventListener('scroll', f, { passive: true }); f() }</script>
   <footer class="foot"><div class="wrap"><span class="wordmark">Viperfish Labs</span><nav aria-label="Footer"><a href="/">Home</a><a href="/train">Train center</a><a href="/dive">The dive</a><a href="https://huggingface.co/viperdevAI">Hugging Face</a><a href="https://github.com/viperdevAI/viperfish">GitHub</a></nav></div></footer>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
   <script type="module" src="model.js?v=29"></script>

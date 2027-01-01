@@ -44,3 +44,12 @@ body.mp { background: var(--bg); } .mp .nav { background: linear-gradient(var(--
 .kstep h2 { font-size: clamp(32px, 4vw, 56px); text-wrap: balance; } .kstep p { color: var(--dim); font-size: 18px; }
 @media (max-width: 800px) { .kstep > div { justify-content: flex-end; padding-bottom: 9vh; } .kstep p { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .kstep > div { opacity: 1 !important; transform: none !important; } }
+
+/* Krill: a bouncing arrow at the bottom of the first screen; it fades once you scroll */
+.down { position: fixed; z-index: 3; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font: 500 11px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: #fff; text-decoration: none; opacity: .85; transition: opacity .4s; }
+.down i { width: 14px; height: 14px; border: solid var(--a); border-width: 0 2px 2px 0; transform: rotate(45deg); animation: bob 1.6s ease-in-out infinite; }
+.down:hover { opacity: 1; } .down.gone { opacity: 0; pointer-events: none; }
+@keyframes bob { 0%, 100% { translate: 0 -3px } 50% { translate: 0 5px } }
+@media (max-width: 800px) { .down { left: auto; right: 18px; transform: none; bottom: max(18px, env(safe-area-inset-bottom)); } .down span { display: none; } }
+@media (prefers-reduced-motion: reduce) { .down i { animation: none; } }
