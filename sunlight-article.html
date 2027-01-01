@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Viperfish Sunlight 1.5B: SwiftUI benchmarks and write-up — Viperfish</title>
-  <meta name="description" content="How Viperfish Sunlight 1.5B learned SwiftUI: the training, the benchmarks, and the trade-offs. Compiles 31 of 60 SwiftUI tasks, up from 16 for its base model.">
+  <title>Viperfish Labs Sunlight 1.5B: SwiftUI benchmarks and write-up — Viperfish Labs</title>
+  <meta name="description" content="How Viperfish Labs Sunlight 1.5B learned SwiftUI: the training, the benchmarks, and the trade-offs. Compiles 31 of 60 SwiftUI tasks, up from 16 for its base model.">
   <meta name="theme-color" content="#080603">
   <link rel="canonical" href="https://viperfish.dev/sunlight-article">
   <script>/* addresses without .html */ if (/^http/.test(location.protocol) && /\.html$/.test(location.pathname)) history.replaceState(null, '', location.pathname.replace(/(index)?\.html$/, '') + location.search + location.hash);</script>
@@ -21,7 +21,7 @@
 </head>
 <body class="art" style="--a:#ffe08a;--bg:#080603;--glow:#6b480c">
   <header class="nav">
-    <a href="/" class="wordmark">Viperfish</a>
+    <a href="/" class="wordmark">Viperfish Labs</a>
     <nav aria-label="Main">
       <a href="/sunlight">Sunlight</a>
       <a href="/train">Train center</a>
@@ -34,8 +34,8 @@
       <canvas id="water" aria-hidden="true"></canvas>
       <p class="eyebrow">Sunlight zone · 1.5B · Technical write-up</p>
       <h1><span>Small enough to carry, good enough to <em>compile</em></span></h1>
-      <p class="dek"><span>How Viperfish Sunlight 1.5B learned SwiftUI, what the benchmarks say, and where it still falls short.</span></p>
-      <p class="byline">Viperfish · November 15, 2026 · about a 25 minute read</p>
+      <p class="dek"><span>How Viperfish Labs Sunlight 1.5B learned SwiftUI, what the benchmarks say, and where it still falls short.</span></p>
+      <p class="byline">Viperfish Labs · November 15, 2026 · about a 25 minute read</p>
     </header>
     <div class="page">
       <article class="article">
@@ -53,12 +53,12 @@
 <h2 id="why-a-small-model-for-swift">Why a small model for Swift?</h2>
 <p>Most people who write Swift for a living write it on a Mac. That is a strange fact to keep in mind when you look at how code models are built and distributed. The default picture of a coding assistant is a large model running in a data center, answering over a network. That picture works well for a lot of people, and it has real costs for others: code leaves the machine, answers depend on a connection, usage is metered, and the model behind the service can change overnight.</p>
 <p>A model that runs locally changes those trade-offs. Nothing leaves the laptop. It works on a train, on a plane, and behind a company firewall. It costs nothing per request. It will give the same answer to the same prompt next year as it does today. The price you pay for these properties is capability, because a model small enough to run comfortably on a laptop is far smaller than the models behind the big hosted services.</p>
-<p>The question behind Viperfish Sunlight is how much of that capability gap you can win back by being narrow. A 1.5 billion parameter model cannot know everything. But it does not have to. If you are building an iPhone app, you do not need your assistant to be fluent in COBOL, Fortran, and a dozen shell dialects. You need it to know SwiftUI: the views, the modifiers, the property wrappers, the way state flows through an interface, and the many small API details that make the difference between code that compiles and code that does not.</p>
+<p>The question behind Viperfish Labs Sunlight is how much of that capability gap you can win back by being narrow. A 1.5 billion parameter model cannot know everything. But it does not have to. If you are building an iPhone app, you do not need your assistant to be fluent in COBOL, Fortran, and a dozen shell dialects. You need it to know SwiftUI: the views, the modifiers, the property wrappers, the way state flows through an interface, and the many small API details that make the difference between code that compiles and code that does not.</p>
 <p>That last part matters more than it sounds. SwiftUI is a fast-moving, opinionated framework. Initializers change their argument labels between releases. Modifiers get renamed. Types that look like they should exist do not. A general-purpose small model has seen plenty of Swift, but a lot of what it has seen is old, and a lot of it is blended with patterns from other languages and other UI frameworks. The typical failure is not a wrong idea. It is a plausible-looking call to an API that does not exist, or that exists with a different signature. The compiler rejects the code, and the developer has to figure out why.</p>
-<p>Sunlight is an experiment in fixing exactly that, at a size that fits anywhere. It is the lightest model in the Viperfish family and the first to be released. It takes an existing, well-regarded small code model and teaches it more Swift and SwiftUI.</p>
+<p>Sunlight is an experiment in fixing exactly that, at a size that fits anywhere. It is the lightest model in the Viperfish Labs family and the first to be released. It takes an existing, well-regarded small code model and teaches it more Swift and SwiftUI.</p>
 
 <h2 id="what-sunlight-is">What Sunlight is</h2>
-<p>Viperfish Sunlight 1.5B is a LoRA fine-tune of Qwen2.5-Coder-1.5B-Instruct, the instruction-tuned 1.5 billion parameter code model from the Qwen team. We chose that model as a base for three reasons. It is good at code for its size. It is released under the Apache-2.0 license, which means a derivative can be released under the same terms. And its small footprint matches the goal: a model you can run on the machine you already own.</p>
+<p>Viperfish Labs Sunlight 1.5B is a LoRA fine-tune of Qwen2.5-Coder-1.5B-Instruct, the instruction-tuned 1.5 billion parameter code model from the Qwen team. We chose that model as a base for three reasons. It is good at code for its size. It is released under the Apache-2.0 license, which means a derivative can be released under the same terms. And its small footprint matches the goal: a model you can run on the machine you already own.</p>
 <p>The weights we are releasing are the base model with the fine-tuned adapter fused in, quantized to 4 bits for MLX, Apple's machine learning framework for Apple silicon. The result is a single 844 MB model. When we fused the adapter into the quantized base, we checked that the fused model reproduced the adapter's outputs on a set of 15 test prompts, and it matched on all 15.</p>
 <div class="scroll"><table class="spec">
   <tbody>
@@ -109,7 +109,7 @@
 </table></div>
 <div class="bars" aria-label="SwiftUI tasks that compile, out of 60">
   <div class="bar-row"><span class="bar-label">Qwen2.5-Coder-1.5B-Instruct</span><span class="bar"><i style="width:26.7%"></i></span><span class="bar-val">16 / 60</span></div>
-  <div class="bar-row sun"><span class="bar-label">Viperfish Sunlight 1.5B</span><span class="bar"><i style="width:51.7%"></i></span><span class="bar-val">31 / 60</span></div>
+  <div class="bar-row sun"><span class="bar-label">Viperfish Labs Sunlight 1.5B</span><span class="bar"><i style="width:51.7%"></i></span><span class="bar-val">31 / 60</span></div>
 </div>
 <p>In percentage terms, the pass rate went from 26.7% to 51.7%. That is a gain of 25 percentage points on the task type it was trained for.</p>
 <h3>Is this real or noise?</h3>
@@ -200,7 +200,7 @@
   <thead><tr><th>HumanEval (Python, 164 problems)</th><th>Solved</th><th>Rate</th></tr></thead>
   <tbody>
     <tr><th>Qwen2.5-Coder-1.5B-Instruct</th><td>111</td><td>67.7%</td></tr>
-    <tr class="total"><th>Viperfish Sunlight 1.5B</th><td>92</td><td>56.1%</td></tr>
+    <tr class="total"><th>Viperfish Labs Sunlight 1.5B</th><td>92</td><td>56.1%</td></tr>
     <tr><th>Sunlight, adapter at half strength</th><td>101</td><td>61.6%</td></tr>
   </tbody>
 </table></div>
@@ -246,7 +246,7 @@ print(generate(model, tokenizer, prompt=prompt, max_tokens=512))</code></pre>
 <h3>Is the SwiftUI improvement just a result of the model memorizing the benchmark?</h3>
 <p>We have no evidence of that, and we took care to avoid it. The training data came from public repositories, not from our benchmark tasks, and the evaluation tasks were written separately. But we cannot rule out that some SwiftUI patterns appear in both, because SwiftUI code is repetitive by nature. That is partly the point of the fine-tune, which is to learn the patterns. The more reliable evidence is the shape of the improvement: the fall in invented arguments and members is what you would expect from learning the real API, and it is what we observe.</p>
 <h3>Why not train on more data for longer?</h3>
-<p>We were working on a single 8 GB Mac, and that limits how large the training run can be. The larger models in the Viperfish family are where we will put more compute. It is also true that more data would not by itself resolve the trade-off with Python: the answer to that is more likely to be in how the training mix is built.</p>
+<p>We were working on a single 8 GB Mac, and that limits how large the training run can be. The larger models in the Viperfish Labs family are where we will put more compute. It is also true that more data would not by itself resolve the trade-off with Python: the answer to that is more likely to be in how the training mix is built.</p>
 <h3>Why release a model that is worse at Python than its base?</h3>
 <p>Because it is better at the thing it is for, and because we think it is more useful to you to know both numbers. A specialist model is a deliberate trade, and the decision of whether the trade is right for your work is yours. We have published both results, so you can make it.</p>
 <h3>Can I fine-tune it further?</h3>
@@ -255,7 +255,7 @@ print(generate(model, tokenizer, prompt=prompt, max_tokens=512))</code></pre>
 <p>The released weights are under Apache-2.0, the same license as the base model, which we credit to the Qwen team. The training data, The Stack v1, is not redistributed with the model, and the licenses of the original files upstream still apply to that data.</p>
 
 <h2 id="what-comes-next">What comes next</h2>
-<p>Sunlight is the first model in the Viperfish family, and the family is named for the depth zones of the ocean for a reason: each model goes deeper than the last. <a href="/twilight">Twilight</a> (4 billion parameters) came out on December 28, 2026. Midnight (the 8 billion parameter flagship) and Abyssal (14 billion) are coming in early 2027, with Hadal, the largest at a planned 35 billion, to follow later in 2027. The lessons from Sunlight carry forward. The most important one is that the balance between specialization and breadth is set by how the training mix is built, and the larger models will give us more room to work on that.</p>
+<p>Sunlight is the first model in the Viperfish Labs family, and the family is named for the depth zones of the ocean for a reason: each model goes deeper than the last. <a href="/twilight">Twilight</a> (4 billion parameters) came out on December 28, 2026. Midnight (the 8 billion parameter flagship) and Abyssal (14 billion) are coming in early 2027, with Hadal, the largest at a planned 35 billion, to follow later in 2027. The lessons from Sunlight carry forward. The most important one is that the balance between specialization and breadth is set by how the training mix is built, and the larger models will give us more room to work on that.</p>
 <p>In the meantime, the one-line summary of this release is short. If you write SwiftUI on a Mac and want a model that fits on it, Sunlight compiles more of our SwiftUI tasks than its base model, it is honest about what it gives up to do that, and it is free to use.</p>
 <p class="note">The model is on Hugging Face. We would like to hear what you build with it, and where it fails, since the failures are what the next model will be trained to fix.</p>
 
@@ -267,7 +267,7 @@ print(generate(model, tokenizer, prompt=prompt, max_tokens=512))</code></pre>
       </article>
     </div>
   </main>
-  <footer class="foot"><div class="wrap"><span class="wordmark">Viperfish</span><nav aria-label="Footer"><a href="/">Home</a><a href="/train">Train center</a><a href="/dive">The dive</a><a href="https://huggingface.co/viperdevAI">Hugging Face</a><a href="https://github.com/viperdevAI/viperfish">GitHub</a></nav></div></footer>
+  <footer class="foot"><div class="wrap"><span class="wordmark">Viperfish Labs</span><nav aria-label="Footer"><a href="/">Home</a><a href="/train">Train center</a><a href="/dive">The dive</a><a href="https://huggingface.co/viperdevAI">Hugging Face</a><a href="https://github.com/viperdevAI/viperfish">GitHub</a></nav></div></footer>
   <script type="module" src="article.js?v=1"></script>
 </body>
 </html>
